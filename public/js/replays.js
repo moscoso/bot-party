@@ -110,6 +110,32 @@ export async function mountReplay(root, { id, viewerKey, navigate }) {
 	renderRecap(record.recap);
 	view.side.append(recapBox);
 
+	// Voice track for videos / renderers: generated only when asked, from cached clips where possible
+	const voiceBox = h("div", { class: "side-card" });
+	const renderVoice = async () => {
+		const { available, manifest, estimate } = await api.get(`/api/replays/${id}/voice`);
+		const exportHint = h("p", { class: "muted small" }, "For a 3D renderer: ", h("code", {}, `npm run export -- ${id}`));
+		if (manifest) {
+			const clips = Object.values(manifest.lines);
+			const seconds = Math.round(clips.reduce((sum, c) => sum + c.durationMs, 0) / 1000);
+			return clear(voiceBox, h("h3", {}, "🎙️ Voice track"), h("p", {}, `Ready: ${clips.length} clips, ${Math.floor(seconds / 60)}m ${seconds % 60}s of audio (${manifest.model}).`), exportHint);
+		}
+		const canMake = available || estimate.cached === estimate.lines;
+		clear(voiceBox,
+			h("h3", {}, "🎙️ Voice track"),
+			h("p", { class: "muted" }, `${estimate.lines} spoken lines, ${estimate.characters.toLocaleString()} characters. ${estimate.cached} already voiced; ${estimate.uncachedCharacters.toLocaleString()} new characters would be billed by ElevenLabs.`),
+			canMake
+				? h("button", { class: "secondary-btn", onclick: async e => {
+					e.currentTarget.disabled = true;
+					e.currentTarget.textContent = "Voicing…";
+					try { await api.post(`/api/replays/${id}/voice`); renderVoice(); } catch (err) { toast(err.message, "error"); renderVoice(); }
+				} }, "Generate voice track")
+				: h("p", { class: "muted small" }, "Add ELEVENLABS_API_KEY to .env to generate voices."),
+			exportHint);
+	};
+	view.side.append(voiceBox);
+	renderVoice().catch(() => voiceBox.remove());
+
 	// Rating, tags, export
 	const tagsInput = h("input", { placeholder: "tags, comma separated", value: summary.userTags.join(", ") });
 	view.side.append(h("div", { class: "side-card" },

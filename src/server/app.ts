@@ -13,6 +13,7 @@ import { TABLE_PRESETS } from "../games/table-presets";
 import {
     LeaderboardBy, RecordStore, balanceReport, buildTranscript, estimateCost, generateRecap, leaderboard, overview,
 } from "../records";
+import { VoiceService } from "../voice/service";
 import { HttpError, Router, sendJson } from "./http";
 import { SessionManager } from "./sessions";
 
@@ -26,6 +27,8 @@ export interface AppOptions {
     maxRunning?: number;
     /** Demo mode: fake AI players, no API keys or costs */
     demo?: boolean;
+    /** Text-to-speech settings (default: ELEVENLABS_API_KEY / ELEVENLABS_MODEL from the environment) */
+    voice?: { apiKey?: string; model?: string; fetch?: typeof fetch };
 }
 
 export interface App {
@@ -35,6 +38,7 @@ export interface App {
     registry: GameRegistry;
     locations: LocationStore;
     personalities: PersonalityStore;
+    voices: VoiceService;
 }
 
 const MIME: Record<string, string> = {
@@ -64,7 +68,12 @@ export function createApp(options: AppOptions): App {
     const personalities = new PersonalityStore(join(options.dataDir, "content", "personalities.json"));
     const registry = createRegistry({ locations });
     const records = new RecordStore(join(options.dataDir, "games"), id => registry.get(id));
-    const sessions = new SessionManager({ registry, records, personalities, createProvider: options.createProvider, maxRunning: options.maxRunning });
+    const voices = new VoiceService(join(options.dataDir, "voice"), {
+        apiKey: options.voice ? options.voice.apiKey : process.env.ELEVENLABS_API_KEY,
+        model: options.voice?.model ?? process.env.ELEVENLABS_MODEL,
+        fetch: options.voice?.fetch,
+    });
+    const sessions = new SessionManager({ registry, records, personalities, createProvider: options.createProvider, maxRunning: options.maxRunning, voicePool: voices.poolIds });
     const testProvider = (seatName: string) => options.createProvider?.({ id: seatName, name: seatName, kind: "ai" });
 
     const router = new Router();
@@ -238,22 +247,44 @@ export function createApp(options: AppOptions): App {
         headers: { "Content-Type": "application/json", "Content-Disposition": "attachment; filename=spyfall-locations.json" },
     }));
 
-    // ---------------------------------------------------------------- text to speech (ElevenLabs proxy)
+    // ---------------------------------------------------------------- voices (text to speech with timing, cached)
 
-    router.post("/api/tts", async req => {
-        const { text, voiceId } = await req.json();
-        if (!text || typeof text !== "string") throw new HttpError(400, "Missing or invalid 'text'");
-        const apiKey = process.env.ELEVENLABS_API_KEY;
-        if (!apiKey) throw new HttpError(503, "ElevenLabs API key not configured");
-        const voice = typeof voiceId === "string" && /^\w+$/.test(voiceId) ? voiceId : "21m00Tcm4TlvDq8ikWAM";
-        const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}`, {
-            method: "POST",
-            headers: { Accept: "audio/mpeg", "Content-Type": "application/json", "xi-api-key": apiKey },
-            body: JSON.stringify({ text: text.slice(0, 1000), model_id: "eleven_turbo_v2_5", voice_settings: { stability: 0.5, similarity_boost: 0.75 } }),
-        });
-        if (!response.ok) throw new HttpError(response.status, `ElevenLabs API error: ${await response.text()}`);
-        req.res.writeHead(200, { "Content-Type": "audio/mpeg" });
-        req.res.end(Buffer.from(await response.arrayBuffer()));
+    router.get("/api/voices", () => ({
+        body: { available: voices.available, model: voices.model, pool: voices.pool, narrator: voices.narrator },
+    }));
+    router.post("/api/voice/line", async req => {
+        const { text, voice } = await req.json();
+        if (typeof text !== "string" || !text.trim()) throw new HttpError(400, "Missing text");
+        if (typeof voice !== "string") throw new HttpError(400, "Missing voice");
+        if (!voices.available && !voices.getClip(voices.clipId(text, voice))) throw new HttpError(503, "Voices need ELEVENLABS_API_KEY in .env");
+        const clip = await voices.line(text, voice);
+        return { body: { ...clip, url: `/api/voice/${clip.id}.mp3` } };
+    });
+    router.get("/api/voice/:file", req => {
+        const [id, ext] = req.params.file.split(".");
+        if (ext === "json") {
+            const clip = voices.getClip(id);
+            if (!clip) throw new HttpError(404, "No such clip");
+            return { body: clip };
+        }
+        const path = ext === "mp3" ? voices.audioPath(id) : undefined;
+        if (!path) throw new HttpError(404, "No such clip");
+        req.res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" });
+        req.res.end(readFileSync(path));
+    });
+    router.get("/api/replays/:id/voice", req => {
+        const record = records.get(req.params.id);
+        if (!record) throw new HttpError(404, "No such replay");
+        return { body: { available: voices.available, manifest: record.voice ?? null, estimate: voices.estimate(voices.linesFor(record)) } };
+    });
+    router.post("/api/replays/:id/voice", async req => {
+        const record = records.get(req.params.id);
+        if (!record) throw new HttpError(404, "No such replay");
+        const estimate = voices.estimate(voices.linesFor(record));
+        if (!voices.available && estimate.cached < estimate.lines) throw new HttpError(503, "Voices need ELEVENLABS_API_KEY in .env");
+        const manifest = await voices.track(record);
+        records.update(record.id, r => { r.voice = manifest; });
+        return { body: manifest };
     });
 
     // ---------------------------------------------------------------- static files
@@ -279,5 +310,5 @@ export function createApp(options: AppOptions): App {
         }
     });
 
-    return { server, sessions, records, registry, locations, personalities };
+    return { server, sessions, records, registry, locations, personalities, voices };
 }

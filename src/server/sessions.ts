@@ -40,6 +40,8 @@ export class SessionManager {
         /** Keep this many finished sessions in memory for late viewers */
         keepFinished?: number;
         createProvider?: (seat: Seat) => AIProvider | undefined;
+        /** Voices handed to seats in order, stored in the replay */
+        voicePool?: string[];
     }) {}
 
     create(request: CreateSessionRequest): GameSession {
@@ -69,6 +71,7 @@ export class SessionManager {
             humans: "remote",
             getPersonality: id => this.deps.personalities.get(id),
             createProvider: this.deps.createProvider,
+            voicePool: this.deps.voicePool,
         });
         const entry: { session: GameSession; recordId?: string } = { session };
         this.sessions.set(session.id, entry);

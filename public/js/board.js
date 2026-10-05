@@ -20,6 +20,27 @@ const TONE_EMOJI = {
 	bored: "😒", fear: "😨", confused: "😕", disgust: "🤢", anger: "😠", surprise: "😲",
 };
 
+/**
+ * What is said out loud and by whom (null = narrator). Mirrors spokenLine() in src/engine/spoken.ts,
+ * so the browser and exported voice tracks use the same lines (and the same cached clips).
+ */
+function spokenLine(event) {
+	if (event.visibility?.scope !== "public") return null;
+	const d = event.data;
+	switch (event.type) {
+		case "player.spoke":
+		case "player.reacted": return d.text ? { speakerId: d.playerId, text: d.text } : null;
+		case "vote.cast": return d.reason && !/^(.*)$/.test(d.reason) ? { speakerId: d.voterId, text: d.reason } : null;
+		case "narration": return d.tone === "night" || d.tone === "dramatic" ? { speakerId: null, text: d.text } : null;
+		case "vote.tallied": return d.outcome ? { speakerId: null, text: d.outcome } : null;
+		case "game.ended": return { speakerId: null, text: event.text ?? d.reason };
+		default: return null;
+	}
+}
+
+/** How many upcoming lines to voice ahead of the playhead (only what you actually watch gets generated) */
+const PREFETCH_LINES = 2;
+
 function readTime(text, [min, perWord, max]) {
 	const words = String(text).trim().split(/s+/).filter(Boolean).length;
 	return Math.min(max, min + words * perWord);
@@ -111,6 +132,7 @@ export class BoardView {
 		try {
 			while (this.queue.length && !this.paused) {
 				const event = this.queue.shift();
+				this.prefetchAhead();
 				const instant = event.seq <= this.instantUntil;
 				const wait = await this.apply(event, instant);
 				this.onShown(event);
@@ -137,7 +159,7 @@ export class BoardView {
 		this.players = players;
 		clear(this.ring);
 		this.cards.clear();
-		this.audio?.assignVoices(players.map(p => p.id));
+		this.audio?.setPlayers(players);
 		players.forEach((p, i) => {
 			const angle = (2 * Math.PI * i) / players.length - Math.PI / 2;
 			const card = h("div", {
@@ -184,6 +206,18 @@ export class BoardView {
 		clear(this.center, h("div", { class: `center-announcement ${className}` }, ...content));
 	}
 
+	prefetchAhead() {
+		if (!this.audio?.enabled) return;
+		let found = 0;
+		for (const event of this.queue) {
+			if (event.seq <= this.instantUntil) continue;
+			const line = spokenLine(event);
+			if (!line) continue;
+			this.audio.prefetch(line.text, line.speakerId);
+			if (++found >= PREFETCH_LINES) break;
+		}
+	}
+
 	clearTable() {
 		clear(this.bubbles);
 		clear(this.center);
@@ -193,7 +227,7 @@ export class BoardView {
 	/** Voice the line when voices are on; otherwise hold it on screen long enough to read */
 	async speakOrWait(text, playerId, instant, pace = PACE.speech) {
 		if (instant) return 0;
-		if (this.audio?.enabled && !this.audio.unavailable) {
+		if (this.audio?.enabled) {
 			await this.audio.speak(text, playerId);
 			return 300;
 		}
@@ -302,7 +336,8 @@ export class BoardView {
 					this.badge(d.voterId, d.choice);
 				}
 				this.bubble(d.voterId, "vote", `${this.name(d.voterId)} votes ${d.choice}`, d.reason ?? "");
-				return instant ? 0 : 700;
+				const said = spokenLine(event);
+				return said ? this.speakOrWait(said.text, said.speakerId, instant, PACE.reaction) : (instant ? 0 : 700);
 			}
 
 			case "vote.tallied": {
@@ -332,7 +367,7 @@ export class BoardView {
 					h("div", { class: "result-icon" }, d.winningTeams.length ? "🏆" : "🏳️"),
 					h("div", { class: "result-text" }, headline.replace(/^\S+\s/, "")),
 					h("div", { class: "announce-outcome" }, d.reason));
-				return this.speakOrWait(`${headline} ${d.reason}`, null, instant, PACE.announce);
+				return this.speakOrWait(event.text ?? d.reason, null, instant, PACE.announce);
 			}
 
 			case "error":

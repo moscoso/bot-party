@@ -63,14 +63,30 @@ export function mountGameView(root, opts) {
 	}, `${speed}x`));
 	board.setSpeed(prefs.speed);
 
+	// Voices are off unless you turn them on: new lines use ElevenLabs credits, voiced lines replay free
+	audio.onError = message => toast(`Voice problem: ${message}`, "error");
 	const voiceBtn = h("button", {
-		class: "control-btn", title: "Voices (ElevenLabs)",
-		onclick: () => {
+		class: "control-btn",
+		title: "Voices (ElevenLabs). Off by default to save money: new lines use ElevenLabs credits; lines voiced before play free.",
+		onclick: async () => {
 			audio.setEnabled(!audio.enabled);
+			prefs.voices = audio.enabled;
+			store.set("bp.view", prefs);
 			voiceBtn.textContent = audio.enabled ? "🔊" : "🔇";
-			if (audio.enabled && audio.unavailable) toast("Voices need ELEVENLABS_API_KEY in .env", "error");
+			voiceBtn.classList.toggle("active", audio.enabled);
+			await audio.ready;
+			if (audio.enabled && audio.available === false) toast("No ELEVENLABS_API_KEY in .env: only lines that were already voiced will play", "error");
 		},
-	}, audio.enabled ? "🔊" : "🔇");
+	}, "🔇");
+	if (prefs.voices && !audio.enabled) {
+		// Browsers only allow audio after a click, so re-enable on the first one
+		audio.enabled = true;
+		document.addEventListener("click", () => audio.prime(), { once: true });
+	}
+	if (audio.enabled) {
+		voiceBtn.textContent = "🔊";
+		voiceBtn.classList.add("active");
+	}
 	const volume = h("input", {
 		type: "range", min: 0, max: 100, value: Math.round(prefs.volume * 100), class: "volume-slider", title: "Volume",
 		oninput: e => { audio.setVolume(e.target.value / 100); prefs.volume = audio.volume; store.set("bp.view", prefs); },

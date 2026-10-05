@@ -73,3 +73,8 @@ data/games/*
 !data/games/.gitkeep
 
 .DS_Store
+# Replay exports for renderers
+exports/
+
+# Cached voice clips (regenerable, binary)
+data/voice/

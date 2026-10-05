@@ -1,37 +1,58 @@
-// Text-to-speech through the server's ElevenLabs proxy. Each player gets their own voice.
+// Voices: lines are voiced by the server (ElevenLabs, cached on disk) and played here.
+// Off by default - new lines cost ElevenLabs credits; lines voiced before replay for free.
 
-const VOICES = [
-	"21m00Tcm4TlvDq8ikWAM", // Rachel
-	"pNInz6obpgDQGcFmaJgB", // Adam
-	"ErXwobaYiN019PkySvjV", // Antoni
-	"MF3mGyEYCl7XYWbV9V6O", // Elli
-	"TxGEqnHWrfWFTfGW9XjX", // Josh
-	"EXAVITQu4vr4xnSDxMaL", // Bella
-	"AZnzlk1XvdvUeBnXmlld", // Domi
-];
-const NARRATOR = "VR6AewLTigWG4xSOukaG"; // Arnold
+import { api } from "./api.js";
+
 const SILENT_MP3 = "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAADhAC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7v////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAA4S/5f4EAAAAAAAAAAAAAAAAAAAAAP/7UEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
 
 export class AudioManager {
 	constructor() {
 		this.enabled = false;
 		this.volume = 0.8;
-		this.voices = new Map();
-		this.cache = new Map();
+		this.players = [];
+		this.pool = [];
+		this.narrator = null;
+		/** null until /api/voices answers; false = no ElevenLabs key (only cached lines can play) */
+		this.available = null;
+		this.clips = new Map();
 		this.element = new Audio();
-		this.unavailable = false;
 		this.current = null;
+		/** Called once with the first voice error, so failures are visible instead of silent */
+		this.onError = null;
+		this.warned = false;
+		this.ready = this.load();
 	}
 
-	assignVoices(playerIds) {
-		this.voices.clear();
-		playerIds.forEach((id, i) => this.voices.set(id, VOICES[i % VOICES.length]));
+	async load() {
+		try {
+			const info = await api.get("/api/voices");
+			this.available = info.available;
+			this.pool = info.pool.map(v => v.id);
+			this.narrator = info.narrator.id;
+		} catch {
+			this.available = false;
+		}
 	}
 
-	/** Must be called from a click so browsers allow later playback */
+	/** Seats carry their voice; older replays fall back to seat order */
+	setPlayers(players) {
+		this.players = players;
+	}
+
+	voiceFor(playerId) {
+		if (!playerId) return this.narrator;
+		const index = this.players.findIndex(p => p.id === playerId);
+		return this.players[index]?.voice ?? this.pool[Math.max(0, index) % Math.max(1, this.pool.length)];
+	}
+
+	/** Call from a click so the browser allows playback later */
 	setEnabled(enabled) {
 		this.enabled = enabled;
 		if (!enabled) return this.stop();
+		this.prime();
+	}
+
+	prime() {
 		this.element.src = SILENT_MP3;
 		this.element.play().then(() => this.element.pause()).catch(() => {});
 	}
@@ -41,47 +62,53 @@ export class AudioManager {
 		this.element.volume = this.volume;
 	}
 
-	async fetchAudio(text, voiceId) {
-		const key = `${voiceId}:${text}`;
-		if (this.cache.has(key)) return this.cache.get(key);
-		const res = await fetch("/api/tts", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ text, voiceId }),
-		});
-		if (res.status === 503) this.unavailable = true;
-		if (!res.ok) throw new Error(`TTS failed (${res.status})`);
-		const blob = await res.blob();
-		this.cache.set(key, blob);
-		if (this.cache.size > 100) this.cache.delete(this.cache.keys().next().value);
-		return blob;
+	/** The server's clip for a line (generated on first request, cached after) */
+	clip(text, playerId) {
+		const voice = this.voiceFor(playerId);
+		if (!voice) return Promise.reject(new Error("Voices not loaded"));
+		const key = `${voice}|${text}`;
+		if (!this.clips.has(key)) {
+			this.clips.set(key, api.post("/api/voice/line", { text, voice }).catch(err => {
+				this.clips.delete(key);
+				throw err;
+			}));
+		}
+		return this.clips.get(key);
+	}
+
+	/** Start generating a line that's about to be spoken, so playback doesn't stall */
+	prefetch(text, playerId) {
+		if (this.enabled && text) this.clip(text, playerId).catch(() => {});
 	}
 
 	/** Speak and resolve when done (or after a timeout, so playback never hangs) */
 	async speak(text, playerId) {
-		if (!this.enabled || this.unavailable || !text) return;
-		const voice = playerId ? this.voices.get(playerId) ?? VOICES[0] : NARRATOR;
-		let blob;
+		if (!this.enabled || !text) return;
+		await this.ready;
+		let clip;
 		try {
-			blob = await this.fetchAudio(text, voice);
-		} catch {
+			clip = await this.clip(text, playerId);
+		} catch (err) {
+			// No key and not cached, or the provider refused: say so once, then keep playing without voices
+			if (!this.warned) {
+				this.warned = true;
+				this.onError?.(err.message);
+			}
 			return;
 		}
 		if (!this.enabled) return;
-		const url = URL.createObjectURL(blob);
 		await new Promise(resolve => {
 			const done = () => {
 				clearTimeout(timer);
 				this.element.onended = this.element.onerror = null;
-				URL.revokeObjectURL(url);
 				this.current = null;
 				resolve();
 			};
-			const timer = setTimeout(done, 30_000);
+			const timer = setTimeout(done, Math.max(5000, clip.durationMs + 3000));
 			this.current = done;
 			this.element.onended = done;
 			this.element.onerror = done;
-			this.element.src = url;
+			this.element.src = clip.url;
 			this.element.volume = this.volume;
 			this.element.play().catch(done);
 		});
