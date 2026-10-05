@@ -241,7 +241,7 @@ Check your API key and provider status.
 1. **Set all** three provider keys for maximum variety
 2. **Test with `/api/health`** before starting games
 3. **Check `.env` file** if providers fail to initialize
-4. **Use different models** via environment variables (e.g., `OPENAI_MODEL=gpt-4o`)
+4. **Use different models** via environment variables (e.g., `OPENAI_MODEL=gpt-6.1-sol`)
 
 ### Location Hints
 
