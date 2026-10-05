@@ -1,7 +1,8 @@
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { GameConfig } from "./types";
-import type { PromptEntry, AgentCreatedEntry } from "./agent";
+type PromptEntry = unknown; // legacy pipeline: prompt inspector events are re-added by the engine
+type AgentCreatedEntry = unknown;
 import { AnalyticsService } from "./analytics";
 import {
     setupGame,
@@ -71,12 +72,11 @@ export class SpyfallGame {
             agents.forEach(a => {
                 const player = players.find(p => p.name === a.name);
                 if (player) {
-                    this.analytics.updatePlayerInfo(player.id, a.providerType, a.memoryMode);
+                    this.analytics.updatePlayerInfo(player.id, a.providerType, a.mode);
                 }
             });
 
             emitGameInfo(pack, players, config, this.onGameInfo);
-            agents.forEach(a => a.emitCreated());
 
             const allowEarlyVote = config.allowEarlyVote ?? true;
             const reactionFrequency = config.reactionFrequency ?? "sometimes";

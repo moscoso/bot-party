@@ -1,26 +1,23 @@
 import Anthropic from "@anthropic-ai/sdk";
 import dotenv from "dotenv";
-import { ChatMessage } from "../agent";
-import { AIProvider, ProviderType } from "./types";
+import { AIProvider, ChatMessage, ProviderReply, ProviderType } from "./types";
 import { getAPIKey, wrapProviderCall } from "./validation";
-
+import { PROVIDER_CATALOG, resolveModel } from "./catalog";
 
 dotenv.config();
 
-export const DEFAULT_MODEL = "claude-opus-5";
-
 export class AnthropicProvider implements AIProvider {
     readonly type: ProviderType = "anthropic";
-    readonly displayName = "Claude";
-    readonly supportsStateful = false;
+    readonly displayName = PROVIDER_CATALOG.anthropic.displayName;
+    readonly supportsStateful = PROVIDER_CATALOG.anthropic.supportsStateful;
+    readonly model: string;
 
     private client: Anthropic;
-    private model: string;
 
     constructor(model?: string) {
         const apiKey = getAPIKey("anthropic");
         this.client = new Anthropic({ apiKey });
-        this.model = model || process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+        this.model = resolveModel("anthropic", model);
     }
 
     async init(_systemPrompt: string): Promise<void> {
@@ -28,7 +25,7 @@ export class AnthropicProvider implements AIProvider {
         // System prompt is passed with each chat() call
     }
 
-    async chat(messages: ChatMessage[]): Promise<string> {
+    async chat(messages: ChatMessage[]): Promise<ProviderReply> {
         return wrapProviderCall("anthropic", "chat completion", async () => {
             // Anthropic requires system message to be separate
             const systemMessage = messages.find(m => m.role === "system");
@@ -48,8 +45,13 @@ export class AnthropicProvider implements AIProvider {
                 })),
             });
 
+            const usage = {
+                inputTokens: response.usage.input_tokens,
+                outputTokens: response.usage.output_tokens,
+            };
+
             if (response.stop_reason === "refusal") {
-                return "(declined to respond)";
+                return { text: "(declined to respond)", usage };
             }
 
             const text = response.content
@@ -57,11 +59,11 @@ export class AnthropicProvider implements AIProvider {
                 .map(block => block.text)
                 .join("")
                 .trim();
-            return text || "(no response)";
+            return { text: text || "(no response)", usage };
         });
     }
 
-    async chatStateful(_userContent: string): Promise<string> {
+    async chatStateful(_userContent: string): Promise<ProviderReply> {
         throw new Error("Stateful mode is not supported by Anthropic provider. Use chat() instead.");
     }
 

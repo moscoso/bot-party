@@ -1,20 +1,22 @@
 import OpenAI from "openai";
 import dotenv from "dotenv";
-import { ChatMessage } from "../agent";
-import { AIProvider, ProviderType } from "./types";
+import { AIProvider, ChatMessage, ProviderReply, ProviderType, ProviderUsage } from "./types";
 import { getAPIKey, wrapProviderCall } from "./validation";
+import { PROVIDER_CATALOG, resolveModel } from "./catalog";
 
 dotenv.config();
 
-export const DEFAULT_MODEL = "gpt-6-luna";
+function toUsage(usage: OpenAI.Responses.ResponseUsage | undefined): ProviderUsage | undefined {
+    return usage ? { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens } : undefined;
+}
 
 export class OpenAIProvider implements AIProvider {
     readonly type: ProviderType = "openai";
-    readonly displayName = "GPT";
-    readonly supportsStateful = true;
+    readonly displayName = PROVIDER_CATALOG.openai.displayName;
+    readonly supportsStateful = PROVIDER_CATALOG.openai.supportsStateful;
+    readonly model: string;
 
     private client: OpenAI;
-    private model: string;
 
     // Stateful mode state (Responses API + Conversations API)
     private systemPrompt?: string;
@@ -23,7 +25,7 @@ export class OpenAIProvider implements AIProvider {
     constructor(model?: string) {
         const apiKey = getAPIKey("openai");
         this.client = new OpenAI({ apiKey });
-        this.model = model || process.env.OPENAI_MODEL || DEFAULT_MODEL;
+        this.model = resolveModel("openai", model);
     }
 
     async init(systemPrompt: string): Promise<void> {
@@ -35,7 +37,7 @@ export class OpenAIProvider implements AIProvider {
         });
     }
 
-    async chat(messages: ChatMessage[]): Promise<string> {
+    async chat(messages: ChatMessage[]): Promise<ProviderReply> {
         return wrapProviderCall("openai", "chat completion", async () => {
             const response = await this.client.responses.create({
                 model: this.model,
@@ -46,11 +48,11 @@ export class OpenAIProvider implements AIProvider {
                 })),
             });
 
-            return response.output_text.trim() || "(no response)";
+            return { text: response.output_text.trim() || "(no response)", usage: toUsage(response.usage) };
         });
     }
 
-    async chatStateful(userContent: string): Promise<string> {
+    async chatStateful(userContent: string): Promise<ProviderReply> {
         if (!this.conversationId) {
             throw new Error("Provider not initialized. Call init() first.");
         }
@@ -63,7 +65,7 @@ export class OpenAIProvider implements AIProvider {
                 input: userContent,
             });
 
-            return response.output_text.trim() || "(no response)";
+            return { text: response.output_text.trim() || "(no response)", usage: toUsage(response.usage) };
         });
     }
 

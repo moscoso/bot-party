@@ -32,6 +32,6 @@ export type TallyResult = {
 export type SetupDeps = {
     /** Readline from node:readline/promises (Promise-based .question()). */
     rl: ReturnType<typeof readlinePromises.createInterface> | null;
-    onPrompt?: (entry: import("../agent").PromptEntry) => void;
-    onAgentCreated?: (entry: import("../agent").AgentCreatedEntry) => void;
+    onPrompt?: (entry: unknown) => void;
+    onAgentCreated?: (entry: unknown) => void;
 };

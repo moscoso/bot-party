@@ -1,18 +1,5 @@
 import { ProviderType } from "./types";
-
-/** API key environment variable names */
-const API_KEY_ENV_VARS: Record<ProviderType, string> = {
-    openai: "OPENAI_API_KEY",
-    anthropic: "ANTHROPIC_API_KEY",
-    google: "GOOGLE_API_KEY",
-};
-
-/** Provider setup documentation links */
-const SETUP_DOCS: Record<ProviderType, string> = {
-    openai: "https://platform.openai.com/api-keys",
-    anthropic: "https://console.anthropic.com/settings/keys",
-    google: "https://aistudio.google.com/app/apikey",
-};
+import { PROVIDER_CATALOG, PROVIDERS } from "./catalog";
 
 /** Error thrown when API key is missing or invalid */
 export class APIKeyError extends Error {
@@ -49,30 +36,29 @@ export class ProviderAPIError extends Error {
 
 /** Validate that API key exists for a provider */
 export function validateAPIKey(provider: ProviderType): void {
-    const envVar = API_KEY_ENV_VARS[provider];
-    const apiKey = process.env[envVar];
+    const { keyEnvVar, setupUrl } = PROVIDER_CATALOG[provider];
+    const apiKey = process.env[keyEnvVar];
 
     if (!apiKey || apiKey.trim() === "") {
-        throw new APIKeyError(provider, envVar, SETUP_DOCS[provider]);
+        throw new APIKeyError(provider, keyEnvVar, setupUrl);
     }
 }
 
 /** Get API key for a provider (throws if missing) */
 export function getAPIKey(provider: ProviderType): string {
     validateAPIKey(provider);
-    return process.env[API_KEY_ENV_VARS[provider]]!;
+    return process.env[PROVIDER_CATALOG[provider].keyEnvVar]!;
 }
 
 /** Check if API key is configured for a provider */
 export function hasAPIKey(provider: ProviderType): boolean {
-    const apiKey = process.env[API_KEY_ENV_VARS[provider]];
+    const apiKey = process.env[PROVIDER_CATALOG[provider].keyEnvVar];
     return !!apiKey && apiKey.trim() !== "";
 }
 
 /** Get list of providers with valid API keys */
 export function getAvailableProviders(): ProviderType[] {
-    const providers: ProviderType[] = ["openai", "anthropic", "google"];
-    return providers.filter(hasAPIKey);
+    return PROVIDERS.filter(hasAPIKey);
 }
 
 /**

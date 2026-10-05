@@ -99,8 +99,6 @@ export async function setupGame(config: GameConfig, deps: SetupDeps): Promise<Ga
                 systemPrompt: buildPlayerSystemPrompt(p.name, p.secret, personality),
                 provider: aiSlot.type,
                 mode: aiSlot.mode,
-                onPrompt: deps.onPrompt,
-                onAgentCreated: deps.onAgentCreated,
             });
             agents.push(agent);
             controllers.set(p.id, new AIController(agent));

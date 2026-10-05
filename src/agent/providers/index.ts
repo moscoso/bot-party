@@ -1,4 +1,5 @@
 export * from "./types";
+export * from "./catalog";
 export { OpenAIProvider } from "./openai.provider";
 export { AnthropicProvider } from "./anthropic.provider";
 export { GoogleProvider } from "./google.provider";
@@ -15,6 +16,7 @@ import { AIProvider, ProviderConfig, ProviderType } from "./types";
 import { OpenAIProvider } from "./openai.provider";
 import { AnthropicProvider } from "./anthropic.provider";
 import { GoogleProvider } from "./google.provider";
+import { PROVIDER_CATALOG, PROVIDERS, resolveModel } from "./catalog";
 import { hasAPIKey } from "./validation";
 
 /** Create a provider instance from config */
@@ -31,49 +33,32 @@ export function createProvider(config: ProviderConfig): AIProvider {
     }
 }
 
-/** Get all available provider types */
-export const PROVIDERS: ProviderType[] = ["openai", "anthropic", "google"];
-
-
-/** Map of provider types to their display names */
-export const PROVIDER_DISPLAY_NAMES: Record<ProviderType, string> = {
-    openai: "GPT",
-    anthropic: "Claude",
-    google: "Gemini",
-};
-
 /** Get display name for a provider type */
 export function getProviderDisplayName(type: ProviderType): string {
-    return PROVIDER_DISPLAY_NAMES[type] || type;
+    return PROVIDER_CATALOG[type]?.displayName || type;
 }
 
 /** Provider capabilities info for client */
-export interface ProviderInfo {
+export interface ProviderCapabilities {
     displayName: string;
+    vendor: string;
     supportsStateful: boolean;
     configured: boolean;
+    model: string;
 }
 
-/** Get capabilities for all providers (for client-side config UI) */
-export function getProviderCapabilities(): Record<ProviderType, ProviderInfo> {
-    // Return static capability information without instantiating providers
-    // This avoids errors when API keys are missing
-    const result: Record<ProviderType, ProviderInfo> = {
-        openai: {
-            displayName: "GPT",
-            supportsStateful: true,
-            configured: hasAPIKey("openai"),
-        },
-        anthropic: {
-            displayName: "Claude",
-            supportsStateful: false,
-            configured: hasAPIKey("anthropic"),
-        },
-        google: {
-            displayName: "Gemini",
-            supportsStateful: true,
-            configured: hasAPIKey("google"),
-        },
-    };
+/** Get capabilities for all providers (for client-side config UI). Never instantiates providers. */
+export function getProviderCapabilities(): Record<ProviderType, ProviderCapabilities> {
+    const result = {} as Record<ProviderType, ProviderCapabilities>;
+    for (const type of PROVIDERS) {
+        const info = PROVIDER_CATALOG[type];
+        result[type] = {
+            displayName: info.displayName,
+            vendor: info.vendor,
+            supportsStateful: info.supportsStateful,
+            configured: hasAPIKey(type),
+            model: resolveModel(type),
+        };
+    }
     return result;
 }

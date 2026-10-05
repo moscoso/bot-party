@@ -2,7 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname, extname } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { PromptEntry, AgentCreatedEntry } from "./agent";
+type PromptEntry = unknown;
+type AgentCreatedEntry = unknown;
 import { SpyfallGame, type GameInfoEntry } from "./game";
 import type { GameConfig, PlayerSlotConfig } from "./types";
 import { PROVIDERS, type ProviderType, getProviderCapabilities, getAvailableProviders, hasAPIKey } from "./agent";

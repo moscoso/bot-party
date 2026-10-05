@@ -8,9 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
-import { DEFAULT_MODEL as ANTHROPIC_DEFAULT } from "../agent/providers/anthropic.provider";
-import { DEFAULT_MODEL as OPENAI_DEFAULT } from "../agent/providers/openai.provider";
-import { DEFAULT_MODEL as GOOGLE_DEFAULT, STATEFUL_MODEL as GOOGLE_STATEFUL } from "../agent/providers/google.provider";
+import { PROVIDER_CATALOG, resolveModel } from "../agent/providers/catalog";
 import { hasAPIKey, getAPIKey } from "../agent/providers/validation";
 import { ProviderType } from "../agent/providers/types";
 
@@ -29,18 +27,18 @@ interface ProviderCheck {
 const checks: ProviderCheck[] = [
     {
         type: "anthropic",
-        configured: [{ label: "ANTHROPIC_MODEL", model: process.env.ANTHROPIC_MODEL || ANTHROPIC_DEFAULT }],
+        configured: [{ label: "ANTHROPIC_MODEL", model: resolveModel("anthropic") }],
         listModels: async () => {
             const client = new Anthropic({ apiKey: getAPIKey("anthropic") });
             const ids: string[] = [];
             for await (const model of client.models.list()) ids.push(model.id);
             return ids; // API returns newest first
         },
-        docsUrl: "https://docs.claude.com/en/docs/about-claude/models",
+        docsUrl: PROVIDER_CATALOG.anthropic.modelsDocsUrl,
     },
     {
         type: "openai",
-        configured: [{ label: "OPENAI_MODEL", model: process.env.OPENAI_MODEL || OPENAI_DEFAULT }],
+        configured: [{ label: "OPENAI_MODEL", model: resolveModel("openai") }],
         listModels: async () => {
             const client = new OpenAI({ apiKey: getAPIKey("openai") });
             const models: OpenAI.Models.Model[] = [];
@@ -51,14 +49,11 @@ const checks: ProviderCheck[] = [
                 .sort((a, b) => b.created - a.created)
                 .map(m => m.id);
         },
-        docsUrl: "https://developers.openai.com/api/docs/models",
+        docsUrl: PROVIDER_CATALOG.openai.modelsDocsUrl,
     },
     {
         type: "google",
-        configured: [
-            { label: "GOOGLE_MODEL", model: process.env.GOOGLE_MODEL || GOOGLE_DEFAULT },
-            { label: "STATEFUL_MODEL (hardcoded)", model: GOOGLE_STATEFUL },
-        ],
+        configured: [{ label: "GOOGLE_MODEL", model: resolveModel("google") }],
         listModels: async () => {
             const ai = new GoogleGenAI({ apiKey: getAPIKey("google") });
             const ids: string[] = [];
@@ -73,7 +68,7 @@ const checks: ProviderCheck[] = [
                 .filter(id => !/(embedding|robotics|tts|audio|image|live)/.test(id))
                 .sort((a, b) => version(b) - version(a));
         },
-        docsUrl: "https://ai.google.dev/gemini-api/docs/models",
+        docsUrl: PROVIDER_CATALOG.google.modelsDocsUrl,
     },
 ];
 
@@ -111,7 +106,7 @@ async function main() {
     }
 
     console.log(failed
-        ? "\nSome configured models are unavailable. Update the *_MODEL env vars or the DEFAULT_MODEL in the provider files."
+        ? "\nSome configured models are unavailable. Update the *_MODEL env vars or defaultModel in src/agent/providers/catalog.ts."
         : "\nAll configured models are available.");
     process.exit(failed ? 1 : 0);
 }

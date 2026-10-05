@@ -1,37 +1,26 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
-import { ChatMessage } from "../agent";
-import { AIProvider, ProviderType } from "./types";
+import { AIProvider, ChatMessage, ProviderReply, ProviderType } from "./types";
 import { getAPIKey, wrapProviderCall } from "./validation";
+import { PROVIDER_CATALOG, resolveModel } from "./catalog";
 
 dotenv.config();
 
-export const DEFAULT_MODEL = "gemini-3.8-flash";
-export const STATEFUL_MODEL = "gemini-3.8-flash"; // Interactions API requires newer model
-
 export class GoogleProvider implements AIProvider {
     readonly type: ProviderType = "google";
-    readonly displayName = "Gemini";
-    readonly supportsStateful = true;
+    readonly displayName = PROVIDER_CATALOG.google.displayName;
+    readonly supportsStateful = PROVIDER_CATALOG.google.supportsStateful;
+    readonly model: string;
 
-    // Legacy client for stateless mode (Chat Completions style)
-    private legacyClient: GoogleGenerativeAI;
-
-    // New client for stateful mode (Interactions API)
-    private genaiClient: GoogleGenAI;
-
-    private model: string;
+    private client: GoogleGenAI;
     private systemPrompt?: string;
 
-    // Stateful mode state
+    // Stateful mode state (Interactions API chains turns by previous interaction ID)
     private lastInteractionId?: string;
 
     constructor(model?: string) {
-        const apiKey = getAPIKey("google");
-        this.legacyClient = new GoogleGenerativeAI(apiKey);
-        this.genaiClient = new GoogleGenAI({ apiKey });
-        this.model = model || process.env.GOOGLE_MODEL || DEFAULT_MODEL;
+        this.client = new GoogleGenAI({ apiKey: getAPIKey("google") });
+        this.model = resolveModel("google", model);
     }
 
     async init(systemPrompt: string): Promise<void> {
@@ -40,76 +29,47 @@ export class GoogleProvider implements AIProvider {
         // Stateful mode initialization is lazy - first interaction creates the chain
     }
 
-    async chat(messages: ChatMessage[]): Promise<string> {
+    async chat(messages: ChatMessage[]): Promise<ProviderReply> {
         return wrapProviderCall("google", "chat completion", async () => {
-            // Extract system instruction and convert messages to Gemini format
             const systemMessage = messages.find(m => m.role === "system");
-            const nonSystemMessages = messages.filter(m => m.role !== "system");
-
-            // Pass systemInstruction to getGenerativeModel (accepts plain string)
-            const genModel = this.legacyClient.getGenerativeModel({
+            const response = await this.client.models.generateContent({
                 model: this.model,
-                systemInstruction: systemMessage?.content,
+                // Gemini uses "user" and "model" roles
+                contents: messages
+                    .filter(m => m.role !== "system")
+                    .map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+                config: systemMessage ? { systemInstruction: systemMessage.content } : undefined,
             });
 
-            // Gemini uses "user" and "model" roles
-            const history = nonSystemMessages.slice(0, -1).map(m => ({
-                role: m.role === "assistant" ? "model" : "user",
-                parts: [{ text: m.content }],
-            }));
-
-            const lastMessage = nonSystemMessages[nonSystemMessages.length - 1];
-
-            const chat = genModel.startChat({
-                history: history as any,
-            });
-
-            const result = await chat.sendMessage(lastMessage?.content || "");
-            const response = await result.response;
-
-            return response.text()?.trim() || "(no response)";
+            const usage = response.usageMetadata
+                ? { inputTokens: response.usageMetadata.promptTokenCount ?? 0, outputTokens: response.usageMetadata.candidatesTokenCount ?? 0 }
+                : undefined;
+            return { text: response.text?.trim() || "(no response)", usage };
         });
     }
 
-    async chatStateful(userContent: string): Promise<string> {
+    async chatStateful(userContent: string): Promise<ProviderReply> {
         return wrapProviderCall("google", "stateful chat", async () => {
-            // Use Interactions API for stateful conversations
             // See: https://ai.google.dev/gemini-api/docs/interactions
-
-            const interactionParams: any = {
-                model: STATEFUL_MODEL,
+            const interaction = await this.client.interactions.create({
+                model: this.model,
                 input: userContent,
-            };
-
-            // Add system instruction on first call
-            if (!this.lastInteractionId && this.systemPrompt) {
-                interactionParams.system_instruction = this.systemPrompt;
-            }
-
-            // Chain to previous interaction if exists
-            if (this.lastInteractionId) {
-                interactionParams.previous_interaction_id = this.lastInteractionId;
-            }
-
-            const interaction = await this.genaiClient.interactions.create(interactionParams);
-
-            // Store interaction ID for next turn
+                // System instruction goes on the first turn; later turns chain to it
+                ...(this.lastInteractionId
+                    ? { previous_interaction_id: this.lastInteractionId }
+                    : { system_instruction: this.systemPrompt }),
+            });
             this.lastInteractionId = interaction.id;
 
-            // Find the text output from the response
-            const outputs = interaction.outputs || [];
-            for (const output of outputs) {
-                if (output.type === "text" && "text" in output) {
-                    return (output.text as string)?.trim() || "(no response)";
-                }
-            }
-            return "(no response)";
+            const usage = interaction.usage
+                ? { inputTokens: interaction.usage.total_input_tokens ?? 0, outputTokens: interaction.usage.total_output_tokens ?? 0 }
+                : undefined;
+            return { text: interaction.output_text?.trim() || "(no response)", usage };
         });
     }
 
     async cleanup(): Promise<void> {
         // Interactions are automatically cleaned up by Google after retention period
-        // We just reset our local state
         this.lastInteractionId = undefined;
         this.systemPrompt = undefined;
     }

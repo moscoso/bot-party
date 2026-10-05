@@ -1,15 +1,34 @@
-import { ChatMessage } from "..";
-
 /** Supported AI providers */
 export type ProviderType = "openai" | "anthropic" | "google";
+
+/** Standard message format used across all providers */
+export interface ChatMessage {
+    role: "system" | "user" | "assistant";
+    content: string;
+}
+
+/** Token usage reported by a provider for one call */
+export interface ProviderUsage {
+    inputTokens: number;
+    outputTokens: number;
+}
+
+/** A provider's reply: the text plus usage when the API reports it */
+export interface ProviderReply {
+    text: string;
+    usage?: ProviderUsage;
+}
 
 /** Provider interface - all AI providers must implement this */
 export interface AIProvider {
     /** Provider identifier */
     readonly type: ProviderType;
 
-    /** Display name for the agent (e.g., "GPT-4", "Claude", "Gemini") */
+    /** Display name for the agent (e.g., "GPT", "Claude", "Gemini") */
     readonly displayName: string;
+
+    /** Model ID this provider instance calls */
+    readonly model: string;
 
     /** Whether this provider supports stateful (server-side history) mode */
     readonly supportsStateful: boolean;
@@ -25,14 +44,14 @@ export interface AIProvider {
      * Stateless chat - client sends full message history each time.
      * Works with all providers.
      */
-    chat(messages: ChatMessage[]): Promise<string>;
+    chat(messages: ChatMessage[]): Promise<ProviderReply>;
 
     /**
      * Stateful chat - provider manages conversation history server-side.
      * Only works if supportsStateful is true. Call init() first.
      * @param userContent - Just the user's message (no history needed)
      */
-    chatStateful(userContent: string): Promise<string>;
+    chatStateful(userContent: string): Promise<ProviderReply>;
 
     /**
      * Cleanup any resources (threads, sessions, etc.).
