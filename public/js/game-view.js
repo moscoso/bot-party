@@ -85,6 +85,7 @@ export function mountGameView(root, opts) {
 			plansBtn.classList.toggle("active", prefs.plans);
 			board.setShowPlans(prefs.plans);
 			log.setShowPlans(prefs.plans);
+			plansFeed.hidden = !prefs.plans;
 		},
 	}, "💭 Plans") : null;
 	board.setShowPlans(viewer.kind === "omniscient" && prefs.plans);
@@ -115,6 +116,22 @@ export function mountGameView(root, opts) {
 	side.append(decisionEl);
 	setView(prefs.view);
 
+	// ---------------------------------------------------------------- private plans (all-seeing viewers)
+
+	const plansList = h("div", { class: "plans-list" }, h("p", { class: "muted" }, "Each AI's private plan appears here as it decides."));
+	const plansFeed = h("div", { class: "side-card plans-feed", hidden: !(viewer.kind === "omniscient" && prefs.plans) },
+		h("h3", {}, "💭 Private plans"), plansList);
+	side.append(plansFeed);
+	const names = new Map(opts.players.map(p => [p.id, p.name]));
+	function addPlan(event) {
+		plansList.querySelector("p.muted")?.remove();
+		plansList.prepend(h("div", { class: "plan-entry" },
+			h("strong", {}, names.get(event.data.playerId) ?? event.data.playerId),
+			h("span", { class: "muted small" }, ` · ${event.data.decision.split(".").pop()}`),
+			h("div", {}, event.data.text)));
+		while (plansList.children.length > 12) plansList.lastChild.remove();
+	}
+
 	// ---------------------------------------------------------------- audience guessing game
 
 	const revealed = new Map();
@@ -136,6 +153,7 @@ export function mountGameView(root, opts) {
 
 	function onShown(event) {
 		log.add(event);
+		if (event.type === "player.thought") addPlan(event);
 		if (event.type === "player.revealed") revealed.set(event.data.playerId, event.data);
 		if (event.type === "game.ended" && guessBox) {
 			ended = true;

@@ -6,6 +6,19 @@ import { h, clear, providerDot } from "./util.js";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+/** How long text stays up at 1x: [minimum ms, ms per word, maximum ms]. ~260ms/word is a comfortable reading pace. */
+const PACE = {
+	speech: [1000, 260, 12000],
+	reaction: [700, 200, 4000],
+	announce: [800, 220, 6000],
+	plan: [300, 90, 2500],
+};
+
+function readTime(text, [min, perWord, max]) {
+	const words = String(text).trim().split(/s+/).filter(Boolean).length;
+	return Math.min(max, min + words * perWord);
+}
+
 const STYLE_LABELS = {
 	question: "asks",
 	answer: "answers",
@@ -171,13 +184,14 @@ export class BoardView {
 		this.cards.forEach(card => card.classList.remove("active", "target"));
 	}
 
-	async speakOrWait(text, playerId, instant) {
+	/** Voice the line when voices are on; otherwise hold it on screen long enough to read */
+	async speakOrWait(text, playerId, instant, pace = PACE.speech) {
 		if (instant) return 0;
 		if (this.audio?.enabled && !this.audio.unavailable) {
 			await this.audio.speak(text, playerId);
 			return 300;
 		}
-		return Math.min(4500, 1200 + text.length * 22);
+		return readTime(text, pace);
 	}
 
 	// ---------------------------------------------------------------- events
@@ -208,7 +222,7 @@ export class BoardView {
 
 			case "narration":
 				clear(this.narrator, h("span", { class: `narration ${d.tone ?? ""}` }, d.text));
-				return d.tone === "night" || d.tone === "dramatic" ? this.speakOrWait(d.text, null, instant) : (instant ? 0 : 900);
+				return d.tone === "night" || d.tone === "dramatic" ? this.speakOrWait(d.text, null, instant, PACE.announce) : (instant ? 0 : readTime(d.text, PACE.announce));
 
 			case "player.briefed":
 				this.setCardStatus(d.playerId, d.summary.replace(/^You were dealt the /, "").replace(/^🕵️ You are the SPY.*/, "🕵️ Spy"));
@@ -237,9 +251,15 @@ export class BoardView {
 				return 0;
 
 			case "player.thought": {
+				// Plans are private: they go to the side feed, never into the table's speech stack
 				if (!this.showPlans) return 0;
-				this.bubble(d.playerId, "thought", `${this.name(d.playerId)}'s plan`, d.text);
-				return instant ? 0 : 1200;
+				const card = this.card(d.playerId);
+				if (card) {
+					card.classList.add("planning");
+					clearTimeout(card.planTimer);
+					card.planTimer = setTimeout(() => card.classList.remove("planning"), 2500);
+				}
+				return instant ? 0 : readTime(d.text, PACE.plan);
 			}
 
 			case "player.spoke": {
@@ -258,8 +278,9 @@ export class BoardView {
 				const pop = h("div", { class: "reaction-popup", style: { left: card.style.left, top: card.style.top } },
 					h("span", { class: "reaction-emoji" }, d.emoji), h("span", { class: "reaction-text" }, d.text));
 				this.container.append(pop);
-				setTimeout(() => pop.remove(), instant ? 100 : 3500);
-				return this.speakOrWait(d.text, d.playerId, instant);
+				const wait = await this.speakOrWait(d.text, d.playerId, instant, PACE.reaction);
+				setTimeout(() => pop.remove(), instant ? 100 : Math.max(3500, wait / this.speed + 1500));
+				return wait;
 			}
 
 			case "vote.cast": {
@@ -281,7 +302,7 @@ export class BoardView {
 					h("div", { class: "announce-title" }, d.title),
 					h("div", { class: "announce-counts" }, counts.map(([name, n]) => h("span", {}, `${name}: ${n}`))),
 					h("div", { class: "announce-outcome" }, d.outcome));
-				return this.speakOrWait(d.outcome, null, instant);
+				return this.speakOrWait(d.outcome, null, instant, PACE.announce);
 			}
 
 			case "player.revealed": {
@@ -302,7 +323,7 @@ export class BoardView {
 					h("div", { class: "result-icon" }, d.winningTeams.length ? "🏆" : "🏳️"),
 					h("div", { class: "result-text" }, headline.replace(/^\S+\s/, "")),
 					h("div", { class: "announce-outcome" }, d.reason));
-				return this.speakOrWait(`${headline} ${d.reason}`, null, instant);
+				return this.speakOrWait(`${headline} ${d.reason}`, null, instant, PACE.announce);
 			}
 
 			case "error":
