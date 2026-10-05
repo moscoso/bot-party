@@ -7,7 +7,7 @@ import { getAPIKey, wrapProviderCall } from "./validation";
 
 dotenv.config();
 
-const DEFAULT_MODEL = "claude-sonnet-4-20250514";
+const DEFAULT_MODEL = "claude-opus-5";
 
 export class AnthropicProvider implements AIProvider {
     readonly type: ProviderType = "anthropic";
@@ -34,9 +34,13 @@ export class AnthropicProvider implements AIProvider {
             const systemMessage = messages.find(m => m.role === "system");
             const nonSystemMessages = messages.filter(m => m.role !== "system");
 
-            const response = await this.client.messages.create({
+            // Current models think by default; leave headroom so thinking doesn't truncate the reply.
+            // Server-side fallbacks re-run the request on another model if a safety classifier declines it.
+            const response = await this.client.beta.messages.create({
                 model: this.model,
-                max_tokens: 1024,
+                max_tokens: 16000,
+                betas: ["server-side-fallback-2026-07-01"],
+                fallbacks: "default",
                 system: systemMessage?.content || "",
                 messages: nonSystemMessages.map(m => ({
                     role: m.role as "user" | "assistant",
@@ -44,8 +48,16 @@ export class AnthropicProvider implements AIProvider {
                 })),
             });
 
-            const textBlock = response.content.find(block => block.type === "text");
-            return textBlock?.type === "text" ? textBlock.text.trim() : "(no response)";
+            if (response.stop_reason === "refusal") {
+                return "(declined to respond)";
+            }
+
+            const text = response.content
+                .filter(block => block.type === "text")
+                .map(block => block.text)
+                .join("")
+                .trim();
+            return text || "(no response)";
         });
     }
 
