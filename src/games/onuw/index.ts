@@ -448,7 +448,7 @@ class OnuwGame {
         }, { visibility: SPECTATORS });
 
         const headline = win.winningTeams.length
-            ? `🏆 ${win.winningTeams.map(t => TEAM_NAMES[t]).join(" and ")} win${win.winningTeams.length === 1 && win.winningTeams[0] === "tanner" ? "s" : ""}!`
+            ? `🏆 ${win.winningTeams.map(t => TEAM_NAMES[t]).join(" and ")} ${win.winningTeams.length === 1 && win.winningTeams[0] !== "werewolf" ? "wins" : "win"}!`
             : "🏳️ Nobody wins!";
         ctx.emit("game.ended", { winningTeams: win.winningTeams, winners: win.winners, reason: win.reason }, { text: `${headline} ${win.reason}.` });
 
@@ -482,6 +482,24 @@ function findMoments(record: GameRecord): Moment[] {
 
     if (d.winningTeams.includes("tanner")) add(35, "The Tanner gets their wish", `${d.dead.filter(id => d.final[id] === "tanner").map(name).join(", ")} talked their way into dying`);
     if (d.wolvesInPlay === 0) add(15, "No werewolves at the table", "Every Werewolf card ended up in the center");
+    const caught = d.dead.filter(id => d.final[id] === "werewolf");
+    if (caught.length) add(10, "Werewolf caught", `${caught.map(name).join(" and ")} couldn't talk their way out`);
+
+    // Two players opening with the same one-of-a-kind role: somebody is lying
+    const firstClaims = new Map<string, { role: string; seq: number }>();
+    for (const e of record.events) {
+        if (e.type === "onuw.claim" && !firstClaims.has(e.data.playerId)) firstClaims.set(e.data.playerId, { role: e.data.role, seq: e.seq });
+    }
+    const byRole = new Map<string, string[]>();
+    for (const [id, claim] of firstClaims) byRole.set(claim.role, [...(byRole.get(claim.role) ?? []), id]);
+    for (const [role, ids] of byRole) {
+        // Werewolf, Mason and Villager can legitimately have several holders
+        if (["Werewolf", "Mason", "Villager"].includes(role)) continue;
+        if (ids.length > 1) {
+            const seq = Math.max(...ids.map(id => firstClaims.get(id)!.seq));
+            moments.push({ seq, weight: 15, title: "Contested claim", detail: `${ids.map(name).join(" and ")} both claimed ${role}` });
+        }
+    }
     if (d.dead.length === 0 && d.wolvesInPlay > 0) add(10, "Nobody dies", "The vote scattered and the werewolves walk free");
     for (const shot of d.hunterShots) add(20, "Hunter's revenge", `${name(shot.hunter)} took ${name(shot.target)} down with them`);
 

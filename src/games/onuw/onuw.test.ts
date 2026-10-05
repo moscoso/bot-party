@@ -277,3 +277,29 @@ describe("One Night Ultimate Werewolf games", () => {
         expect(() => play(SEATS, { deck: "custom", customDeck: "werewolf, seer" }, 1)).toThrow(/exactly 8/);
     });
 });
+
+describe("ONUW highlight moments", () => {
+    const record = (events: any[], result: any): any => ({
+        seats: ["A", "B", "C", "D"].map(id => ({ id, name: id, kind: "ai" })),
+        events: [...events, { seq: 99, type: "onuw.result", data: result }],
+    });
+    const base = { dealt: { A: "seer", B: "werewolf", C: "robber", D: "tanner" }, hunterShots: [], claims: {}, wolvesInPlay: 1 };
+
+    it("flags contested one-of-a-kind claims and caught werewolves", () => {
+        const moments = createOnuw().findMoments!(record(
+            [{ seq: 1, type: "onuw.claim", data: { playerId: "A", role: "Seer" } }, { seq: 2, type: "onuw.claim", data: { playerId: "B", role: "Seer" } },
+             { seq: 3, type: "onuw.claim", data: { playerId: "C", role: "Villager" } }, { seq: 4, type: "onuw.claim", data: { playerId: "D", role: "Villager" } }],
+            { ...base, final: { A: "seer", B: "werewolf", C: "robber", D: "tanner" }, dead: ["B"], winningTeams: ["village"] }));
+        const titles = moments.map(m => m.title);
+        expect(titles).toContain("Contested claim");
+        expect(titles.filter(t => t === "Contested claim")).toHaveLength(1);
+        expect(titles).toContain("Werewolf caught");
+    });
+
+    it("flags a Tanner win and a werewolf's successful bluff", () => {
+        const tanner = createOnuw().findMoments!(record([], { ...base, final: base.dealt, dead: ["D"], winningTeams: ["tanner"] }));
+        expect(tanner.map(m => m.title)).toContain("The Tanner gets their wish");
+        const bluff = createOnuw().findMoments!(record([], { ...base, final: base.dealt, claims: { B: "Seer" }, dead: ["C"], winningTeams: ["werewolf"] }));
+        expect(bluff.map(m => m.detail)).toContain("B claimed Seer and survived as a Werewolf");
+    });
+});
