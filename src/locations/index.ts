@@ -1,1 +1,0 @@
-export { LocationManager } from "./manager";

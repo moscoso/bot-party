@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve, sep } from "node:path";
 import type { AIProvider, ProviderType } from "../agent/providers/types";
 import { PROVIDERS, getAvailableProviders, getProviderCapabilities, isProviderType } from "../agent/providers";
+import { DemoProvider } from "../agent/providers/demo.provider";
 import { draftLocations } from "../content/drafts";
 import { PersonalityStore } from "../content/personalities";
 import { Seat, parseViewer } from "../engine";
@@ -23,6 +24,8 @@ export interface AppOptions {
     /** Test hook: supply providers instead of calling real APIs */
     createProvider?: (seat: Seat) => AIProvider | undefined;
     maxRunning?: number;
+    /** Demo mode: fake AI players, no API keys or costs */
+    demo?: boolean;
 }
 
 export interface App {
@@ -49,6 +52,14 @@ function pickProvider(requested: unknown, testHook: boolean): ProviderType {
 }
 
 export function createApp(options: AppOptions): App {
+    if (options.demo && !options.createProvider) {
+        options = { ...options, createProvider: seat => new DemoProvider(seat.provider) };
+    }
+    const capabilities = () => {
+        const caps = getProviderCapabilities();
+        if (options.demo) for (const p of Object.values(caps)) Object.assign(p, { configured: true, model: "demo" });
+        return caps;
+    };
     const locations = new LocationStore(join(options.dataDir, "content", "spyfall-locations.json"));
     const personalities = new PersonalityStore(join(options.dataDir, "content", "personalities.json"));
     const registry = createRegistry({ locations });
@@ -61,10 +72,10 @@ export function createApp(options: AppOptions): App {
     // ---------------------------------------------------------------- providers, games, presets
 
     router.get("/api/health", () => {
-        const available = getAvailableProviders();
-        return { body: { ok: available.length > 0, availableProviders: available, providers: getProviderCapabilities() } };
+        const available = options.demo ? PROVIDERS : getAvailableProviders();
+        return { body: { ok: available.length > 0, demo: !!options.demo, availableProviders: available, providers: capabilities() } };
     });
-    router.get("/api/providers", () => ({ body: getProviderCapabilities() }));
+    router.get("/api/providers", () => ({ body: capabilities() }));
     router.get("/api/presets", () => ({ body: TABLE_PRESETS }));
 
     router.get("/api/games", () => {

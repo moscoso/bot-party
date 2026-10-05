@@ -1,0 +1,68 @@
+import type { AIProvider, ChatMessage, ProviderReply, ProviderType } from "./types";
+import { PROVIDER_CATALOG } from "./catalog";
+
+const LINES: Record<string, string[]> = {
+    PLAN: ["Keep my cards close and watch who talks too much.", "Push a little and see who flinches.", "Stay vague, stay alive."],
+    QUESTION: ["What's the first thing you'd grab if the lights went out?", "How'd you end up here today, honestly?", "What's the dress code like for you?", "Who here would you trust with your wallet?"],
+    ANSWER: ["Depends who's asking, honestly.", "Same as always - way too early.", "Let's just say comfy shoes matter.", "Ask me again after coffee."],
+    STATEMENT: ["I'm the Seer and I looked at someone sketchy last night. Not saying who yet.", "Nobody's mentioned the center cards and that bugs me.", "I'm a simple villager. I slept. That's my whole story.", "Whoever goes quiet next is my suspect."],
+    REASON: ["Their answers felt rehearsed.", "Gut feeling, and my gut is never wrong.", "Too quiet for too long.", "The story didn't add up."],
+    WHY: ["Their answers felt rehearsed.", "They dodged twice."],
+    DEFENSE: ["Me? I've been the most helpful person at this table!", "Check my answers - every one of them fits."],
+    REACTION: ["Ooh, spicy.", "That's suspicious...", "Bold move.", "Wait, what?", "I like it."],
+    EMOJI: ["🤔", "😏", "😂", "😳", "🙄"],
+};
+
+function line(field: string, call: number): string {
+    const options = LINES[field] ?? ["Fair enough."];
+    return options[call % options.length];
+}
+
+/**
+ * A fake provider for trying the app without API keys (DEMO_AI=1). It answers every
+ * decision with valid but random choices and canned lines, after a short "thinking" pause.
+ */
+export class DemoProvider implements AIProvider {
+    readonly type: ProviderType;
+    readonly displayName: string;
+    readonly model = "demo";
+    readonly supportsStateful = true;
+    private calls = 0;
+
+    constructor(type: ProviderType = "openai", private readonly delayMs = 400) {
+        this.type = type;
+        this.displayName = PROVIDER_CATALOG[type].displayName;
+    }
+
+    async init(): Promise<void> {}
+    async cleanup(): Promise<void> {}
+
+    async chat(messages: ChatMessage[]): Promise<ProviderReply> {
+        return this.reply([...messages].reverse().find(m => m.role === "user")?.content ?? "");
+    }
+
+    async chatStateful(userContent: string): Promise<ProviderReply> {
+        return this.reply(userContent);
+    }
+
+    private async reply(prompt: string): Promise<ProviderReply> {
+        await new Promise(resolve => setTimeout(resolve, this.delayMs * (0.5 + Math.random())));
+        const call = this.calls++;
+        const out: string[] = [];
+        for (const raw of prompt.split("\n")) {
+            const choice = raw.match(/^([A-Z][A-Z_]*): <one of: (.+)>$/);
+            if (choice) {
+                const options = choice[2].split(" | ");
+                // Prefer acting over skipping, and rarely pass on a claim
+                const useful = options.filter(o => !/^(skip|nobody|no claim)$/.test(o));
+                const pool = useful.length && Math.random() < 0.85 ? useful : options;
+                out.push(`${choice[1]}: ${pool[Math.floor(Math.random() * pool.length)]}`);
+                continue;
+            }
+            const text = raw.match(/^([A-Z][A-Z_]*): <(.+)>$/);
+            if (text) out.push(`${text[1]}: ${line(text[1], call + out.length)}`);
+        }
+        const text = out.join("\n") || "Interesting.";
+        return { text, usage: { inputTokens: Math.ceil(prompt.length / 4), outputTokens: Math.ceil(text.length / 4) } };
+    }
+}
