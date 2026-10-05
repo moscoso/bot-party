@@ -16,7 +16,9 @@
 		"test:watch": "vitest",
 		"test:ui": "vitest --ui",
 		"test:coverage": "vitest run --coverage",
-		"check-models": "tsx src/scripts/check-models.ts"
+		"check-models": "tsx src/scripts/check-models.ts",
+		"play": "tsx src/cli.ts",
+		"batch": "tsx src/scripts/batch.ts"
 	},
 	"devDependencies": {
 		"@types/node": "^25.0.3",

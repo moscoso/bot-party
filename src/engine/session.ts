@@ -121,12 +121,12 @@ export class GameSession {
 
     // ------------------------------------------------------------------ viewers
 
-    /** Stream events this viewer may see. Replays the backlog first by default. */
-    subscribe(viewer: Viewer, send: (event: GameEvent) => void, { replay = true } = {}): () => void {
+    /** Stream events this viewer may see. Replays the backlog first (or only events after `after`, for reconnects). */
+    subscribe(viewer: Viewer, send: (event: GameEvent) => void, { replay = true, after = 0 } = {}): () => void {
         if (viewer.kind === "player" && !this.seats.some(s => s.id === viewer.playerId)) {
             throw new Error(`No player named "${viewer.playerId}" in this game`);
         }
-        if (replay) for (const event of this.events) if (canSee(viewer, event.visibility)) send(event);
+        if (replay) for (const event of this.events) if (event.seq > after && canSee(viewer, event.visibility)) send(event);
         const listener = { viewer, send };
         this.listeners.add(listener);
         return () => this.listeners.delete(listener);
