@@ -4,6 +4,36 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Multi-game engine and One Night Ultimate Werewolf - October 2026
+
+**Engine** (`src/engine`)
+- Games are plugins (`GameDefinition`) run by a `GameSession`; the server, UI, replays and stats are game-agnostic.
+- Typed events with visibility (public, specific players, spectators). AIs observe exactly what their seat may see, so they now hear all public table talk; spectators can watch all-seeing, as the audience, or through any seat.
+- One decision protocol: a field spec drives the AI reply format, parsing, validation (retry, then fallback) and human forms.
+- Seeded setups, token budgets, cancellation, concurrent games.
+
+**Games**
+- Spyfall ported onto the engine. Custom locations are now persisted and playable, votes are simultaneous, and a tied vote no longer asks the spy for a pointless guess.
+- One Night Ultimate Werewolf: the full base game (Doppelgänger, Werewolves, Minion, Masons, Seer, Robber, Troublemaker, Drunk, Insomniac, Villager, Hunter, Tanner) with official night order, center cards, simultaneous vote and win conditions.
+
+**Finding and curating good games**
+- Replays with drama scores and highlights, AI recaps, ratings, favorites, tags and transcripts.
+- Leaderboards with 95% ranges, balance reports, cost estimates, model IDs stamped on every game.
+- AI-drafted Spyfall location packs, custom personalities, game and table presets, `npm run batch` tournaments, `npm run demo`.
+
+**Web app**: rebuilt on events with ES modules: game library, setup forms from game config, seat-aware human play, audience guessing, prompt inspector, live cost meter, replay viewer, stats and content pages.
+
+**Providers**
+- Anthropic: `claude-opus-5` (the retired `claude-sonnet-4-20250514` broke the app), server-side refusal fallbacks.
+- OpenAI: Responses + Conversations API (the Assistants API was shut down), default `gpt-6-luna`.
+- Gemini: `@google/genai` 2.x for both modes (the old Interactions schema was removed).
+- Every provider reports token usage. `npm run check-models` flags retired models.
+- The private reply field is now `PLAN` instead of `THOUGHT: <private reasoning>`, which the reasoning-extraction classifier on Claude Opus 5 refused.
+
+**Removed**: the Spyfall-only game loop, phases, controllers, prompts, analytics and server.
+
+## Earlier
+
 ### Added - February 7, 2026
 
 #### ElevenLabs Voice Narration

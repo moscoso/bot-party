@@ -1,336 +1,97 @@
-# Bot Party - Spyfall AI Game Documentation
+# Bot Party
 
-Bot Party is an AI-powered implementation of the social deduction game **Spyfall**, where AI agents powered by different LLM providers (OpenAI, Anthropic, Google) compete to identify spies or maintain their cover.
+AI models from OpenAI, Anthropic and Google sit around a table and play social deduction party games: against each other, or with you in a seat.
 
-## Table of Contents
+Two games ship today, and the engine is built so more can be added without touching the rest of the app:
 
-- [Overview](#overview)
-- [Getting Started](#getting-started)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Documentation](#documentation)
-- [Development](#development)
+- **Spyfall**: everyone knows the secret location except the spy. Question each other, accuse, vote; a caught spy still wins by naming the location.
+- **One Night Ultimate Werewolf**: the real base game. Players + 3 cards, one night where roles wake in order to peek at and swap cards, one day of claims and lies, one simultaneous vote. Your team is whatever card is in front of you at dawn.
 
-## Overview
-
-In Spyfall, players are assigned roles at a secret location. One player is the spy who doesn't know the location, while all other players (civilians) share the location knowledge. Through questioning and deduction, players must identify the spy before they deduce the location.
-
-### Key Features
-
-- **Multi-Provider AI Support**: Use OpenAI GPT, Anthropic Claude, or Google Gemini
-- **Visual Game Board**: Real-time circular player layout with speech bubbles, animations, and playback controls
-- **AI Personalities**: 7 distinct personality types (Aggressive, Quiet, Paranoid, Comedic, Analytical, Social, Neutral)
-- **Memory Modes**: Stateful (server-side history) or memory (client-side history) AI agents
-- **Configurable Reactions**: Control AI reaction frequency (always, frequent, sometimes, rare, never)
-- **Real-time Streaming**: Server-Sent Events (SSE) for live game updates
-- **Game Analytics**: Track performance, win rates, and statistics across games
-- **Location Management**: Import/export custom location packs with 30+ default locations
-- **API Key Validation**: Helpful error messages and health checks for provider configuration
-- **Enhanced Location Display**: Categorized locations and role hints for better context
-- **Comprehensive Testing**: 43+ tests with Vitest covering core functionality
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js v18+ (v23.2.0 recommended)
-- At least one AI provider API key:
-  - OpenAI API key
-  - Anthropic API key
-  - Google AI API key
-- Optional: ElevenLabs API key for voice narration (enables text-to-speech)
-
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd bot-party
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Configure environment variables:
-   ```bash
-   cp .env.example .env
-   # Edit .env and add your API keys
-   ```
-
-4. Start the development server:
-   ```bash
-   npm run serve
-   ```
-
-5. Open your browser to `http://localhost:3000`
-
-### Environment Variables
-
-Create a `.env` file with the following keys:
-
-```env
-OPENAI_API_KEY=sk-...
-ANTHROPIC_API_KEY=sk-ant-...
-GOOGLE_API_KEY=...
-ELEVENLABS_API_KEY=sk_...  # Optional - for voice narration
-PORT=3000
-```
-
-**Note**: You only need to configure the API keys for providers you want to use. The `ELEVENLABS_API_KEY` is optional but enables high-quality voice narration for gameplay.
-
-## Features
-
-### 🎮 Game Setup
-
-- **Player Configuration**: Mix AI agents and human players (2-8 players)
-- **AI Provider Selection**: Choose between OpenAI GPT, Anthropic Claude, or Google Gemini
-- **AI Personalities**: Assign unique personalities to each AI agent:
-  - **Aggressive**: Direct and confrontational
-  - **Quiet Observer**: Reserved and cautious
-  - **Paranoid**: Suspects everyone
-  - **Comedic**: Playful and humorous
-  - **Analytical**: Logical and methodical
-  - **Social Butterfly**: Friendly and trusting
-  - **Neutral**: Balanced (default)
-- **Memory Modes**: 
-  - **Memory**: Client sends full history each turn
-  - **Stateful**: Server manages conversation history
-- **Reaction Frequency**: Control how often AI agents react to Q&A
-  - Always, Frequent, Sometimes (default), Rare, Never
-- **Custom Rounds**: Set the number of question rounds (1-30)
-- **Location Selection**: Choose specific locations or random
-- **Early Voting**: Allow players to make accusations during the game
-
-### 🎭 AI Personalities
-
-Each AI agent can have a distinct personality affecting their:
-- **Questioning style**: How they ask questions (aggressive vs subtle)
-- **Answering approach**: How they respond (brief vs detailed)
-- **Suspicion behavior**: How they react to others (paranoid vs trusting)
-- **Decision-making**: How they make accusations (bold vs cautious)
-
-Mix and match personalities for unique gameplay dynamics! See [FEATURES.md](docs/FEATURES.md) for detailed personality descriptions.
-
-### 🎨 Visual Game Board
-
-Real-time visual representation of the game with:
-
-- **Player Cards**: Circular layout showing all players with avatars and status
-- **Speech Bubbles**: Questions and answers appear near the speaking player
-- **Turn Indicators**: Visual highlighting of the current asker and target
-- **Round Tracking**: Live round counter showing progress through the game
-- **Voting Visualization**: Vote counts displayed on player cards
-- **Spy Reveal**: Dramatic reveal animation at game end
-- **Result Display**: Winner announcement with icons and styling
-- **Playback Controls**: Adjust visualization speed (0.5x to 4x) or pause
-- **Voice Narration**: High-quality text-to-speech powered by ElevenLabs API
-  - Each player assigned unique voice from 8 professional voice actors
-  - Speaks all questions, answers, reactions, votes, and game announcements
-  - Volume control and mute toggle
-  - Enabled by default with automatic browser compatibility handling
-  - Intelligent caching to minimize API usage and costs
-  - 30-second timeout to prevent game hanging on audio issues
-
-Toggle between the classic log view and visual board using the view selector in the game panel.
-
-### 📊 Analytics Dashboard
-
-Track comprehensive game statistics including:
-
-- **Game Metrics**: Total games, average duration, average turns
-- **Win Rates**: Spy vs civilian success rates with percentages
-- **Provider Performance**: Win rates by AI provider (GPT, Claude, Gemini)
-- **Location Stats**: Most played locations and their win rates
-- **Recent Games**: View detailed history of recent matches with full game data
-
-Access analytics by clicking the **📊 Analytics** button in the header.
-
-### 🗺️ Location Management
-
-- **30 Default Locations**: Pre-configured locations with 7-8 roles each
-- **Custom Locations**: Import custom location packs
-- **Location Selection**: Choose specific locations or randomize
-- **Import/Export**: Share location packs as JSON files
-
-### 🧪 Testing Infrastructure
-
-- **Vitest Framework**: Modern testing with native TypeScript support
-- **43+ Tests**: Comprehensive coverage of utilities and game logic
-- **Mock Providers**: Deterministic AI response testing
-- **Coverage Reports**: Track code coverage with c8
-
-## Architecture
-
-### Tech Stack
-
-- **Runtime**: Node.js with ES modules
-- **Language**: TypeScript 5.9.3 (strict mode)
-- **Server**: Node HTTP + Server-Sent Events (SSE)
-- **Testing**: Vitest 3.2.4 with coverage
-- **AI SDKs**: OpenAI, Anthropic, Google Generative AI
-
-### Project Structure
-
-```
-bot-party/
-├── src/
-│   ├── agent.ts              # AI agent wrapper
-│   ├── game.ts               # Main game orchestrator
-│   ├── server.ts             # HTTP + SSE server
-│   ├── types.ts              # Core type definitions
-│   ├── data.ts               # Location data (30 locations)
-│   ├── prompts.ts            # AI prompt templates
-│   ├── analytics/            # Analytics system
-│   │   ├── types.ts          # Analytics data models
-│   │   ├── analytics.service.ts  # Core analytics service
-│   │   └── index.ts          # Module exports
-│   ├── locations/            # Location management
-│   │   ├── manager.ts        # LocationManager class
-│   │   └── index.ts          # Module exports
-│   ├── providers/            # AI provider integrations
-│   │   ├── openai.provider.ts
-│   │   ├── anthropic.provider.ts
-│   │   ├── google.provider.ts
-│   │   └── index.ts
-│   ├── controllers/          # Player controllers
-│   │   ├── ai.controller.ts  # AI player logic
-│   │   ├── human.controller.ts  # Human player input
-│   │   └── player.controller.ts  # Base controller
-│   ├── phases/               # Game phases
-│   │   ├── setup.ts          # Player assignment
-│   │   ├── questionRounds.ts # Question phase
-│   │   ├── voting.ts         # Voting phase
-│   │   ├── accusation.ts     # Accusation handling
-│   │   └── reactions.ts      # Final reactions
-│   └── __tests__/            # Test suite
-│       ├── fixtures/         # Test data
-│       ├── mocks/            # Mock providers
-│       └── helpers.ts        # Test utilities
-├── public/
-│   ├── index.html            # Web UI
-│   ├── app.js                # Frontend JavaScript
-│   └── styles.css            # CSS styles
-├── data/
-│   └── games/                # Analytics JSON storage
-├── docs/                     # Documentation
-└── package.json
-```
-
-## Documentation
-
-- **[API Reference](./docs/API.md)** - HTTP endpoints and response formats
-- **[Testing Guide](./docs/TESTING.md)** - How to write and run tests
-- **[Analytics System](./docs/ANALYTICS.md)** - Analytics data models and usage
-- **[Location Management](./docs/LOCATIONS.md)** - Custom location pack format
-- **[Changelog](./docs/CHANGELOG.md)** - Recent changes and improvements
-
-## Development
-
-### Available Scripts
+## Quick start
 
 ```bash
-# Start development server
-npm run serve
-
-# Run tests
-npm test
-
-# Run tests in watch mode
-npm run test:watch
-
-# Run tests with UI
-npm run test:ui
-
-# Generate coverage report
-npm run test:coverage
-
-# Build TypeScript
-npm run build
+npm install
+cp .env.example .env    # add at least one API key
+npm run serve           # http://localhost:3000
 ```
 
-### Adding New Locations
+No API keys yet? `npm run demo` starts the app with fake AI players that make random but valid moves, so you can click around for free.
 
-Create a JSON file with the following format:
+## What you can do
 
-```json
-{
-  "name": "Space Station",
-  "roles": [
-    "Commander",
-    "Engineer",
-    "Scientist",
-    "Doctor",
-    "Security Officer",
-    "Communications Officer",
-    "Maintenance Crew"
-  ]
-}
+**Play and watch**
+- Pick a game from the library, seat a table (any mix of Claude, GPT, Gemini and humans, each with a personality), or use a one-click preset like *Model showdown* or *Chaos table*.
+- Watch on a visual board with voices (ElevenLabs), or read the log with every AI prompt and reply.
+- Choose whose eyes you watch through: **all-seeing** (every secret and each AI's private plan), **audience** (public only, and you guess the culprit along with the bots), or **one player's seat**.
+- Take a seat yourself. You get forms for your decisions and see only what your seat would see.
+- A live meter shows tokens and estimated cost. Set a token budget to cap a game.
+
+**Find good games**
+- Every finished game is saved as a replay with a 0-100 **drama score** and highlight moments (a caught spy naming the location, contested role claims, bluffs that worked, Hunter revenge...).
+- The replay library sorts by drama, rating or date and filters by game, provider and text. Open a replay and jump straight to the highlights.
+- Generate an AI **recap** (headline, MVP, best bluff, biggest blunder), rate, favorite and tag games, and download transcripts with or without spoilers.
+
+**Compare models and tune the games**
+- **Leaderboards** by model, provider, personality, team or role, with 95% ranges so a lucky streak doesn't top the chart.
+- **Balance reports** show how often each side wins per Spyfall location or ONUW deck, and flag lopsided setups.
+- `npm run batch` runs headless tournaments with rotating seats.
+
+**Curate content**
+- Add Spyfall locations by hand, import them from JSON, or have an AI draft a themed pack that you review before saving.
+- Create your own personalities.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run serve` | Start the web app (`--port`, `--data` to override) |
+| `npm run dev` | Same, restarting on code changes |
+| `npm run demo` | Web app with fake AI players: no keys, no cost |
+| `npm run play -- --game onuw --players anthropic,openai,google,human` | Play one game in the terminal (`--list` shows every game's options, `--set key=value` sets them, `--plans` shows AI plans) |
+| `npm run batch -- --game spyfall --games 10 --players anthropic,openai,google` | Run AI-only games back to back and print win rates (`--budget`, `--concurrency`, `--set`) |
+| `npm run check-models` | Check that your configured models still exist and list the newest ones |
+| `npm test` | Run the test suite (no API calls) |
+
+Players are written `provider[:mode[:personality]]`, e.g. `openai:stateful:comedic`, or `human`.
+
+## Configuration
+
+`.env` keys:
+
+| Variable | Purpose |
+|---|---|
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` | At least one is needed for real AI players |
+| `OPENAI_MODEL`, `ANTHROPIC_MODEL`, `GOOGLE_MODEL` | Override a provider's default model (defaults live in `src/agent/providers/catalog.ts`) |
+| `ELEVENLABS_API_KEY` | Optional: voices on the visual board |
+| `PORT` | Web server port (default 3000) |
+| `DATA_DIR` | Where replays and custom content are saved (default `./data`) |
+| `MAX_RUNNING_GAMES` | How many games may run at once (default 3) |
+| `DEMO_AI=1` | Same as `npm run demo` |
+
+Models change often. Run `npm run check-models` after time away; it flags retired models and lists what's new.
+
+## How it's built
+
+```
+src/
+  agent/       Provider adapters (OpenAI, Anthropic, Gemini, demo) and the Agent that talks to them
+  engine/      Game-agnostic core: sessions, events with visibility, decisions, controllers, personalities
+  games/       One folder per game (spyfall/, onuw/) plus the registry and table presets
+  records/     Replays on disk, drama scoring, leaderboards, balance reports, cost, transcripts, recaps
+  content/     Custom personalities and AI-drafted Spyfall locations
+  server/      HTTP API and server-sent event streams
+  cli.ts       Terminal play
+public/        Web app (native ES modules, no build step)
 ```
 
-Import via the UI or:
+The core idea: a game emits **events**, each tagged with who may see it (everyone, specific players, or only all-seeing spectators). The engine hands each AI player exactly the events it may see, streams filtered views to each browser, and saves the full log as the replay. Games ask players for **decisions** through one generic call. AI players get a reply format generated from the same spec that validates the answer and builds a human player's form. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), including how to add a new game.
 
-```bash
-curl -X POST http://localhost:3000/api/locations/import \
-  -H "Content-Type: application/json" \
-  -d @space-station.json
-```
+## Docs
 
-### Running Tests
-
-```bash
-# Run all tests
-npm test
-
-# Watch mode
-npm run test:watch
-
-# With coverage
-npm run test:coverage
-
-# Interactive UI
-npm run test:ui
-```
-
-### Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/my-feature`
-3. Make your changes
-4. Add tests for new functionality
-5. Ensure all tests pass: `npm test`
-6. Commit your changes: `git commit -m "feat: add my feature"`
-7. Push to your fork: `git push origin feature/my-feature`
-8. Create a Pull Request
-
-## Game Rules
-
-### Setup Phase
-1. Players are assigned to a secret location
-2. One player is randomly selected as the spy
-3. All civilians know the location and their role
-4. The spy knows they're the spy but not the location
-
-### Question Rounds
-- Players take turns asking questions to others
-- Questions should help deduce who the spy is (for civilians) or what the location is (for spy)
-- Players respond based on their knowledge
-- Optional: Players can make early accusations
-
-### Voting Phase
-- All players vote on who they believe is the spy
-- Majority vote determines the accused
-
-### Game End
-- **Civilians Win**: If they correctly identify the spy
-- **Spy Wins**: If spy survives and correctly guesses the location
-- **Draw**: If spy survives but guesses wrong
-
-## License
-
-[Add your license here]
-
-## Credits
-
-Built with ❤️ using modern AI language models and TypeScript.
+- [Architecture and adding a game](docs/ARCHITECTURE.md)
+- [The games: rules as implemented](docs/GAMES.md)
+- [Features: personalities, viewers, humans, presets, content](docs/FEATURES.md)
+- [Replays and stats](docs/ANALYTICS.md)
+- [HTTP API](docs/API.md)
+- [Testing](docs/TESTING.md)
+- [Changelog](docs/CHANGELOG.md)

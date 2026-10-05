@@ -1,479 +1,80 @@
-# API Reference
+# HTTP API
 
-Bot Party provides a REST API for game management, analytics, and location handling.
+All endpoints take and return JSON unless noted. Errors return `{ "error": "message" }` with a 4xx/5xx status.
 
-## Base URL
+## Providers, games, presets
 
-```
-http://localhost:3000
-```
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/health` | `{ ok, demo, availableProviders, providers }` |
+| GET | `/api/providers` | Per provider: `displayName`, `vendor`, `supportsStateful`, `configured`, `model` |
+| GET | `/api/games` | Every game: info, `configFields`, `presets`, and `stats` (games played, average length and drama) |
+| GET | `/api/games/:id` | One game's info, fields and presets |
+| GET | `/api/presets` | Table presets (seat templates plus config overrides) |
 
-## Endpoints
+## Sessions (live games)
 
-### Game Management
+### `POST /api/sessions`
 
-#### Start Game
-
-```http
-POST /api/start?rounds=9&players=openai:memory:aggressive,anthropic:memory:quiet&location=Airplane&reactionFrequency=sometimes
-```
-
-**Query Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `rounds` | number | Yes | Number of question rounds (1-30) |
-| `players` | string | Yes | Comma-separated list of player configs |
-| `location` | string | No | Specific location name (default: random) |
-| `allowEarlyVote` | boolean | No | Allow early accusations (default: true) |
-| `reactionFrequency` | string | No | AI reaction frequency: `always`, `frequent`, `sometimes` (default), `rare`, `never` |
-
-**Player Format:**
-- AI players: `{provider}:{mode}:{personality}` (e.g., `openai:memory:aggressive`, `anthropic:memory:quiet`)
-  - Personality is optional, defaults to `neutral`
-- Human players: `human`
-
-**Providers:**
-- `openai` - OpenAI GPT models
-- `anthropic` - Anthropic Claude models
-- `google` - Google Gemini models
-
-**Modes:**
-- `memory` - Stateless agent (client sends full history)
-- `stateful` - Stateful agent (server manages history)
-
-**Personalities:**
-- `neutral` - Balanced, no special traits (default)
-- `aggressive` - Direct and confrontational
-- `quiet` - Reserved and observant
-- `paranoid` - Suspects everyone
-- `comedic` - Playful and humorous
-- `analytical` - Logical and methodical
-- `social` - Friendly and trusting
-
-**Example:**
-```bash
-curl "http://localhost:3000/api/start?rounds=5&players=openai:memory:aggressive,anthropic:memory:quiet,google:stateful:analytical,human&reactionFrequency=sometimes"
-```
-
-**Response:**
-- Server-Sent Events (SSE) stream
-- Events: `log`, `prompt`, `gameinfo`, `agentcreated`
-
-#### Stream Game Events
-
-```http
-GET /api/stream
-```
-
-Connect to receive real-time game events via Server-Sent Events.
-
-**Event Types:**
-
-**`log`** - Game log messages
 ```json
 {
-  "line": "🎬 Game starting..."
-}
-```
-
-**`gameinfo`** - Game state updates
-```json
-{
-  "type": "gameinfo",
-  "location": "Airplane",
-  "roles": [...],
-  "spy": "Player 2",
-  "humanSecret": "Pilot"
-}
-```
-
-**`prompt`** - AI prompts and responses
-```json
-{
-  "player": "Player 1",
-  "provider": "openai",
-  "mode": "memory",
-  "prompt": "...",
-  "response": "..."
-}
-```
-
-**`agentcreated`** - Agent initialization
-```json
-{
-  "player": "Player 1",
-  "provider": "openai",
-  "mode": "memory"
-}
-```
-
-### Provider Information
-
-#### Get Provider Capabilities
-
-```http
-GET /api/providers
-```
-
-Returns available AI providers and their capabilities.
-
-**Response:**
-```json
-{
-  "openai": {
-    "displayName": "GPT",
-    "supportsStateful": true
-  },
-  "anthropic": {
-    "displayName": "Claude",
-    "supportsStateful": false
-  },
-  "google": {
-    "displayName": "Gemini",
-    "supportsStateful": true
-  }
-}
-```
-
-#### Check Provider Health
-
-```http
-GET /api/health
-```
-
-Check which providers have valid API keys configured.
-
-**Response:**
-```json
-{
-  "ok": true,
-  "availableProviders": ["openai", "anthropic", "google"],
-  "providerStatus": {
-    "openai": {
-      "configured": true,
-      "displayName": "GPT"
-    },
-    "anthropic": {
-      "configured": true,
-      "displayName": "Claude"
-    },
-    "google": {
-      "configured": false,
-      "displayName": "Gemini"
-    }
-  }
-}
-```
-
-**Fields:**
-- `ok` - True if at least one provider is configured
-- `availableProviders` - Array of provider IDs with valid API keys
-- `providerStatus` - Detailed status for each provider
-  },
-  "google": {
-    "displayName": "Gemini",
-    "supportsStateful": true
-  }
-}
-```
-
-### Analytics
-
-#### Get Analytics Summary
-
-```http
-GET /api/analytics/summary
-```
-
-Returns aggregated statistics across all games.
-
-**Response:**
-```json
-{
-  "totalGames": 42,
-  "averageGameDuration": 320,
-  "averageTurns": 8.5,
-  "winsByRole": {
-    "spy": 18,
-    "civilian": 24
-  },
-  "providerStats": {
-    "openai": {
-      "totalGames": 42,
-      "wins": 28,
-      "spyWins": 12,
-      "civilianWins": 16
-    },
-    "anthropic": {
-      "totalGames": 38,
-      "wins": 22,
-      "spyWins": 8,
-      "civilianWins": 14
-    },
-    "google": {
-      "totalGames": 35,
-      "wins": 20,
-      "spyWins": 7,
-      "civilianWins": 13
-    }
-  },
-  "locationStats": {
-    "Airplane": {
-      "timesPlayed": 5,
-      "spyWins": 2,
-      "civilianWins": 3
-    },
-    "Casino": {
-      "timesPlayed": 4,
-      "spyWins": 1,
-      "civilianWins": 3
-    }
-  }
-}
-```
-
-**Fields:**
-- `totalGames` - Total number of games played
-- `averageGameDuration` - Average game time in seconds
-- `averageTurns` - Average number of turns per game
-- `winsByRole` - Win counts for spy vs civilians
-- `providerStats` - Performance by AI provider
-- `locationStats` - Statistics by location
-
-#### Get All Games
-
-```http
-GET /api/analytics/games
-```
-
-Returns metadata for all recorded games.
-
-**Response:**
-```json
-[
-  {
-    "gameId": "game-1738876543210",
-    "startTime": "2026-02-06T15:30:00Z",
-    "endTime": "2026-02-06T15:35:20Z",
-    "duration": 320,
-    "location": "Airplane",
-    "winner": "spy",
-    "turns": 9,
-    "players": 4
-  }
-]
-```
-
-#### Get Game Details
-
-```http
-GET /api/analytics/games/:gameId
-```
-
-Returns complete details for a specific game including all turns, votes, and accusations.
-
-**Response:**
-```json
-{
-  "gameId": "game-1738876543210",
-  "startTime": "2026-02-06T15:30:00Z",
-  "endTime": "2026-02-06T15:35:20Z",
-  "duration": 320,
-  "location": "Airplane",
-  "winner": "spy",
-  "players": [
-    {
-      "name": "Player 1",
-      "role": "Pilot",
-      "isSpy": false,
-      "isHuman": false,
-      "provider": "openai",
-      "mode": "memory"
-    }
+  "gameType": "onuw",
+  "seats": [
+    { "kind": "ai", "provider": "anthropic", "personality": "analytical" },
+    { "kind": "ai", "provider": "openai", "mode": "stateful", "model": "gpt-6.1-sol" },
+    { "kind": "ai", "provider": "google" },
+    { "kind": "human", "name": "Chris" }
   ],
-  "turns": [
-    {
-      "turnNumber": 1,
-      "questioner": "Player 1",
-      "target": "Player 2",
-      "question": "What's your favorite part of your job?",
-      "answer": "The view from up here is amazing"
-    }
-  ],
-  "votes": [
-    {
-      "voter": "Player 1",
-      "votedFor": "Player 2"
-    }
-  ],
-  "accusations": []
+  "config": { "deck": "chaos", "dayRounds": 3 },
+  "seed": 42,
+  "tokenBudget": 300000
 }
 ```
 
-### Locations
+Returns `201` with the session info (`id`, `status`, `seats` with their final names and models...). The game starts immediately. Errors: unknown game (404), bad seats or config (400), too many running games (429).
 
-#### Get All Locations
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/sessions` | Sessions in memory (running and recently finished) |
+| GET | `/api/sessions/:id` | `status`, `seats`, `usage`, `costUsd`, `recordId` once saved |
+| GET | `/api/sessions/:id/stream?viewer=omniscient\|audience\|player:<id>` | Server-sent events, one `GameEvent` per `data:` line. Replays the backlog first; honours `Last-Event-ID` on reconnect. |
+| GET | `/api/sessions/:id/decisions?player=<id>` | Decisions waiting on human players |
+| POST | `/api/sessions/:id/decisions/:decisionId` | Body `{ "values": { "VOTE": "Claude", "REASON": "..." } }`. `422` with `errors` if invalid. |
+| POST | `/api/sessions/:id/cancel` | Stop the game (it won't be saved) |
 
-```http
-GET /api/locations
-```
+A `GameEvent` is `{ seq, at, type, visibility, data, text? }`; see `CoreEventData` in `src/engine/types.ts`. Human seats receive `decision.requested` events with `prompt` and `fields`; answer them with the decisions endpoint.
 
-Returns all available locations (default + custom).
+## Replays
 
-**Response:**
-```json
-[
-  {
-    "name": "Airplane",
-    "roles": [
-      "First Class Passenger",
-      "Air Marshal",
-      "Mechanic",
-      "Economy Class Passenger",
-      "Stewardess",
-      "Co-Pilot",
-      "Captain"
-    ]
-  },
-  {
-    "name": "Casino",
-    "roles": [
-      "Bartender",
-      "Head Security Guard",
-      "Bouncer",
-      "Manager",
-      "Hustler",
-      "Dealer",
-      "Gambler"
-    ]
-  }
-]
-```
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/replays?game=&provider=&model=&winner=&q=&favorite=true&sort=recent\|drama\|rating\|duration&limit=` | Summaries: players (with roles and who won), drama score, highlights, rating, tokens, cost |
+| GET | `/api/replays/:id` | `{ record, summary, cost }`. The full event log is in `record.events`. |
+| GET | `/api/replays/:id/transcript?spoilers=true\|false&plans=true` | Markdown download |
+| POST | `/api/replays/:id/recap` | Body `{ "provider"?: "anthropic", "model"?: "..." }`. Writes and saves an AI recap. |
+| POST | `/api/replays/:id/meta` | Body any of `{ "rating": -1\|0\|1, "favorite": true, "tags": ["classic"] }` |
 
-#### Get Location Count
+## Stats
 
-```http
-GET /api/locations/count
-```
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/stats/overview?game=` | Games, tokens, cost, and per-game counts, average length and drama |
+| GET | `/api/stats/leaderboard?by=model\|provider\|personality\|team\|role&game=` | Rows `{ key, games, wins, winRate, low, high }` (95% Wilson range) |
+| GET | `/api/stats/balance?game=` | Team win rates and per-tag breakdowns with `flagged` setups |
 
-Returns counts of default and custom locations.
+## Content
 
-**Response:**
-```json
-{
-  "total": 32,
-  "default": 30,
-  "custom": 2
-}
-```
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/personalities` | Built-in and custom (`builtIn` flag) |
+| POST | `/api/personalities` | `{ id, name, description, traits: { style, questioning, answering, suspicion, decisions } }` |
+| DELETE | `/api/personalities/:id` | Custom only |
+| GET | `/api/content/spyfall/locations` | `{ builtIn, custom }` |
+| POST | `/api/content/spyfall/locations` | One `{ location, roles }` or an array. All-or-nothing validation. |
+| DELETE | `/api/content/spyfall/locations/:name` | Custom only |
+| POST | `/api/content/spyfall/locations/draft` | `{ theme, count, provider? }` → drafted packs to review (not saved) |
+| GET | `/api/content/spyfall/locations/export` | Custom locations as a JSON download |
 
-#### Import Custom Locations
+## Voices
 
-```http
-POST /api/locations/import
-Content-Type: application/json
-
-{
-  "name": "Space Station",
-  "roles": [
-    "Commander",
-    "Engineer",
-    "Scientist",
-    "Doctor",
-    "Security Officer",
-    "Communications Officer",
-    "Maintenance Crew"
-  ]
-}
-```
-
-Or import multiple locations:
-
-```json
-[
-  {
-    "name": "Space Station",
-    "roles": ["Commander", "Engineer", ...]
-  },
-  {
-    "name": "Submarine",
-    "roles": ["Captain", "Sonar Operator", ...]
-  }
-]
-```
-
-**Validation Rules:**
-- Location name must be non-empty string
-- Minimum 3 roles required
-- All role names must be unique
-- All role names must be non-empty strings
-
-**Response:**
-```json
-{
-  "success": true,
-  "count": {
-    "total": 31,
-    "default": 30,
-    "custom": 1
-  }
-}
-```
-
-**Error Response:**
-```json
-{
-  "error": "Location must have at least 3 roles"
-}
-```
-
-#### Export All Locations
-
-```http
-GET /api/locations/export
-```
-
-Downloads a JSON file containing all locations (default + custom).
-
-**Response:**
-- `Content-Type: application/json`
-- `Content-Disposition: attachment; filename="locations.json"`
-
-```json
-[
-  {
-    "name": "Airplane",
-    "roles": [...]
-  },
-  ...
-]
-```
-
-## Error Responses
-
-All endpoints return appropriate HTTP status codes:
-
-- `200 OK` - Success
-- `400 Bad Request` - Invalid parameters or validation error
-- `404 Not Found` - Resource not found
-- `500 Internal Server Error` - Server error
-
-Error response format:
-```json
-{
-  "error": "Error message description"
-}
-```
-
-## Rate Limiting
-
-Currently no rate limiting is enforced. For production deployments, consider implementing rate limiting on the API endpoints.
-
-## CORS
-
-The API currently does not set CORS headers. The web UI must be served from the same origin as the API.
-
-## Authentication
-
-The API currently does not require authentication. AI provider API keys are managed server-side via environment variables.
+`POST /api/tts` with `{ text, voiceId }` proxies ElevenLabs and returns `audio/mpeg`. Returns `503` if `ELEVENLABS_API_KEY` isn't set.
