@@ -43,7 +43,7 @@ HOW THIS TABLE WORKS:
 /** Give seats unique, readable names: "Claude", or "Claude-1"/"Claude-2" when a provider appears twice */
 export function nameSeats(configs: SeatConfig[]): Seat[] {
     const baseNames = configs.map(c => c.kind === "human"
-        ? (configs.filter(x => x.kind === "human").length > 1 ? "Human" : "You")
+        ? "Human"
         : getProviderDisplayName(c.provider));
     const totals = new Map<string, number>();
     baseNames.forEach((n, i) => { if (!configs[i].name) totals.set(n, (totals.get(n) ?? 0) + 1); });

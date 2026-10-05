@@ -160,7 +160,7 @@ class OnuwGame {
             }];
         })));
 
-        ctx.emit("board.status", { entries: [{ key: "center", label: "Center", value: "🂠 🂠 🂠" }, { key: "deck", label: "Deck", value: describeDeck(this.deck) }] });
+        ctx.emit("board.status", { entries: [{ key: "center", label: "Center", value: "3 face down" }, { key: "deck", label: "Deck", value: describeDeck(this.deck) }] });
         this.updateSpectatorBoard();
 
         await this.night();
@@ -431,7 +431,7 @@ class OnuwGame {
             }, { text: `${ROLES[final].emoji} ${p.name}: ${cardLabel(card)}${changed ? ` (was dealt ${roleName(dealt)})` : ""}${dead.includes(p.id) ? " 💀" : ""}` });
         }
         ctx.emit("board.status", { entries: [{ key: "center", label: "Center", value: table.center.map(cardLabel).join(" · ") }] });
-        ctx.narrate(`🂠 The center cards were: ${table.center.map(cardLabel).join(", ")}.`);
+        ctx.narrate(`🃏 The center cards were: ${table.center.map(cardLabel).join(", ")}.`);
 
         const ids = ctx.players.map(p => p.id);
         const win = determineWinners(ids, finalRoles, new Set(dead));

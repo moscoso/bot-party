@@ -143,7 +143,7 @@ describe("HTTP API", () => {
         const created = await api("/api/sessions", { method: "POST", json: { gameType: "spyfall", seats: [{ kind: "human" }, ...threeBots.slice(0, 2)] } });
         const id = created.body.id;
         const events = await stream(id, "omniscient", async e => {
-            if (e.type === "decision.requested" && e.data.playerId === "You") await api(`/api/sessions/${id}/cancel`, { method: "POST" });
+            if (e.type === "decision.requested" && e.data.playerId === "Human") await api(`/api/sessions/${id}/cancel`, { method: "POST" });
         });
         expect(events.at(-1)!.data.status).toBe("cancelled");
     });

@@ -1,0 +1,205 @@
+// A game on screen - live (from the server's event stream) or a replay (from a saved record).
+// Same board, log and controls either way.
+
+import { api } from "./api.js";
+import { AudioManager } from "./audio.js";
+import { BoardView } from "./board.js";
+import { renderDecision } from "./decision.js";
+import { LogView } from "./log.js";
+import { canSee, clear, formatTokens, formatUsd, h, store, toast, viewerKey } from "./util.js";
+
+const audio = new AudioManager();
+
+/**
+ * @param root element to render into
+ * @param opts { mode: "live"|"replay", sessionId?, record?, players, viewer, onViewerChange(key) }
+ */
+export function mountGameView(root, opts) {
+	const { viewer } = opts;
+	const timers = [];
+	let source = null;
+	let lastSeq = 0;
+	let ended = false;
+
+	// ---------------------------------------------------------------- layout
+
+	const boardEl = h("div", { class: "board-host" });
+	const logEl = h("div", { class: "log-host", hidden: true });
+	const side = h("aside", { class: "game-side" });
+	const decisionEl = h("div", { class: "decision-panel", hidden: true });
+	const meter = h("span", { class: "cost-meter" }, "");
+
+	const log = new LogView(logEl);
+	const board = new BoardView(boardEl, { audio, onShown: event => onShown(event) });
+	const prefs = store.get("bp.view", { view: "visual", speed: 1, plans: false, volume: 0.8 });
+
+	const setView = view => {
+		prefs.view = view;
+		store.set("bp.view", prefs);
+		boardEl.hidden = view !== "visual";
+		logEl.hidden = view !== "log";
+		visualBtn.classList.toggle("active", view === "visual");
+		logBtn.classList.toggle("active", view === "log");
+	};
+	const visualBtn = h("button", { class: "view-btn", onclick: () => setView("visual") }, "🎭 Visual");
+	const logBtn = h("button", { class: "view-btn", onclick: () => setView("log") }, "📜 Log");
+
+	const pauseBtn = h("button", {
+		class: "control-btn", title: "Pause / resume",
+		onclick: () => {
+			board.setPaused(!board.paused);
+			pauseBtn.textContent = board.paused ? "▶️" : "⏸️";
+		},
+	}, "⏸️");
+
+	const speeds = [0.5, 1, 1.5, 2, 3].map(speed => h("button", {
+		class: `speed-btn${speed === prefs.speed ? " active" : ""}`,
+		onclick: e => {
+			board.setSpeed(speed);
+			prefs.speed = speed;
+			store.set("bp.view", prefs);
+			speeds.forEach(b => b.classList.toggle("active", b === e.target));
+		},
+	}, `${speed}x`));
+	board.setSpeed(prefs.speed);
+
+	const voiceBtn = h("button", {
+		class: "control-btn", title: "Voices (ElevenLabs)",
+		onclick: () => {
+			audio.setEnabled(!audio.enabled);
+			voiceBtn.textContent = audio.enabled ? "🔊" : "🔇";
+			if (audio.enabled && audio.unavailable) toast("Voices need ELEVENLABS_API_KEY in .env", "error");
+		},
+	}, audio.enabled ? "🔊" : "🔇");
+	const volume = h("input", {
+		type: "range", min: 0, max: 100, value: Math.round(prefs.volume * 100), class: "volume-slider", title: "Volume",
+		oninput: e => { audio.setVolume(e.target.value / 100); prefs.volume = audio.volume; store.set("bp.view", prefs); },
+	});
+	audio.setVolume(prefs.volume);
+
+	const plansBtn = viewer.kind === "omniscient" ? h("button", {
+		class: `control-btn${prefs.plans ? " active" : ""}`, title: "Show each AI's private plan",
+		onclick: () => {
+			prefs.plans = !prefs.plans;
+			store.set("bp.view", prefs);
+			plansBtn.classList.toggle("active", prefs.plans);
+			board.setShowPlans(prefs.plans);
+			log.setShowPlans(prefs.plans);
+		},
+	}, "💭 Plans") : null;
+	board.setShowPlans(viewer.kind === "omniscient" && prefs.plans);
+	log.setShowPlans(viewer.kind === "omniscient" && prefs.plans);
+
+	const viewerSelect = h("select", { class: "viewer-select", title: "Whose eyes to watch through", onchange: e => opts.onViewerChange(e.target.value) },
+		h("option", { value: "omniscient" }, "👁️ All-seeing"),
+		h("option", { value: "audience" }, "🍿 Audience (public only)"),
+		opts.players.map(p => h("option", { value: `player:${p.id}` }, `🎴 ${p.name}'s seat`)));
+	viewerSelect.value = viewerKey(viewer);
+
+	const stopBtn = opts.mode === "live" ? h("button", {
+		class: "control-btn danger", title: "Stop this game",
+		onclick: async () => {
+			if (!confirm("Stop this game? It won't be saved as a replay.")) return;
+			try { await api.post(`/api/sessions/${opts.sessionId}/cancel`); } catch (err) { toast(err.message, "error"); }
+		},
+	}, "⏹ Stop") : null;
+
+	const toolbar = h("div", { class: "game-view-toggle" },
+		visualBtn, logBtn, h("div", { class: "divider" }),
+		pauseBtn, h("div", { class: "speed-controls" }, h("span", { class: "speed-label" }, "Speed:"), speeds),
+		h("button", { class: "control-btn", title: "Skip ahead to the latest event", onclick: () => board.flush() }, "⏭ Catch up"),
+		h("div", { class: "divider" }), h("div", { class: "audio-controls" }, voiceBtn, volume),
+		plansBtn, h("div", { class: "divider" }), viewerSelect, stopBtn, meter);
+
+	clear(root, toolbar, h("div", { class: "game-layout" }, h("div", { class: "game-main" }, boardEl, logEl), side));
+	side.append(decisionEl);
+	setView(prefs.view);
+
+	// ---------------------------------------------------------------- audience guessing game
+
+	const revealed = new Map();
+	let suspect = null;
+	const guessBox = viewer.kind === "audience" ? h("div", { class: "side-card" }) : null;
+	if (guessBox) {
+		const renderGuess = () => clear(guessBox,
+			h("h3", {}, "🍿 Play along"),
+			h("p", { class: "muted" }, "Who's hiding something? Pick your suspect before the reveal."),
+			h("div", { class: "choice-grid" }, opts.players.map(p => h("button", {
+				class: `choice-btn${suspect === p.id ? " selected" : ""}`,
+				disabled: ended,
+				onclick: () => { suspect = p.id; renderGuess(); },
+			}, p.name))));
+		renderGuess();
+		side.append(guessBox);
+		guessBox.renderGuess = renderGuess;
+	}
+
+	function onShown(event) {
+		log.add(event);
+		if (event.type === "player.revealed") revealed.set(event.data.playerId, event.data);
+		if (event.type === "game.ended" && guessBox) {
+			ended = true;
+			guessBox.renderGuess();
+			const name = opts.players.find(p => p.id === suspect)?.name;
+			const role = revealed.get(suspect);
+			guessBox.append(h("div", { class: "guess-result" }, suspect
+				? `You suspected ${name} - they were the ${role?.role ?? "?"} (${role?.team ?? "?"} team).`
+				: "You didn't pick a suspect this time."));
+		}
+	}
+
+	// ---------------------------------------------------------------- feeding events
+
+	function handle(event) {
+		if (event.seq <= lastSeq) return;
+		lastSeq = event.seq;
+		board.enqueue(event);
+
+		if (viewer.kind === "player" && event.data.playerId === viewer.playerId) {
+			if (event.type === "decision.requested" && event.data.fields && opts.mode === "live") {
+				board.flush();
+				renderDecision(decisionEl, opts.sessionId, event.data, () => { decisionEl.hidden = true; });
+			}
+			if (event.type === "decision.resolved") decisionEl.hidden = true;
+		}
+		if (event.type === "session.ended") {
+			ended = true;
+			decisionEl.hidden = true;
+			source?.close();
+		}
+	}
+
+	if (opts.mode === "live") {
+		source = new EventSource(`/api/sessions/${opts.sessionId}/stream?viewer=${encodeURIComponent(viewerKey(viewer))}`);
+		source.onmessage = msg => handle(JSON.parse(msg.data));
+		source.onerror = () => { if (!ended) meter.textContent = "Reconnecting…"; };
+
+		const poll = async () => {
+			try {
+				const info = await api.get(`/api/sessions/${opts.sessionId}`);
+				const tokens = info.usage.inputTokens + info.usage.outputTokens;
+				meter.textContent = `🪙 ${formatTokens(tokens)} tokens${info.costUsd ? ` · ~${formatUsd(info.costUsd)}` : ""}${info.status !== "running" ? ` · ${info.status}` : ""}`;
+				if (info.recordId && !meter.querySelector("a")) meter.append(" ", h("a", { href: `#/replay/${info.recordId}` }, "replay"));
+				if (info.status === "running" || info.status === "pending") timers.push(setTimeout(poll, 4000));
+			} catch {
+				// session gone (server restarted)
+			}
+		};
+		poll();
+	} else {
+		for (const event of opts.record.events) if (canSee(viewer, event.visibility)) handle(event);
+		const usage = opts.record.usage.total;
+		meter.textContent = `🪙 ${formatTokens(usage.inputTokens + usage.outputTokens)} tokens${opts.cost?.usd ? ` · ~${formatUsd(opts.cost.usd)}` : ""}`;
+	}
+
+	return {
+		board,
+		side,
+		destroy() {
+			source?.close();
+			timers.forEach(clearTimeout);
+			board.setPaused(true);
+			audio.stop();
+		},
+	};
+}

@@ -1,0 +1,321 @@
+// Visual board: a ring of players, speech bubbles, a status bar and announcements.
+// Driven purely by game events, so it works for any game. Events play back with pacing
+// (and voices, when enabled); `flush`/`skipTo` jump ahead instantly.
+
+import { h, clear, providerDot } from "./util.js";
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const STYLE_LABELS = {
+	question: "asks",
+	answer: "answers",
+	statement: "says",
+	accusation: "accuses",
+	defense: "defends",
+	guess: "guesses",
+	vote: "votes",
+};
+
+export class BoardView {
+	constructor(root, { audio, onShown } = {}) {
+		this.root = root;
+		this.audio = audio;
+		this.onShown = onShown ?? (() => {});
+		this.queue = [];
+		this.speed = 1;
+		this.paused = false;
+		this.showPlans = false;
+		this.instantUntil = 0;
+		this.running = false;
+		this.build();
+	}
+
+	build() {
+		this.statusBar = h("div", { class: "game-status-bar" });
+		this.narrator = h("div", { class: "narrator-line" });
+		this.ring = h("div", { class: "player-ring" });
+		this.bubbles = h("div", { class: "dialog-display" });
+		this.center = h("div", { class: "center-layer" });
+		this.container = h("div", { class: "player-ring-container" }, this.ring, this.bubbles, this.center);
+		clear(this.root, h("div", { class: "visual-board" }, this.statusBar, this.narrator, this.container));
+		this.reset();
+	}
+
+	reset() {
+		this.queue = [];
+		this.cards = new Map();
+		this.players = [];
+		this.status = new Map();
+		this.votes = new Map();
+		this.instantUntil = 0;
+		clear(this.ring);
+		clear(this.bubbles);
+		clear(this.center);
+		clear(this.narrator);
+		this.renderStatus();
+		this.container.classList.remove("night");
+	}
+
+	setSpeed(speed) { this.speed = speed; }
+	setShowPlans(show) { this.showPlans = show; }
+
+	setPaused(paused) {
+		this.paused = paused;
+		if (paused) this.audio?.stop();
+		else this.process();
+	}
+
+	enqueue(events) {
+		this.queue.push(...[].concat(events));
+		this.process();
+	}
+
+	/** Show everything queued so far immediately */
+	flush() {
+		const last = this.queue[this.queue.length - 1];
+		if (last) this.skipTo(last.seq);
+	}
+
+	/** Play instantly up to (and including) this event, then continue at normal pace */
+	skipTo(seq) {
+		this.instantUntil = Math.max(this.instantUntil, seq);
+		this.audio?.stop();
+		this.process();
+	}
+
+	async process() {
+		if (this.running) return;
+		this.running = true;
+		try {
+			while (this.queue.length && !this.paused) {
+				const event = this.queue.shift();
+				const instant = event.seq <= this.instantUntil;
+				const wait = await this.apply(event, instant);
+				this.onShown(event);
+				if (!instant && wait > 0) await sleep(wait / this.speed);
+			}
+		} finally {
+			this.running = false;
+		}
+	}
+
+	// ---------------------------------------------------------------- rendering helpers
+
+	renderStatus() {
+		clear(this.statusBar, [...this.status.values()].map(({ label, value }) =>
+			h("div", { class: "status-item" }, h("span", { class: "status-label" }, `${label}:`), h("span", { class: "status-value" }, value))));
+	}
+
+	setStatus(key, label, value) {
+		this.status.set(key, { label, value });
+		this.renderStatus();
+	}
+
+	renderPlayers(players) {
+		this.players = players;
+		clear(this.ring);
+		this.cards.clear();
+		this.audio?.assignVoices(players.map(p => p.id));
+		players.forEach((p, i) => {
+			const angle = (2 * Math.PI * i) / players.length - Math.PI / 2;
+			const card = h("div", {
+				class: "player-card",
+				style: { left: `${50 + 40 * Math.cos(angle)}%`, top: `${50 + 40 * Math.sin(angle)}%` },
+				title: p.kind === "human" ? "Human player" : `${p.provider} · ${p.model ?? ""} · ${p.mode ?? ""}`,
+			},
+				h("div", { class: "player-avatar" }, p.kind === "human" ? "👤" : "🤖"),
+				h("div", { class: "player-name" }, p.name),
+				h("div", { class: "player-sub" }, p.kind === "human" ? "human" : `${providerDot(p.provider)} ${p.model ?? p.provider}`),
+				p.personality && p.personality !== "neutral" ? h("div", { class: "personality-badge" }, p.personality) : null,
+				h("div", { class: "player-status" }, ""),
+				h("div", { class: "thinking-dots" }, h("span", { class: "thinking-dot" }), h("span", { class: "thinking-dot" }), h("span", { class: "thinking-dot" })),
+			);
+			card.dataset.angle = String(angle);
+			this.cards.set(p.id, card);
+			this.ring.append(card);
+		});
+	}
+
+	card(id) {
+		return this.cards.get(id);
+	}
+
+	setCardStatus(id, text) {
+		const el = this.card(id)?.querySelector(".player-status");
+		if (el) el.textContent = text;
+	}
+
+	/** Speech goes in the middle of the table (newest last); the speaker's card is highlighted */
+	bubble(playerId, className, label, text) {
+		if (!this.card(playerId)) return null;
+		const bubble = h("div", { class: `speech-bubble ${className}` },
+			h("div", { class: "speech-bubble-label" }, label), h("div", { class: "speech-bubble-text" }, text));
+		// Keep the table readable: only the most recent few bubbles stay
+		const existing = [...this.bubbles.children];
+		existing.slice(0, Math.max(0, existing.length - 2)).forEach(b => b.remove());
+		existing.forEach(b => b.classList.add("old"));
+		this.bubbles.append(bubble);
+		return bubble;
+	}
+
+	announce(className, ...content) {
+		clear(this.center, h("div", { class: `center-announcement ${className}` }, ...content));
+	}
+
+	clearTable() {
+		clear(this.bubbles);
+		clear(this.center);
+		this.cards.forEach(card => card.classList.remove("active", "target"));
+	}
+
+	async speakOrWait(text, playerId, instant) {
+		if (instant) return 0;
+		if (this.audio?.enabled && !this.audio.unavailable) {
+			await this.audio.speak(text, playerId);
+			return 300;
+		}
+		return Math.min(4500, 1200 + text.length * 22);
+	}
+
+	// ---------------------------------------------------------------- events
+
+	async apply(event, instant) {
+		const d = event.data;
+		switch (event.type) {
+			case "session.started":
+				this.reset();
+				this.renderPlayers(d.players);
+				return 0;
+
+			case "phase.started":
+				this.clearTable();
+				this.setStatus("phase", "Phase", d.label);
+				if (d.round && d.totalRounds) {
+					this.setStatus("round", "Round", `${d.round}/${d.totalRounds}`);
+				} else {
+					this.status.delete("round");
+					this.renderStatus();
+				}
+				this.container.classList.toggle("night", d.phase === "night");
+				return instant ? 0 : 600;
+
+			case "board.status":
+				for (const entry of d.entries) this.setStatus(`b:${entry.key}`, entry.label, entry.value);
+				return 0;
+
+			case "narration":
+				clear(this.narrator, h("span", { class: `narration ${d.tone ?? ""}` }, d.text));
+				return d.tone === "night" || d.tone === "dramatic" ? this.speakOrWait(d.text, null, instant) : (instant ? 0 : 900);
+
+			case "player.briefed":
+				this.setCardStatus(d.playerId, d.summary.replace(/^You were dealt the /, "").replace(/^🕵️ You are the SPY.*/, "🕵️ Spy"));
+				return 0;
+
+			case "player.status":
+				this.setCardStatus(d.playerId, d.label);
+				return 0;
+
+			case "decision.requested":
+				this.card(d.playerId)?.classList.add("thinking");
+				return 0;
+
+			case "decision.resolved":
+				this.card(d.playerId)?.classList.remove("thinking");
+				return 0;
+
+			case "player.thought": {
+				if (!this.showPlans) return 0;
+				this.bubble(d.playerId, "thought", `${this.name(d.playerId)}'s plan`, d.text);
+				return instant ? 0 : 1200;
+			}
+
+			case "player.spoke": {
+				this.cards.forEach(card => card.classList.remove("active", "target"));
+				this.card(d.playerId)?.classList.add("active");
+				if (d.to) this.card(d.to)?.classList.add("target");
+				const verb = d.label ?? STYLE_LABELS[d.style] ?? "says";
+				const to = d.to ? ` → ${this.name(d.to)}` : "";
+				this.bubble(d.playerId, d.style, `${this.name(d.playerId)} ${verb}${to}`, d.text);
+				return this.speakOrWait(d.text, d.playerId, instant);
+			}
+
+			case "player.reacted": {
+				const card = this.card(d.playerId);
+				if (!card) return 0;
+				const pop = h("div", { class: "reaction-popup", style: { left: card.style.left, top: card.style.top } },
+					h("span", { class: "reaction-emoji" }, d.emoji), h("span", { class: "reaction-text" }, d.text));
+				this.container.append(pop);
+				setTimeout(() => pop.remove(), instant ? 100 : 3500);
+				return this.speakOrWait(d.text, d.playerId, instant);
+			}
+
+			case "vote.cast": {
+				const target = this.players.find(p => p.name === d.choice);
+				if (target) {
+					const key = `${d.ballot}:${target.id}`;
+					this.votes.set(key, (this.votes.get(key) ?? 0) + 1);
+					this.badge(target.id, `${this.votes.get(key)} 🗳️`);
+				} else {
+					this.badge(d.voterId, d.choice);
+				}
+				this.bubble(d.voterId, "vote", `${this.name(d.voterId)} votes ${d.choice}`, d.reason ?? "");
+				return instant ? 0 : 700;
+			}
+
+			case "vote.tallied": {
+				const counts = Object.entries(d.counts).sort((a, b) => b[1] - a[1]);
+				this.announce("verdict",
+					h("div", { class: "announce-title" }, d.title),
+					h("div", { class: "announce-counts" }, counts.map(([name, n]) => h("span", {}, `${name}: ${n}`))),
+					h("div", { class: "announce-outcome" }, d.outcome));
+				return this.speakOrWait(d.outcome, null, instant);
+			}
+
+			case "player.revealed": {
+				const card = this.card(d.playerId);
+				if (card) {
+					card.classList.add(`team-${d.team}`);
+					this.setCardStatus(d.playerId, `${d.role}${d.detail ? ` (${d.detail})` : ""}`);
+				}
+				this.cards.forEach(c => c.querySelector(".vote-badge")?.remove());
+				return instant ? 0 : 350;
+			}
+
+			case "game.ended": {
+				this.cards.forEach((card, id) => card.classList.add(d.winners.includes(id) ? "winner" : "loser"));
+				const headline = event.text?.split("!")[0] + "!";
+				this.announce("result",
+					h("div", { class: "result-icon" }, d.winningTeams.length ? "🏆" : "🏳️"),
+					h("div", { class: "result-text" }, headline.replace(/^\S+\s/, "")),
+					h("div", { class: "announce-outcome" }, d.reason));
+				return this.speakOrWait(`${headline} ${d.reason}`, null, instant);
+			}
+
+			case "error":
+				clear(this.narrator, h("span", { class: "narration error" }, event.text ?? d.message));
+				return 0;
+
+			case "session.ended":
+				if (d.status !== "finished") this.announce("result", h("div", { class: "result-icon" }, "⏹️"), h("div", { class: "result-text" }, `Game ${d.status}`), d.error ? h("div", { class: "announce-outcome" }, d.error) : null);
+				return 0;
+
+			default:
+				return 0;
+		}
+	}
+
+	badge(playerId, text) {
+		const card = this.card(playerId);
+		if (!card) return;
+		let badge = card.querySelector(".vote-badge");
+		if (!badge) {
+			badge = h("div", { class: "vote-badge" });
+			card.append(badge);
+		}
+		badge.textContent = text;
+	}
+
+	name(id) {
+		return this.players.find(p => p.id === id)?.name ?? id;
+	}
+}

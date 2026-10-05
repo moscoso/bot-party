@@ -82,7 +82,7 @@ describe("seats", () => {
             { kind: "ai", provider: "anthropic" }, { kind: "ai", provider: "anthropic" },
             { kind: "ai", provider: "openai" }, { kind: "human" }, { kind: "ai", provider: "google", name: "Claude-1" },
         ]);
-        expect(seats.map(s => s.name)).toEqual(["Claude-1", "Claude-2", "GPT", "You", "Claude-1-2"]);
+        expect(seats.map(s => s.name)).toEqual(["Claude-1", "Claude-2", "GPT", "Human", "Claude-1-2"]);
     });
 });
 
@@ -196,7 +196,7 @@ describe("GameSession", () => {
 
     it("waits for a web human and validates their answers", async () => {
         const { session } = mockSession([{ kind: "human" }, { kind: "ai", provider: "openai" }]);
-        session.subscribe({ kind: "player", playerId: "You" }, event => {
+        session.subscribe({ kind: "player", playerId: "Human" }, event => {
             if (event.type !== "decision.requested") return;
             expect(event.data.fields).toBeDefined();
             const bad = session.submitDecision(event.data.decisionId, { TARGET: "Nobody", WHY: "x" });
@@ -205,7 +205,7 @@ describe("GameSession", () => {
         });
         const record = await session.run();
         expect(record).toBeDefined();
-        expect(session.events.some(e => e.type === "vote.cast" && e.data.voterId === "You" && e.data.choice === "GPT")).toBe(true);
+        expect(session.events.some(e => e.type === "vote.cast" && e.data.voterId === "Human" && e.data.choice === "GPT")).toBe(true);
     });
 
     it("stops when the token budget runs out", async () => {
@@ -218,7 +218,7 @@ describe("GameSession", () => {
 
     it("can be cancelled while waiting on a human", async () => {
         const { session } = mockSession([{ kind: "human" }, { kind: "ai", provider: "openai" }]);
-        session.subscribe({ kind: "player", playerId: "You" }, e => { if (e.type === "decision.requested") session.cancel("Host ended the game"); });
+        session.subscribe({ kind: "player", playerId: "Human" }, e => { if (e.type === "decision.requested") session.cancel("Host ended the game"); });
         await session.run();
         expect(session.status).toBe("cancelled");
         expect(session.error).toBe("Host ended the game");
