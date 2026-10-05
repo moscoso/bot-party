@@ -101,6 +101,7 @@ export function guessSpec(opts: {
     const left = guessesLeft === Infinity ? "as many as you like" : `${guessesLeft} more`;
     return {
         kind: "codenames.guess",
+        tone: true,
         title: `Guess for "${clue}" ${number}`,
         prompt: `Your spymaster's clue: "${clue}" for ${number}.
 ${guessesThisTurn.length ? `This turn so far: ${guessesThisTurn.join(", ")}. You can make ${left} guess${guessesLeft === 1 ? "" : "es"}.` : `You must make at least one guess; you can make ${left}.`}

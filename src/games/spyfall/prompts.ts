@@ -87,6 +87,7 @@ export function askSpec(secret: SpyfallSecret, targets: string[]): DecisionSpec 
 - Ask about specific-but-not-obvious details of ${secret.location} - or something that throws the spy off.`;
     return {
         kind: "spyfall.ask",
+        tone: true,
         title: "Ask a question",
         prompt: `Pick someone to question. Everyone hears your question.\n\n${strategy}`,
         fields: [
@@ -108,6 +109,7 @@ export function answerSpec(secret: SpyfallSecret, askerName: string, question: s
 - Better to draw a little suspicion than to hand the spy the location.`;
     return {
         kind: "spyfall.answer",
+        tone: true,
         title: `Answer ${askerName}`,
         prompt: `${askerName} asked you: "${question}"\n\n${strategy}`,
         fields: [{ name: "ANSWER", type: "text", label: "Your answer", hint: "your punchy answer, out loud", maxWords: 15 }],
@@ -117,6 +119,7 @@ export function answerSpec(secret: SpyfallSecret, askerName: string, question: s
 export function accuseSpec(targets: string[]): DecisionSpec {
     return {
         kind: "spyfall.accuse",
+        tone: true,
         title: "Make an accusation",
         prompt: `🚨 You're accusing someone of being the spy! Everyone else votes YES or NO.
 - Majority YES and you're right → civilians win.
@@ -135,6 +138,7 @@ export function defenseSpec(secret: SpyfallSecret, accuserName: string, reason: 
         : "Remind everyone of answers that showed you know the location, stay calm and logical, and point at who REALLY seems suspicious.";
     return {
         kind: "spyfall.defend",
+        tone: true,
         title: "Defend yourself",
         prompt: `🚨 ${accuserName} accuses you of being the spy: "${reason}"\nEveryone votes right after your defense.\n\n${strategy}`,
         fields: [{ name: "DEFENSE", type: "text", label: "Your defense", hint: "your public defense - dramatic and persuasive", maxWords: 50 }],
@@ -147,6 +151,7 @@ export function accusationVoteSpec(secret: SpyfallSecret, accuserName: string, a
         : `Vote YES only if you're confident ${accusedName} is the spy - a wrong conviction means the spy wins. Unsure? NO keeps the game going.`;
     return {
         kind: "spyfall.accusation-vote",
+        tone: true,
         title: "Vote on the accusation",
         prompt: `⚖️ ${accuserName} accuses ${accusedName} of being the spy.\n${accusedName}'s defense: "${defense}"\n\nMajority YES convicts ${accusedName}.\n${strategy}`,
         fields: [
@@ -159,6 +164,7 @@ export function accusationVoteSpec(secret: SpyfallSecret, accuserName: string, a
 export function finalVoteSpec(candidates: string[]): DecisionSpec {
     return {
         kind: "spyfall.vote",
+        tone: true,
         title: "Final vote",
         prompt: "Time's up! Who is the SPY? Everyone votes at once; the player with the most votes is accused. A tie means the group is paralyzed and the spy wins.",
         fields: [
@@ -174,6 +180,7 @@ export function guessSpec(locationNames: string[], when: "early" | "caught"): De
         : "🚨 You've been caught! One last chance: name the location correctly and you still win.";
     return {
         kind: "spyfall.guess",
+        tone: true,
         title: "Guess the location",
         prompt: `${intro}\nGo back over every question and answer - which location fits the clues best?`,
         fields: [

@@ -1,8 +1,15 @@
 import type { AgentMode } from "../agent/agent";
 import type { ProviderType } from "../agent/providers/types";
 import type { FieldSpec } from "./decisions";
+import type { Tone } from "./tones";
 
 export type PlayerId = string;
+
+/**
+ * Version of the event format below (envelope + core event payloads), documented in docs/EVENTS.md.
+ * Adding optional fields keeps the version; renaming, removing or changing the meaning of a field bumps it.
+ */
+export const EVENT_SCHEMA_VERSION = 1;
 
 /** What the host asks for when setting up a seat */
 export type SeatConfig =
@@ -18,6 +25,8 @@ export interface Seat {
     model?: string;
     mode?: AgentMode;
     personality?: string;
+    /** Voice ID for text-to-speech, fixed for the whole game so every viewer hears the same voice */
+    voice?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -104,6 +113,7 @@ export interface CoreEventData {
         gameType: string;
         gameName: string;
         gameVersion: string;
+        schemaVersion: number;
         seed: number;
         players: Seat[];
         config: Record<string, unknown>;
@@ -113,15 +123,15 @@ export interface CoreEventData {
     "narration": { text: string; tone?: "info" | "night" | "dramatic" };
     /** A player's secret briefing (role card) */
     "player.briefed": { playerId: PlayerId; summary: string };
-    "player.spoke": { playerId: PlayerId; text: string; style: SpeechStyle; to?: PlayerId; label?: string };
+    "player.spoke": { playerId: PlayerId; text: string; style: SpeechStyle; to?: PlayerId; label?: string; tone?: Tone };
     "player.thought": { playerId: PlayerId; text: string; decision: string };
-    "player.reacted": { playerId: PlayerId; emoji: string; text: string; to?: PlayerId };
+    "player.reacted": { playerId: PlayerId; emoji: string; text: string; to?: PlayerId; tone?: Tone };
     /** Short label under a player's seat (e.g. their current card for spectators) */
     "player.status": { playerId: PlayerId; label: string; team?: string };
     "player.revealed": { playerId: PlayerId; role: string; team: string; detail?: string };
     "decision.requested": { decisionId: string; playerId: PlayerId; kind: string; title: string; prompt?: string; fields?: FieldSpec[] };
     "decision.resolved": { decisionId: string; playerId: PlayerId; kind: string; values: Record<string, string>; source: "ai" | "human" | "fallback"; error?: string };
-    "vote.cast": { ballot: string; voterId: PlayerId; choice: string; reason?: string };
+    "vote.cast": { ballot: string; voterId: PlayerId; choice: string; reason?: string; tone?: Tone };
     "vote.tallied": { ballot: string; title: string; counts: Record<string, number>; outcome: string; margin: number };
     "board.status": { entries: BoardEntry[] };
     /** A grid of cards on the table (e.g. Codenames words). Emit a public version and, for players who know more, a keyed one. */
@@ -165,6 +175,16 @@ export interface DramaReport {
     moments: Moment[];
 }
 
+/** Audio for a replay's spoken lines; see docs/EVENTS.md */
+export interface VoiceManifest {
+    provider: "elevenlabs";
+    model: string;
+    narratorVoice: string;
+    createdAt: string;
+    /** One entry per spoken line, keyed by the event's seq */
+    lines: Record<number, { clipId: string; voice: string; speakerId: PlayerId | null; text: string; durationMs: number; tone?: Tone }>;
+}
+
 export interface Recap {
     headline: string;
     summary: string;
@@ -179,6 +199,8 @@ export interface Recap {
 /** A finished game, persisted for replays and stats */
 export interface GameRecord {
     schema: 2;
+    /** EVENT_SCHEMA_VERSION the events were written with (missing on older records = 1) */
+    eventSchema?: number;
     id: string;
     gameType: string;
     gameName: string;
@@ -194,5 +216,7 @@ export interface GameRecord {
     usage: { total: TokenUsage; byPlayer: Record<PlayerId, TokenUsage> };
     drama?: DramaReport;
     recap?: Recap;
+    /** Pre-generated voice clips for every spoken line, for video rendering */
+    voice?: VoiceManifest;
     meta?: { rating?: -1 | 0 | 1; favorite?: boolean; tags?: string[]; legacy?: boolean };
 }

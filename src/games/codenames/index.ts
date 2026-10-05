@@ -205,6 +205,7 @@ class CodenamesGame {
                 }));
                 suggestions.push({ playerId: op, guess: v.GUESS });
                 ctx.say(op, v.COMMENT, "statement", {
+                    tone: v.TONE,
                     label: v.GUESS === P.STOP ? "wants to stop" : `suggests ${v.GUESS}`,
                     text: `💬 ${this.name(op)} [${v.GUESS === P.STOP ? "stop" : v.GUESS}]: "${v.COMMENT}"`,
                 });

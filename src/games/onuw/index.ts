@@ -1,6 +1,6 @@
 import {
     ConfigField, GameContext, GameDefinition, GameOutcome, GameRecord, Moment, PlayerId, ReactionFrequency, SPECTATORS, Seat,
-    collectReactions, only, reactionFrequencyField, readConfigFields,
+    collectReactions, isTone, only, reactionFrequencyField, readConfigFields,
 } from "../../engine";
 import { DeckPreset, buildDeck, describeDeck } from "./deck";
 import * as P from "./prompts";
@@ -371,6 +371,7 @@ class OnuwGame {
                     ctx.emit("onuw.claim", { playerId: p.id, role: claim, round });
                 }
                 ctx.say(p.id, v.STATEMENT, "statement", {
+                    tone: v.TONE,
                     label: claim ? `claims ${claim}` : undefined,
                     text: `🗣️ ${p.name}${claim ? ` [claims ${claim}]` : ""}: "${v.STATEMENT}"`,
                 });
@@ -397,7 +398,7 @@ class OnuwGame {
         for (const [voterId, v] of ballots) {
             const target = this.byName(v.VOTE).id;
             votes.set(voterId, target);
-            ctx.emit("vote.cast", { ballot: "final", voterId, choice: v.VOTE, reason: v.REASON }, { text: `🗳️ ${this.name(voterId)} → ${v.VOTE}: "${v.REASON}"` });
+            ctx.emit("vote.cast", { ballot: "final", voterId, choice: v.VOTE, reason: v.REASON, ...(isTone(v.TONE) ? { tone: v.TONE } : {}) }, { text: `🗳️ ${this.name(voterId)} → ${v.VOTE}: "${v.REASON}"` });
         }
 
         const finalRoles = new Map([...table.seats].map(([id, card]) => [id, effectiveRole(card)]));

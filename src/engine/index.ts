@@ -6,3 +6,5 @@ export * from "./controllers";
 export * from "./session";
 export * from "./reactions";
 export * from "./personalities";
+export * from "./tones";
+export * from "./spoken";

@@ -14,6 +14,12 @@ const PACE = {
 	plan: [300, 90, 2500],
 };
 
+/** Faces for the tone a line is delivered with (same vocabulary as MetaHuman moods; see docs/EVENTS.md) */
+const TONE_EMOJI = {
+	neutral: "🙂", happy: "😊", confident: "😏", excited: "🤩", playful: "😜", sad: "😢",
+	bored: "😒", fear: "😨", confused: "😕", disgust: "🤢", anger: "😠", surprise: "😲",
+};
+
 function readTime(text, [min, perWord, max]) {
 	const words = String(text).trim().split(/s+/).filter(Boolean).length;
 	return Math.min(max, min + words * perWord);
@@ -268,13 +274,16 @@ export class BoardView {
 				if (d.to) this.card(d.to)?.classList.add("target");
 				const verb = d.label ?? STYLE_LABELS[d.style] ?? "says";
 				const to = d.to ? ` → ${this.name(d.to)}` : "";
-				this.bubble(d.playerId, d.style, `${this.name(d.playerId)} ${verb}${to}`, d.text);
+				const tone = d.tone && d.tone !== "neutral" ? ` (${d.tone})` : "";
+				this.bubble(d.playerId, d.style, `${this.name(d.playerId)} ${verb}${to}${tone}`, d.text);
+				this.setFace(d.playerId, d.tone);
 				return this.speakOrWait(d.text, d.playerId, instant);
 			}
 
 			case "player.reacted": {
 				const card = this.card(d.playerId);
 				if (!card) return 0;
+				this.setFace(d.playerId, d.tone);
 				const pop = h("div", { class: "reaction-popup", style: { left: card.style.left, top: card.style.top } },
 					h("span", { class: "reaction-emoji" }, d.emoji), h("span", { class: "reaction-text" }, d.text));
 				this.container.append(pop);
@@ -337,6 +346,13 @@ export class BoardView {
 			default:
 				return 0;
 		}
+	}
+
+	/** Show the tone on the player's avatar until they speak again */
+	setFace(playerId, tone) {
+		const avatar = this.card(playerId)?.querySelector(".player-avatar");
+		const player = this.players.find(p => p.id === playerId);
+		if (avatar) avatar.textContent = TONE_EMOJI[tone] ?? (player?.kind === "human" ? "👤" : "🤖");
 	}
 
 	setTeam(playerId, team) {

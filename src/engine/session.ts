@@ -10,8 +10,9 @@ import type { DecisionSpec, DecisionValues } from "./decisions";
 import type { EmitOptions, GameContext, GameDefinition, PlayerBrief } from "./game";
 import { Personality, applyPersonalityToPrompt, getPersonalityById } from "./personalities";
 import { Rng, createRng, randomSeed } from "./rng";
+import { TONE_FIELD, isTone } from "./tones";
 import {
-    GameEvent, GameOutcome, GameRecord, PUBLIC, PlayerId, SPECTATORS, Seat, SeatConfig, SessionStatus, SpeechStyle,
+    EVENT_SCHEMA_VERSION, GameEvent, GameOutcome, GameRecord, PUBLIC, PlayerId, SPECTATORS, Seat, SeatConfig, SessionStatus, SpeechStyle,
     TokenUsage, Viewer, Visibility, canSee, only,
 } from "./types";
 
@@ -28,6 +29,8 @@ export interface SessionOptions {
     /** Supply a provider for an AI seat (tests, custom backends). Return undefined to use the real one. */
     createProvider?: (seat: Seat) => AIProvider | undefined;
     getPersonality?: (id: string) => Personality;
+    /** Voice IDs handed out to seats in order, so every viewer and renderer uses the same voice per player */
+    voicePool?: string[];
 }
 
 type Listener = { viewer: Viewer; send: (event: GameEvent) => void };
@@ -38,7 +41,8 @@ HOW THIS TABLE WORKS:
 - You're one of several players (AI models and maybe humans) at a party game table.
 - Each message you get starts with what happened since your last turn, then one decision to make.
 - Always reply in the exact line format requested. Your PLAN line stays private; the game says what else is shared.
-- Stay in character as a player. Keep public lines punchy and human - no corporate speak.`;
+- Stay in character as a player. Keep public lines punchy and human - no corporate speak.
+- When asked for a TONE, pick the emotion your spoken line is delivered with - it sets your face and voice.`;
 
 /** Give seats unique, readable names: "Claude", or "Claude-1"/"Claude-2" when a provider appears twice */
 export function nameSeats(configs: SeatConfig[]): Seat[] {
@@ -101,6 +105,7 @@ export class GameSession {
         this.id = options.id ?? randomUUID();
         this.game = game;
         this.seats = nameSeats(options.seats);
+        options.voicePool?.length && this.seats.forEach((seat, i) => { seat.voice = options.voicePool![i % options.voicePool!.length]; });
         this.rawConfig = options.config ?? {};
         this.config = game.parseConfig(this.rawConfig, this.seats.length);
         this.seed = options.seed ?? randomSeed();
@@ -174,6 +179,7 @@ export class GameSession {
             gameType: this.game.id,
             gameName: this.game.name,
             gameVersion: this.game.version,
+            schemaVersion: EVENT_SCHEMA_VERSION,
             seed: this.seed,
             players: this.seats,
             config: this.rawConfig,
@@ -205,6 +211,7 @@ export class GameSession {
         const endedAt = this.endedAt ?? Date.now();
         return {
             schema: 2,
+            eventSchema: EVENT_SCHEMA_VERSION,
             id: this.id,
             gameType: this.game.id,
             gameName: this.game.name,
@@ -315,7 +322,9 @@ export class GameSession {
         const controller = this.controllers.get(playerId);
         if (!controller) throw new Error(`${playerId} has no controller yet - call brief() before decide()`);
         const seat = this.seat(playerId);
-        const request: DecisionRequest = { ...spec, id: `d${++this.decisionCounter}`, playerId };
+        // Spoken decisions also ask AI players how the line is delivered (humans just say it)
+        const fields = spec.tone && seat.kind === "ai" ? [...spec.fields, TONE_FIELD] : spec.fields;
+        const request: DecisionRequest = { ...spec, fields, id: `d${++this.decisionCounter}`, playerId };
 
         // Register the decision before announcing it, so an immediate answer finds it waiting
         const pending = controller.decide(request, this.abort.signal);
@@ -363,10 +372,10 @@ export class GameSession {
             phase(phase, label, extra = {}) {
                 session.emit("phase.started", { phase, label, ...extra }, { text: `\n— ${label} —` });
             },
-            say(playerId: PlayerId, text: string, style: SpeechStyle, options: { to?: PlayerId; label?: string; text?: string } = {}) {
+            say(playerId: PlayerId, text: string, style: SpeechStyle, options: { to?: PlayerId; label?: string; text?: string; tone?: string } = {}) {
                 const name = session.seat(playerId).name;
                 const to = options.to ? ` → ${session.seat(options.to).name}` : "";
-                session.emit("player.spoke", { playerId, text, style, to: options.to, label: options.label }, {
+                session.emit("player.spoke", { playerId, text, style, to: options.to, label: options.label, ...(isTone(options.tone) ? { tone: options.tone } : {}) }, {
                     text: options.text ?? `${name}${to}${options.label ? ` (${options.label})` : ""}: "${text}"`,
                 });
             },

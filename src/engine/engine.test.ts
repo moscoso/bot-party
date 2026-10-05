@@ -3,7 +3,7 @@ import { MockAIProvider, formatResponder, type Responder } from "../__tests__/mo
 import {
     ConfigError, GameDefinition, GameEvent, GameSession, PlayerId, SeatConfig,
     canSee, createRng, fallbackValues, formatInstructions, matchChoice, nameSeats, only, parseReply, parseViewer,
-    readConfigFields, validateValues, SPECTATORS, type DecisionSpec,
+    readConfigFields, validateValues, SPECTATORS, spokenLines, speechText, type DecisionSpec,
 } from "./index";
 
 const pickSpec = (options: string[]): DecisionSpec => ({
@@ -234,5 +234,69 @@ describe("GameSession", () => {
 
     it("rejects a player count outside the game's range", () => {
         expect(() => mockSession([{ kind: "human" }])).toThrow(/needs 2-4 players/);
+    });
+});
+
+describe("tones and spoken lines", () => {
+    const toneGame: GameDefinition<{}> = {
+        ...tinyGame,
+        id: "tones",
+        configFields: () => [],
+        parseConfig: () => ({}),
+        async run(ctx) {
+            await ctx.brief(Object.fromEntries(ctx.players.map(p => [p.id, { prompt: "x", summary: "y" }])));
+            for (const p of ctx.players) {
+                const v = await ctx.decide(p.id, { kind: "t.say", title: "Say", prompt: "Say something", tone: true, fields: [{ name: "LINE", type: "text", label: "Line" }] });
+                ctx.say(p.id, v.LINE, "statement", { tone: v.TONE });
+            }
+            ctx.narrate("🌙 Night falls...", { tone: "night" });
+            ctx.narrate("Just bookkeeping");
+            return { winningTeams: [], winners: [], reason: "done", roles: {} };
+        },
+    };
+
+    it("asks AI players for a TONE on spoken decisions, maps synonyms, and never retries over it", async () => {
+        const replies = ["LINE: hello\nTONE: angry", "LINE: hi\nTONE: whimsical-ish", "LINE: hey"];
+        let i = 0;
+        const session = new GameSession({
+            game: toneGame,
+            seats: [{ kind: "ai", provider: "anthropic" }, { kind: "ai", provider: "openai" }, { kind: "ai", provider: "google" }],
+            createProvider: () => new MockAIProvider(() => replies[i++]),
+        });
+        await session.run();
+        const spoke = session.events.filter(e => e.type === "player.spoke").map(e => e.data.tone);
+        expect(spoke).toEqual(["anger", "neutral", "neutral"]);
+        expect(i).toBe(3); // no retries
+    });
+
+    it("doesn't ask humans for a tone", async () => {
+        const session = new GameSession({
+            game: toneGame,
+            seats: [{ kind: "human" }, { kind: "ai", provider: "openai" }],
+            createProvider: () => new MockAIProvider(formatResponder()),
+        });
+        session.subscribe({ kind: "player", playerId: "Human" }, e => {
+            if (e.type !== "decision.requested") return;
+            expect(e.data.fields.map((f: any) => f.name)).toEqual(["LINE"]);
+            session.submitDecision(e.data.decisionId, { LINE: "hello" });
+        });
+        await session.run();
+        expect(session.events.find(e => e.type === "player.spoke" && e.data.playerId === "Human")!.data.tone).toBeUndefined();
+    });
+
+    it("picks out what is said aloud, by whom, without emoji", async () => {
+        const session = new GameSession({
+            game: toneGame,
+            seats: [{ kind: "ai", provider: "anthropic" }, { kind: "ai", provider: "openai" }],
+            createProvider: () => new MockAIProvider(formatResponder()),
+            voicePool: ["v1", "v2", "v3"],
+        });
+        const record = await session.run();
+        expect(record!.seats.map(s => s.voice)).toEqual(["v1", "v2"]);
+        expect(record!.eventSchema).toBe(1);
+        const lines = spokenLines(record!.events);
+        expect(lines.map(l => l.speakerId)).toEqual(["Claude", "GPT", null]);
+        expect(lines[2].text).toBe("🌙 Night falls...");
+        expect(speechText(lines[2].text)).toBe("Night falls...");
     });
 });

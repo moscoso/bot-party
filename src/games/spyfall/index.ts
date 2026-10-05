@@ -1,6 +1,6 @@
 import {
     ConfigError, ConfigField, GameContext, GameDefinition, GameOutcome, GameRecord, Moment, PUBLIC, PlayerId, ReactionFrequency,
-    SPECTATORS, Seat, collectReactions, only, reactionFrequencyField, readConfigFields,
+    SPECTATORS, Seat, collectReactions, isTone, only, reactionFrequencyField, readConfigFields,
 } from "../../engine";
 import { LocationPack, LocationStore } from "./locations";
 import * as P from "./prompts";
@@ -15,6 +15,9 @@ export interface SpyfallConfig {
 }
 
 type Team = "spy" | "civilians";
+
+/** Tone for a core event, only when the player gave a known one */
+const tone = (value: string | undefined) => (isTone(value) ? { tone: value } : {});
 
 export function createSpyfall(store: LocationStore): GameDefinition<SpyfallConfig> {
     const configFields = (): ConfigField[] => [
@@ -149,11 +152,11 @@ class SpyfallRound {
             const targets = this.others(asker.id).filter(p => players.length < 3 || p.id !== lastAsker);
             const ask = await ctx.decide(asker.id, P.askSpec(secret, targets.map(t => t.name)));
             const target = this.byName(ask.TARGET);
-            ctx.say(asker.id, ask.QUESTION, "question", { to: target.id, text: `❓ ${asker.name} → ${target.name}: "${ask.QUESTION}"` });
+            ctx.say(asker.id, ask.QUESTION, "question", { to: target.id, tone: ask.TONE, text: `❓ ${asker.name} → ${target.name}: "${ask.QUESTION}"` });
             await this.react(asker, ask.QUESTION, "question", [target.id]);
 
-            const { ANSWER } = await ctx.decide(target.id, P.answerSpec(this.secret(target.id), asker.name, ask.QUESTION));
-            ctx.say(target.id, ANSWER, "answer", { to: asker.id, text: `💬 ${target.name}: "${ANSWER}"` });
+            const { ANSWER, TONE: answerTone } = await ctx.decide(target.id, P.answerSpec(this.secret(target.id), asker.name, ask.QUESTION));
+            ctx.say(target.id, ANSWER, "answer", { to: asker.id, tone: answerTone, text: `💬 ${target.name}: "${ANSWER}"` });
             answered.add(target.id);
             if (!unlocked && answered.size >= players.length) {
                 unlocked = true;
@@ -186,9 +189,9 @@ class SpyfallRound {
         const accused = this.byName(acc.TARGET);
 
         ctx.phase("accusation", `Accusation: ${accuser.name} vs ${accused.name}`);
-        ctx.say(accuser.id, acc.REASON, "accusation", { to: accused.id, text: `🚨 ${accuser.name} accuses ${accused.name}: "${acc.REASON}"` });
-        const { DEFENSE } = await ctx.decide(accused.id, P.defenseSpec(this.secret(accused.id), accuser.name, acc.REASON));
-        ctx.say(accused.id, DEFENSE, "defense", { to: accuser.id, text: `🛡️ ${accused.name}: "${DEFENSE}"` });
+        ctx.say(accuser.id, acc.REASON, "accusation", { to: accused.id, tone: acc.TONE, text: `🚨 ${accuser.name} accuses ${accused.name}: "${acc.REASON}"` });
+        const { DEFENSE, TONE: defenseTone } = await ctx.decide(accused.id, P.defenseSpec(this.secret(accused.id), accuser.name, acc.REASON));
+        ctx.say(accused.id, DEFENSE, "defense", { to: accuser.id, tone: defenseTone, text: `🛡️ ${accused.name}: "${DEFENSE}"` });
 
         const voters = ctx.players.filter(p => p.id !== accuser.id && p.id !== accused.id);
         const ballots = await ctx.decideAll(voters.map(v => [v.id, P.accusationVoteSpec(this.secret(v.id), accuser.name, accused.name, DEFENSE)]));
@@ -198,7 +201,7 @@ class SpyfallRound {
         ctx.emit("vote.cast", { ballot, voterId: accused.id, choice: "NO", reason: "(accused)" }, { text: `⚖️ ${accused.name}: NO (accused)` });
         for (const [voterId, v] of ballots) {
             if (v.VOTE === "YES") yes++; else no++;
-            ctx.emit("vote.cast", { ballot, voterId, choice: v.VOTE, reason: v.REASON }, { text: `⚖️ ${ctx.name(voterId)}: ${v.VOTE} - "${v.REASON}"` });
+            ctx.emit("vote.cast", { ballot, voterId, choice: v.VOTE, reason: v.REASON, ...tone(v.TONE) }, { text: `⚖️ ${ctx.name(voterId)}: ${v.VOTE} - "${v.REASON}"` });
         }
 
         const majority = Math.floor(ctx.players.length / 2) + 1;
@@ -231,7 +234,7 @@ class SpyfallRound {
         const counts: Record<string, number> = {};
         for (const [voterId, v] of ballots) {
             counts[v.VOTE] = (counts[v.VOTE] ?? 0) + 1;
-            ctx.emit("vote.cast", { ballot: "final", voterId, choice: v.VOTE, reason: v.WHY }, { text: `🗳️ ${ctx.name(voterId)} votes ${v.VOTE} - "${v.WHY}"` });
+            ctx.emit("vote.cast", { ballot: "final", voterId, choice: v.VOTE, reason: v.WHY, ...tone(v.TONE) }, { text: `🗳️ ${ctx.name(voterId)} votes ${v.VOTE} - "${v.WHY}"` });
         }
         const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
         const tie = ranked.length > 1 && ranked[0][1] === ranked[1][1];
@@ -251,8 +254,8 @@ class SpyfallRound {
     private async spyGuess(when: "early" | "caught"): Promise<GameOutcome> {
         const { ctx, spy, pack } = this;
         if (when === "early") ctx.narrate(`🎲 ${spy.name} reveals they're the spy and guesses the location!`, { tone: "dramatic" });
-        const { GUESS, REASON } = await ctx.decide(spy.id, P.guessSpec(this.locationNames, when));
-        ctx.say(spy.id, `I think we're at the ${GUESS}! ${REASON}`, "guess", { text: `🎯 ${spy.name} guesses: ${GUESS} - "${REASON}"` });
+        const { GUESS, REASON, TONE: guessTone } = await ctx.decide(spy.id, P.guessSpec(this.locationNames, when));
+        ctx.say(spy.id, `I think we're at the ${GUESS}! ${REASON}`, "guess", { tone: guessTone, text: `🎯 ${spy.name} guesses: ${GUESS} - "${REASON}"` });
         const correct = GUESS === pack.location;
         ctx.emit("spyfall.guess", { spyId: spy.id, guess: GUESS, location: pack.location, correct, when }, { visibility: SPECTATORS });
 

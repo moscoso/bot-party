@@ -1,6 +1,7 @@
 import type { ConfigField, GameContext } from "./game";
 import type { DecisionSpec } from "./decisions";
 import type { PlayerId } from "./types";
+import { isTone } from "./tones";
 
 export type ReactionFrequency = "always" | "frequent" | "sometimes" | "rare" | "never";
 
@@ -62,6 +63,7 @@ export async function collectReactions(
     const author = ctx.name(options.authorId);
     const requests: Array<[PlayerId, DecisionSpec]> = reactors.map(p => [p.id, {
         kind: "core.react",
+        tone: true,
         title: "React",
         prompt: `${author} just said this ${options.what}: "${options.content}"\n\n` +
             `React like a player at the table: one short, punchy line everyone hears (funny, suspicious, impressed, skeptical...).` +
@@ -75,7 +77,7 @@ export async function collectReactions(
     const results = await ctx.decideAll(requests);
     for (const [playerId, values] of results) {
         const emoji = firstEmoji(values.EMOJI);
-        ctx.emit("player.reacted", { playerId, emoji, text: values.REACTION, to: options.authorId }, {
+        ctx.emit("player.reacted", { playerId, emoji, text: values.REACTION, to: options.authorId, ...(isTone(values.TONE) ? { tone: values.TONE } : {}) }, {
             text: `  ${emoji} ${ctx.name(playerId)}: "${values.REACTION}"`,
         });
     }

@@ -11,7 +11,7 @@ export interface ChoiceOption {
 
 export type FieldSpec =
     | { name: string; type: "text"; label: string; hint?: string; maxWords?: number; optional?: boolean }
-    | { name: string; type: "choice"; label: string; options: ChoiceOption[]; hint?: string };
+    | { name: string; type: "choice"; label: string; options: ChoiceOption[]; hint?: string; /** Used instead of an error when the answer is missing or unknown */ default?: string };
 
 export type DecisionValues = Record<string, string>;
 
@@ -29,6 +29,8 @@ export interface DecisionSpec {
     fields: FieldSpec[];
     /** Ask AI players for private reasoning first (default true) */
     thought?: boolean;
+    /** The answer is spoken out loud: AI players also pick a TONE (delivery/emotion) for it */
+    tone?: boolean;
     /** Cross-field check; return an error message or null */
     validate?: (values: DecisionValues) => string | null;
     /** Used when a player can't produce a valid answer. Default: random options and placeholder text */
@@ -125,6 +127,7 @@ export function validateValues(spec: DecisionSpec, raw: DecisionValues): { value
         if (field.type === "choice") {
             const option = matchChoice(input, field.options);
             if (option) values[field.name] = option.value;
+            else if (field.default !== undefined) values[field.name] = field.default;
             else errors.push(input
                 ? `${field.name} "${input}" is not one of: ${field.options.map(o => o.value).join(", ")}`
                 : `${field.name} is missing`);

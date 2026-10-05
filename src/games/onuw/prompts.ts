@@ -151,6 +151,7 @@ export function statementSpec(round: number, totalRounds: number, ctx: DayContex
     const claimable = [...new Set(ctx.deck)].map(r => option(roleName(r), r === "doppelganger" ? ["doppelganger"] : []));
     return {
         kind: "onuw.statement",
+        tone: true,
         title: `Day - discussion round ${round} of ${totalRounds}`,
         prompt: `☀️ Your turn to talk to the whole table.\n\n${situation(ctx)}\n\n` +
             `Say something that moves the game: claim a role, share (or invent) night info, poke holes in someone's claim, or push suspicion. ` +
@@ -165,6 +166,7 @@ export function statementSpec(round: number, totalRounds: number, ctx: DayContex
 export function voteSpec(others: string[], ctx: DayContext): DecisionSpec {
     return {
         kind: "onuw.vote",
+        tone: true,
         title: "Vote",
         prompt: `🗳️ Discussion is over. Everyone votes at the same time for who should die.\n\n${situation(ctx)}\n\n` +
             "Remember: the most votes die only if someone gets at least 2 votes. Your team depends on your FINAL card.",
