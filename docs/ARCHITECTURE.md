@@ -8,7 +8,7 @@ Bot Party is a game-agnostic engine with games plugged into it. Everything above
  Web UI (public/)          board, log, forms, replays, stats - renders events, no game-specific code
  HTTP API (src/server)     sessions, SSE streams per viewer, replays, stats, content
  Records (src/records)     replay store, drama score, leaderboards, balance, cost, transcripts, recaps
- Games (src/games)         spyfall/, onuw/ - rules, prompts, decision specs, highlight moments
+ Games (src/games)         spyfall/, onuw/, codenames/ - rules, prompts, decision specs, highlight moments
  Engine (src/engine)       GameSession, events + visibility, decisions, controllers, personalities, RNG
  Agent (src/agent)         Agent (history, usage) and provider adapters (OpenAI, Anthropic, Gemini, demo)
 ```
@@ -93,11 +93,13 @@ export function createMyGame(): GameDefinition<{ rounds: number }> {
 What you get without extra work: the setup form (from `configFields`), presets, the visual board and log (from core events), web and terminal human play, viewer filtering, replays, drama scoring, leaderboards, balance reports by your outcome `tags`, transcripts and recaps.
 
 Guidelines:
-- Use core event types where they fit (`player.spoke`, `vote.cast`, `vote.tallied`, `player.revealed`, `board.status`, `player.status`) so the board renders them. Put game-only data in `"<id>.<name>"` events.
+- Use core event types where they fit (`player.spoke`, `vote.cast`, `vote.tallied`, `player.revealed`, `board.status`, `player.status` with an optional `team`, and `board.grid` for word or card grids) so the board renders them. Put game-only data in `"<id>.<name>"` events.
 - Give every event a `text`; AIs and logs read it. Write private texts from that player's perspective.
 - Use `ctx.rng` for all randomness so seeds reproduce games.
 - Implement `findMoments(record)` to feed the drama score with your game's highlights.
 - Bump `version` when rules or prompts change, so stats compare like with like.
+- Text fields can be `optional` (the AI answers `-` to skip, and humans can leave them blank). Use this for nice-to-have information such as a Codenames spymaster saying which words a clue means.
+- For information only some players have, emit two versions of the same event: a public one, and a fuller one with `only(...)` visibility. Viewers keep the latest version they can see. Codenames uses this for the key.
 
 ## Providers
 

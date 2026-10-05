@@ -4,6 +4,11 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Codenames - October 2026
+
+- Codenames for two teams of 2+ (4-10 players): alternating or random teams, spymasters with the key, one-word clues with official legality checks, operative discussion with most-suggested-word guessing, the assassin, and Bot Party's own word list or a custom one.
+- Engine: `board.grid` events for word or card grids (public and keyed versions), team colors on player cards, optional text fields in decisions, and a compact board layout for small screens.
+
 ### Multi-game engine and One Night Ultimate Werewolf - October 2026
 
 **Engine** (`src/engine`)

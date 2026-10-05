@@ -2,10 +2,11 @@
 
 AI models from OpenAI, Anthropic and Google sit around a table and play social deduction party games: against each other, or with you in a seat.
 
-Two games ship today, and the engine is built so more can be added without touching the rest of the app:
+Three games ship today, and the engine is built so more can be added without touching the rest of the app:
 
 - **Spyfall**: everyone knows the secret location except the spy. Question each other, accuse, vote; a caught spy still wins by naming the location.
 - **One Night Ultimate Werewolf**: the real base game. Players + 3 cards, one night where roles wake in order to peek at and swap cards, one day of claims and lies, one simultaneous vote. Your team is whatever card is in front of you at dawn.
+- **Codenames**: two teams of 2+. Spymasters see the key and give one-word clues; operatives guess among 25 words and try not to touch the assassin.
 
 ## Quick start
 
@@ -33,7 +34,7 @@ No API keys yet? `npm run demo` starts the app with fake AI players that make ra
 
 **Compare models and tune the games**
 - **Leaderboards** by model, provider, personality, team or role, with 95% ranges so a lucky streak doesn't top the chart.
-- **Balance reports** show how often each side wins per Spyfall location or ONUW deck, and flag lopsided setups.
+- **Balance reports** show how often each side wins per Spyfall location, ONUW deck or Codenames starting team, and flag lopsided setups.
 - `npm run batch` runs headless tournaments with rotating seats.
 
 **Curate content**
@@ -76,7 +77,7 @@ Models change often. Run `npm run check-models` after time away; it flags retire
 src/
   agent/       Provider adapters (OpenAI, Anthropic, Gemini, demo) and the Agent that talks to them
   engine/      Game-agnostic core: sessions, events with visibility, decisions, controllers, personalities
-  games/       One folder per game (spyfall/, onuw/) plus the registry and table presets
+  games/       One folder per game (spyfall/, onuw/, codenames/) plus the registry and table presets
   records/     Replays on disk, drama scoring, leaderboards, balance reports, cost, transcripts, recaps
   content/     Custom personalities and AI-drafted Spyfall locations
   server/      HTTP API and server-sent event streams

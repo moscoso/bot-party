@@ -60,3 +60,23 @@ Players wake according to the card they were **dealt**, even if it was taken bef
 **Balance tags**: `deck`, `wolvesInPlay`. **Highlights**: Tanner wins, bluffs that worked, contested claims (two players claiming the same one-of-a-kind role), werewolves caught, Hunter revenge, players who switched sides overnight, no werewolves at the table, nobody dies.
 
 What viewers see: all-seeing spectators see every night action and each player's current card as it changes; each seat sees only its own night info; the audience sees the night calls and the day.
+
+## Codenames
+
+Two teams race to find their agents among 25 words.
+
+**Teams**: 4-10 players in two teams of at least 2, so the smallest game is 2v2. Each team has one **spymaster**, who sees the secret key, and **operatives**, who don't. By default seats alternate: seats 1, 3, 5... are Red and 2, 4, 6... are Blue, and seats 1 and 2 are the spymasters. You can also have teams and spymasters picked at random.
+
+**The key**: 9 words for the team that goes first, 8 for the other team, 7 innocent bystanders, 1 assassin.
+
+**A turn**
+1. The spymaster gives a **clue**: one word and a number (how many words it connects; 0 or "unlimited" means no limit). The clue can't be a word still visible on the board, a form of one (CATS for CAT), or a compound built from one (HORSESHOE for HORSE). An illegal clue is rejected with the reason, and the AI gets one retry.
+2. The operatives guess, up to number + 1 times, and must make at least one guess. With two or more operatives, each suggests a word out loud in turn (they hear each other, and so does the other team). The most suggested word is played, and the turn's lead operative breaks ties. The lead rotates each turn.
+3. A word of your color lets you keep going. A bystander or the other team's word ends the turn (an opponent's word counts for them). The assassin ends the game.
+
+**Winning**: reveal all of your words first, even if the other team reveals your last one for you. Revealing the assassin loses immediately.
+
+**Who sees what**: the key goes only to the two spymasters (and all-seeing spectators), both in their prompts and as colored edges on the board. Spymasters never react to guesses, so they can't leak it. Spectators also see which words each spymaster meant with each clue. At the end, the whole key is revealed to everyone.
+
+**Settings**: teams (alternate or random), words (Bot Party's own list of ~330 words, or your own list of 25+), AI reactions (operatives only).
+**Balance tags**: `firstTeam` (does going first with 9 words win more often?), `words`. **Highlights**: assassin hits, big connections (3+ words from one clue), photo finishes, comebacks from 3+ behind, handing the other team the win.
