@@ -1,5 +1,5 @@
 /**
- * Personality system for AI agents in Spyfall
+ * Personality system for AI players (game-agnostic)
  * 
  * Personalities affect how agents:
  * - Ask questions (aggressive vs cautious, direct vs subtle)
@@ -122,7 +122,7 @@ export const SOCIAL_PERSONALITY: Personality = {
     traits: {
         style: "Be warm and friendly. Show enthusiasm. Build rapport with other players.",
         questioning: "Ask friendly, conversational questions. Make it feel natural, not interrogative.",
-        answering: "Give friendly, open answers. Share more to build trust (but not too much as civilian).",
+        answering: "Give friendly, open answers. Share more to build trust, but never give away your secrets.",
         suspicion: "Be slow to suspect. Look for reasons to trust people. Give benefit of the doubt.",
         decisions: "Consider relationships and group harmony. Hesitate to accuse friends. Trust your gut about people.",
     },

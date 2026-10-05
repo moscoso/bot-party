@@ -1,6 +1,6 @@
 import { allLocationsList } from "./data";
 import { Player, PlayerSecret, Turn } from "./types";
-import { Personality, NEUTRAL_PERSONALITY, applyPersonalityToPrompt } from "./personalities";
+import { Personality, NEUTRAL_PERSONALITY, applyPersonalityToPrompt } from "./engine/personalities";
 
 export function secretToBrief(secret: PlayerSecret): string {
     if (secret.kind === "SPY") return "🕵️ YOU ARE THE SPY. You do NOT know the location. Blend in!";
