@@ -11,6 +11,9 @@ const LINES: Record<string, string[]> = {
     DEFENSE: ["Me? I've been the most helpful person at this table!", "Check my answers - every one of them fits."],
     REACTION: ["Ooh, spicy.", "That's suspicious...", "Bold move.", "Wait, what?", "I like it."],
     EMOJI: ["🤔", "😏", "😂", "😳", "🙄"],
+    CLUE: ["Zephyr", "Quibble", "Nostalgia", "Velvet", "Gravity", "Rumble", "Sparkle", "Mystery"],
+    INTENDED: ["-"],
+    COMMENT: ["Feels right to me.", "Risky, but let's go.", "That one screams the clue.", "I trust it."],
 };
 
 function line(field: string, call: number): string {
@@ -54,7 +57,7 @@ export class DemoProvider implements AIProvider {
             if (choice) {
                 const options = choice[2].split(" | ");
                 // Prefer acting over skipping, and rarely pass on a claim
-                const useful = options.filter(o => !/^(skip|nobody|no claim)$/.test(o));
+                const useful = options.filter(o => !/^(skip|nobody|no claim|STOP)$/.test(o));
                 const pool = useful.length && Math.random() < 0.85 ? useful : options;
                 out.push(`${choice[1]}: ${pool[Math.floor(Math.random() * pool.length)]}`);
                 continue;

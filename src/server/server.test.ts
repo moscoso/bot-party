@@ -80,7 +80,7 @@ const threeBots = [
 describe("HTTP API", () => {
     it("lists games with their setup fields and presets", async () => {
         const { body } = await api("/api/games");
-        expect(body.map((g: any) => g.id)).toEqual(["spyfall", "onuw"]);
+        expect(body.map((g: any) => g.id)).toEqual(["spyfall", "onuw", "codenames"]);
         const onuw = body.find((g: any) => g.id === "onuw");
         expect(onuw.configFields.map((f: any) => f.key)).toContain("deck");
         expect(onuw.presets.length).toBeGreaterThan(0);

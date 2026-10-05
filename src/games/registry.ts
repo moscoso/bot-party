@@ -1,4 +1,5 @@
 import type { ConfigField, GameDefinition, GameInfo, GamePreset } from "../engine";
+import { createCodenames } from "./codenames";
 import { createOnuw } from "./onuw";
 import { LocationStore, createSpyfall } from "./spyfall";
 
@@ -30,5 +31,5 @@ export class GameRegistry {
 }
 
 export function createRegistry(deps: { locations: LocationStore }): GameRegistry {
-    return new GameRegistry([createSpyfall(deps.locations), createOnuw()]);
+    return new GameRegistry([createSpyfall(deps.locations), createOnuw(), createCodenames()]);
 }
