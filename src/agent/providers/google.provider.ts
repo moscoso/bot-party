@@ -7,8 +7,8 @@ import { getAPIKey, wrapProviderCall } from "./validation";
 
 dotenv.config();
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
-const STATEFUL_MODEL = "gemini-3.8-flash"; // Interactions API requires newer model
+export const DEFAULT_MODEL = "gemini-3.8-flash";
+export const STATEFUL_MODEL = "gemini-3.8-flash"; // Interactions API requires newer model
 
 export class GoogleProvider implements AIProvider {
     readonly type: ProviderType = "google";

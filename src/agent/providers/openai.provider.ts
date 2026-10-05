@@ -6,7 +6,7 @@ import { getAPIKey, wrapProviderCall } from "./validation";
 
 dotenv.config();
 
-const DEFAULT_MODEL = "gpt-6-luna";
+export const DEFAULT_MODEL = "gpt-6-luna";
 
 export class OpenAIProvider implements AIProvider {
     readonly type: ProviderType = "openai";

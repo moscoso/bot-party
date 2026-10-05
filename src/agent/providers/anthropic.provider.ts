@@ -7,7 +7,7 @@ import { getAPIKey, wrapProviderCall } from "./validation";
 
 dotenv.config();
 
-const DEFAULT_MODEL = "claude-opus-5";
+export const DEFAULT_MODEL = "claude-opus-5";
 
 export class AnthropicProvider implements AIProvider {
     readonly type: ProviderType = "anthropic";
