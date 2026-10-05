@@ -38,7 +38,8 @@ AI players who aren't involved can react out loud to what was just said (emoji p
 - **Log**: grouped by phase, with an inspector for every AI prompt and reply (time, tokens, retries) and each AI's system prompt.
 - **Viewer**: *All-seeing* shows every secret and, with 💭 Plans, each AI's private plan. *Audience* shows public events only and lets you pick a suspect, who is checked at the reveal. *A seat* shows exactly what that player knows.
 - **Playback**: pause, 0.5x-3x, *Catch up* to jump to the latest event.
-- **Voices**: with `ELEVENLABS_API_KEY`, each player gets a voice and a narrator calls the big moments.
+- **Tones**: AI players pick the emotion each line is delivered with (MetaHuman's mood list: confident, playful, anger, fear...). The speaker's avatar shows it.
+- **Voices** (🔇/🔊): **off by default** and remembered. With `ELEVENLABS_API_KEY`, each player keeps one voice for the whole game, and a narrator calls the big moments. Only the lines you actually play get voiced (plus two ahead, so playback doesn't stall). Clips are cached on disk, so replays you've already heard cost nothing. The default voices work on ElevenLabs' free plan.
 - **Cost meter**: live tokens and estimated cost. Set a token budget under *Advanced* to stop a game that runs long.
 
 ## Playing yourself
@@ -61,6 +62,10 @@ In the terminal: `npm run play -- --game spyfall --players human,anthropic,opena
 - Import or export JSON: `[{ "location": "Moon Base", "roles": ["Astronaut", "Engineer", "Botanist"] }]`.
 
 Custom locations are saved to `data/content/spyfall-locations.json`, appear in the location picker, can be dealt at random, and are listed in every AI's "possible locations".
+
+## Videos and 3D renderers
+
+Every replay can be exported for an external renderer: `npm run export -- <replayId> --voice` writes `replay.json` (events, seats with voices, spoken lines with tones and clip IDs, the tone-to-MetaHuman-mood table) and the audio clips with word timings. The replay page also has a **Voice track** panel showing how many characters a full voice track would bill before you generate it. See [EVENTS.md](EVENTS.md).
 
 ## Token use
 

@@ -19,6 +19,8 @@ Dependencies point down only. Games depend on the engine; the engine knows nothi
 
 ### Events and visibility
 
+The full, versioned event contract is in [EVENTS.md](EVENTS.md); `src/engine/contract.test.ts` checks every game against it.
+
 Everything that happens is a `GameEvent`: `{ seq, at, type, visibility, data, text }`.
 
 - `type` is either a **core** type every consumer understands (`player.spoke`, `vote.cast`, `vote.tallied`, `player.revealed`, `game.ended`, `phase.started`, `board.status`, ...; see `CoreEventData` in `src/engine/types.ts`), or a game-specific `"<gameId>.<name>"` type such as `onuw.claim`.

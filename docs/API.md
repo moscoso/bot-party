@@ -77,4 +77,12 @@ A `GameEvent` is `{ seq, at, type, visibility, data, text? }`; see `CoreEventDat
 
 ## Voices
 
-`POST /api/tts` with `{ text, voiceId }` proxies ElevenLabs and returns `audio/mpeg`. Returns `503` if `ELEVENLABS_API_KEY` isn't set.
+Voices are generated only when requested and cached on disk, so a line voiced once is free afterwards. Details: [EVENTS.md](EVENTS.md#voices).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/voices` | `{ available, model, pool, narrator }`. `available` is false without `ELEVENLABS_API_KEY` (cached clips still play). |
+| POST | `/api/voice/line` | `{ text, voice }` → clip `{ id, url, durationMs, words: [{ text, startMs, endMs }] }` |
+| GET | `/api/voice/:clipId.mp3` / `.json` | The audio, or its timing data |
+| GET | `/api/replays/:id/voice` | `{ available, manifest, estimate: { lines, characters, cached, uncachedCharacters } }` |
+| POST | `/api/replays/:id/voice` | Voice every spoken line of a replay and save the manifest on the record |

@@ -4,6 +4,14 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Ready for 3D: tones, voices with timing, event contract - October 2026
+
+- **Tones:** AI players pick how each spoken line is delivered, using MetaHuman Animator's mood vocabulary (neutral, happy, confident, excited, playful, sad, bored, fear, confused, disgust, anger, surprise); the board shows it as the speaker's expression.
+- **Voices:** generated on the server with ElevenLabs word timings, only when requested, and cached on disk. Each seat keeps one voice, saved in the replay. The browser toggle is off by default and only voices what you watch. Default voices now work on the free plan; errors are shown instead of failing silently.
+- **Export:** `npm run export -- <id> [--voice]` writes replay.json and audio clips for a renderer; replays have a Voice track panel with a character estimate.
+- **Event contract:** `docs/EVENTS.md` documents event format v1 (`EVENT_SCHEMA_VERSION`), what is spoken by whom, tones, voices and a renderer loop; `src/engine/contract.test.ts` checks every game against it.
+- Fix: private plans and reactions no longer push spoken lines off the board; lines stay up long enough to read.
+
 ### Codenames - October 2026
 
 - Codenames for two teams of 2+ (4-10 players): alternating or random teams, spymasters with the key, one-word clues with official legality checks, operative discussion with most-suggested-word guessing, the assassin, and Bot Party's own word list or a custom one.

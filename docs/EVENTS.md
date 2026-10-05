@@ -1,0 +1,141 @@
+# Event format (v1)
+
+Everything that happens in a Bot Party game is an **event**. The web board, the log, replays, stats, and any external renderer (for example an Unreal Engine project with MetaHumans) all read the same events. This document is the contract between Bot Party and those consumers.
+
+- **Version:** `EVENT_SCHEMA_VERSION = 1` (`src/engine/types.ts`). It's sent in `session.started` (`schemaVersion`), stored on records (`eventSchema`) and in exports.
+- **Compatibility:** adding an optional field or a new event type keeps the version. Renaming or removing a field, or changing what one means, bumps it. Consumers should ignore event types and fields they don't know.
+- **Enforced:** `src/engine/contract.test.ts` plays every game with random players and checks every event against the tables below.
+
+## Getting events
+
+| Situation | Where |
+|---|---|
+| Live game | `GET /api/sessions/:id/stream?viewer=...` (server-sent events, one event per `data:` line). It replays everything first and honours `Last-Event-ID` to resume. |
+| Finished game | `GET /api/replays/:id` → `record.events` |
+| Offline renderer | `npm run export -- <replayId> [--voice]` → `exports/<game>-<id>/replay.json` plus `audio/` |
+
+A live game and a replay are the same list of events. A renderer built around "take the next event, perform it" can use either.
+
+## Envelope
+
+```ts
+{
+  seq: number;        // 1, 2, 3... in order, no gaps
+  at: number;         // ms since the game started (never decreases)
+  type: string;       // a core type below, or "<gameId>.<name>"
+  visibility: { scope: "public" }
+            | { scope: "players", playerIds: string[] }   // only these seats (and all-seeing viewers)
+            | { scope: "spectators" };                    // only all-seeing viewers: secrets, AI plans, prompts
+  data: object;       // depends on type
+  text?: string;      // a readable line for logs and narration
+}
+```
+
+**Viewers:** `omniscient` sees everything; `audience` sees `public` only; `player:<id>` sees `public` plus events for that seat. Live streams are filtered on the server. For a replay, filter yourself: a viewer can see an event if the viewer is omniscient, the scope is public, or the scope is players and includes the viewer.
+
+**Players:** `session.started.data.players` lists the seats: `{ id, name, kind: "ai"|"human", provider?, model?, mode?, personality?, voice? }`. Every `playerId` in other events is one of these `id`s.
+
+## Core events
+
+Core events mean the same thing in every game. `?` marks optional fields.
+
+| Type | Data | Notes |
+|---|---|---|
+| `session.started` | `sessionId, gameType, gameName, gameVersion, schemaVersion, seed, players, config` | Always first |
+| `session.ended` | `status: "finished"\|"cancelled"\|"error", error?` | Always last |
+| `phase.started` | `phase, label, round?, totalRounds?` | e.g. `night`, `day`, `discussion`, `vote`, `reveal` |
+| `narration` | `text, tone?: "info"\|"night"\|"dramatic"` | The game speaking |
+| `player.briefed` | `playerId, summary` | A seat's secret; visible to that seat only |
+| `player.spoke` | `playerId, text, style, to?, label?, tone?` | Said out loud. `style`: question, answer, statement, accusation, defense, guess, vote. `to` = who it's aimed at (look at them). |
+| `player.reacted` | `playerId, emoji, text, to?, tone?` | A quick reaction to someone else's line |
+| `player.thought` | `playerId, text, decision` | An AI's private plan; spectators only |
+| `player.status` | `playerId, label, team?` | Short label under a seat (role or team); may be private |
+| `player.revealed` | `playerId, role, team, detail?` | End-of-game reveal |
+| `decision.requested` | `decisionId, playerId, kind, title, prompt?, fields?` | A seat starts deciding (start a "thinking" idle); human seats get `prompt` and `fields` |
+| `decision.resolved` | `decisionId, playerId, kind, values, source: "ai"\|"human"\|"fallback", error?` | The seat finished deciding |
+| `vote.cast` | `ballot, voterId, choice, reason?, tone?` | Simultaneous votes are revealed together |
+| `vote.tallied` | `ballot, title, counts, outcome, margin` | `counts` maps choice to number |
+| `board.status` | `entries: { key, label, value }[]` | Status bar; keep the latest value per key |
+| `board.grid` | `columns, cells: { text, color?, revealed? }[]` | A card grid (Codenames words). A public version plus keyed versions for some seats; keep the latest one you can see. |
+| `game.ended` | `winningTeams, winners, reason` | |
+| `ai.created` | `playerId, provider, model, mode, systemPrompt` | Spectators only |
+| `ai.exchange` | `playerId, decision, prompt, response, ms, attempt, inputTokens?, outputTokens?` | Spectators only; for prompt inspection and cost |
+| `error` | `message, playerId?` | |
+
+### Game-specific events
+
+These are named `<gameId>.<name>`. They're stable within a game's `gameVersion`, but a generic renderer can ignore them:
+
+- **Spyfall:** `spyfall.accusation` and `spyfall.guess` (spectator-only bookkeeping for highlights).
+- **ONUW:**
+  - `onuw.info`: a seat's private night info, written from that player's point of view.
+  - `onuw.night`: what really happened at night, for spectators.
+  - `onuw.claim`: a public role claim.
+  - `onuw.result`: the final state, for spectators.
+- **Codenames:**
+  - `codenames.clue`: a spymaster's intended words, spectators only.
+  - `codenames.reveal`: a word touched, with its color and the remaining counts.
+  - `codenames.turn`: a turn summary.
+  - `codenames.result`: the final state.
+
+## What is spoken, and by whom
+
+`spokenLine(event)` in `src/engine/spoken.ts` is the rule. The web board follows the same rule, so voice tracks and the browser use identical lines. Only **public** events are spoken.
+
+| Event | Speaker | Text |
+|---|---|---|
+| `player.spoke` | `playerId` | `text` |
+| `player.reacted` | `playerId` | `text` |
+| `vote.cast` with a `reason` | `voterId` | `reason` (except bookkeeping like `(accuser)`) |
+| `narration` with tone `night` or `dramatic` | narrator | `text` |
+| `vote.tallied` | narrator | `outcome` |
+| `game.ended` | narrator | the event's `text` |
+
+Emoji are stripped before speech (`speechText`).
+
+## Tones
+
+Spoken lines from AI players carry a `tone`: the emotion they're delivered with. The vocabulary is MetaHuman Animator's mood list (Unreal Engine 5.6+, offline audio solve), so it maps straight onto a facial mood:
+
+| `tone` | MetaHuman mood |
+|---|---|
+| `neutral` | Neutral |
+| `happy` | Happy |
+| `confident` | Happy / Confident |
+| `excited` | Happy / Excited |
+| `playful` | Happy / Playful |
+| `sad` | Sad |
+| `bored` | Sad / Bored |
+| `fear` | Fear |
+| `confused` | Fear / Confused |
+| `disgust` | Disgust |
+| `anger` | Anger |
+| `surprise` | Surprise |
+
+The same table is `METAHUMAN_MOOD` in `src/engine/tones.ts`, and `toneToMetaHumanMood` in exports. Lines without a tone (human players, narrator) are neutral. Codenames spymasters keep a poker face, so their clues carry no tone.
+
+## Voices
+
+- Each seat has a fixed `voice` (an ElevenLabs voice ID), stored in the record. The narrator's voice is in the voice manifest.
+- A clip is made on request (`POST /api/voice/line { text, voice }`) and cached by model, voice and text. `GET /api/voice/<clipId>.mp3` returns the audio; `.json` returns `{ id, voice, model, text, durationMs, words: [{ text, startMs, endMs }] }`. Word timings come from ElevenLabs' character alignment, for lip sync or highlighting.
+- **Voice track:** `POST /api/replays/:id/voice` (or `npm run export -- <id> --voice`) voices every spoken line and stores a manifest on the record:
+
+```ts
+record.voice = {
+  provider: "elevenlabs", model, narratorVoice, createdAt,
+  lines: { [seq]: { clipId, voice, speakerId /* null = narrator */, text, durationMs, tone? } }
+}
+```
+
+## Driving a renderer
+
+A suggested loop for a 3D client, live or offline:
+
+1. On `session.started`, place the seats, assign voices and faces, and keep the seat order.
+2. Keep a queue of events and perform them one at a time:
+   - `decision.requested` → "thinking" idle for that seat; `decision.resolved` → back to normal.
+   - `player.spoke` / `player.reacted` → play the clip (lip sync from `words`), apply the `tone` mood, look at `to` if present.
+   - `vote.cast` → point at `choice`; `vote.tallied` → reveal beat; `phase.started` with `night` → lights down.
+   - `player.revealed` / `game.ended` → reveal and celebration.
+3. Hold each spoken line for its clip's `durationMs`, or a reading time if there's no audio.
+4. Offline, you can look ahead to prepare clips and camera cuts. Live, you can't: don't depend on knowing the next event.

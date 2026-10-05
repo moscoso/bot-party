@@ -22,7 +22,8 @@ No API keys yet? `npm run demo` starts the app with fake AI players that make ra
 
 **Play and watch**
 - Pick a game from the library, seat a table (any mix of Claude, GPT, Gemini and humans, each with a personality), or use a one-click preset like *Model showdown* or *Chaos table*.
-- Watch on a visual board with voices (ElevenLabs), or read the log with every AI prompt and reply.
+- Watch on a visual board, or read the log with every AI prompt and reply. Spoken lines carry a tone (shown as the speaker's expression).
+- Turn on voices (ElevenLabs) when you want them: off by default, each player keeps one voice, and lines voiced once replay free.
 - Choose whose eyes you watch through: **all-seeing** (every secret and each AI's private plan), **audience** (public only, and you guess the culprit along with the bots), or **one player's seat**.
 - Take a seat yourself. You get forms for your decisions and see only what your seat would see.
 - A live meter shows tokens and estimated cost. Set a token budget to cap a game.
@@ -50,6 +51,7 @@ No API keys yet? `npm run demo` starts the app with fake AI players that make ra
 | `npm run demo` | Web app with fake AI players: no keys, no cost (`play` and `batch` take `--demo` too) |
 | `npm run play -- --game onuw --players anthropic,openai,google,human` | Play one game in the terminal (`--list` shows every game's options, `--set key=value` sets them, `--plans` shows AI plans) |
 | `npm run batch -- --game spyfall --games 10 --players anthropic,openai,google` | Run AI-only games back to back and print win rates (`--budget`, `--concurrency`, `--set`) |
+| `npm run export -- <replayId> [--voice]` | Export a replay (events, tones, voices, audio clips) for a renderer such as Unreal/MetaHumans; `--list` shows the best replays |
 | `npm run check-models` | Check that your configured models still exist and list the newest ones |
 | `npm test` | Run the test suite (no API calls) |
 
@@ -63,7 +65,8 @@ Players are written `provider[:mode[:personality]]`, e.g. `openai:stateful:comed
 |---|---|
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` | At least one is needed for real AI players |
 | `OPENAI_MODEL`, `ANTHROPIC_MODEL`, `GOOGLE_MODEL` | Override a provider's default model (defaults live in `src/agent/providers/catalog.ts`) |
-| `ELEVENLABS_API_KEY` | Optional: voices on the visual board |
+| `ELEVENLABS_API_KEY` | Optional: player voices (works on the free plan with the default voices) |
+| `ELEVENLABS_VOICES`, `ELEVENLABS_NARRATOR`, `ELEVENLABS_MODEL` | Optional: pick your own voice IDs and model |
 | `PORT` | Web server port (default 3000) |
 | `DATA_DIR` | Where replays and custom content are saved (default `./data`) |
 | `MAX_RUNNING_GAMES` | How many games may run at once (default 3) |
@@ -93,6 +96,7 @@ The core idea: a game emits **events**, each tagged with who may see it (everyon
 - [The games: rules as implemented](docs/GAMES.md)
 - [Features: personalities, viewers, humans, presets, content](docs/FEATURES.md)
 - [Replays and stats](docs/ANALYTICS.md)
+- [Event format: the contract for renderers](docs/EVENTS.md)
 - [HTTP API](docs/API.md)
 - [Testing](docs/TESTING.md)
 - [Changelog](docs/CHANGELOG.md)
