@@ -14,6 +14,8 @@ export class AudioManager {
 		this.narrator = null;
 		/** null until /api/voices answers; false = no ElevenLabs key (only cached lines can play) */
 		this.available = null;
+		/** Why /api/voices couldn't be read (e.g. a server started before voices existed), else null */
+		this.loadError = null;
 		this.clips = new Map();
 		this.element = new Audio();
 		this.current = null;
@@ -29,8 +31,10 @@ export class AudioManager {
 			this.available = info.available;
 			this.pool = info.pool.map(v => v.id);
 			this.narrator = info.narrator.id;
-		} catch {
+			this.loadError = null;
+		} catch (err) {
 			this.available = false;
+			this.loadError = err.message;
 		}
 	}
 

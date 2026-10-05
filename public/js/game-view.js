@@ -74,8 +74,11 @@ export function mountGameView(root, opts) {
 			store.set("bp.view", prefs);
 			voiceBtn.textContent = audio.enabled ? "🔊" : "🔇";
 			voiceBtn.classList.toggle("active", audio.enabled);
+			if (audio.enabled && audio.loadError) audio.ready = audio.load();
 			await audio.ready;
-			if (audio.enabled && audio.available === false) toast("No ELEVENLABS_API_KEY in .env: only lines that were already voiced will play", "error");
+			if (!audio.enabled) return;
+			if (audio.loadError) toast(`Couldn't load voices from the server (${audio.loadError}). If Bot Party was updated while the server was running, restart the server.`, "error");
+			else if (audio.available === false) toast("No ELEVENLABS_API_KEY in .env: only lines that were already voiced will play", "error");
 		},
 	}, "🔇");
 	if (prefs.voices && !audio.enabled) {
