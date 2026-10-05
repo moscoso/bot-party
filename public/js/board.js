@@ -33,11 +33,12 @@ export class BoardView {
 	build() {
 		this.statusBar = h("div", { class: "game-status-bar" });
 		this.narrator = h("div", { class: "narrator-line" });
+		this.grid = h("div", { class: "word-grid", hidden: true });
 		this.ring = h("div", { class: "player-ring" });
 		this.bubbles = h("div", { class: "dialog-display" });
 		this.center = h("div", { class: "center-layer" });
 		this.container = h("div", { class: "player-ring-container" }, this.ring, this.bubbles, this.center);
-		clear(this.root, h("div", { class: "visual-board" }, this.statusBar, this.narrator, this.container));
+		clear(this.root, h("div", { class: "visual-board" }, this.statusBar, this.narrator, this.grid, this.container));
 		this.reset();
 	}
 
@@ -52,6 +53,8 @@ export class BoardView {
 		clear(this.bubbles);
 		clear(this.center);
 		clear(this.narrator);
+		clear(this.grid);
+		this.grid.hidden = true;
 		this.renderStatus();
 		this.container.classList.remove("night");
 	}
@@ -213,6 +216,16 @@ export class BoardView {
 
 			case "player.status":
 				this.setCardStatus(d.playerId, d.label);
+				if (d.team) this.setTeam(d.playerId, d.team);
+				return 0;
+
+			case "board.grid":
+				this.grid.style.setProperty("--cols", d.columns);
+				clear(this.grid, d.cells.map(cell => h("div", {
+					class: ["grid-cell", cell.color ? `color-${cell.color}` : "", cell.revealed ? "revealed" : cell.color ? "keyed" : ""].join(" "),
+					title: cell.revealed ? `${cell.text}: ${cell.color}` : cell.color ? `${cell.text} (key: ${cell.color})` : cell.text,
+				}, cell.text)));
+				this.grid.hidden = false;
 				return 0;
 
 			case "decision.requested":
@@ -274,7 +287,7 @@ export class BoardView {
 			case "player.revealed": {
 				const card = this.card(d.playerId);
 				if (card) {
-					card.classList.add(`team-${d.team}`);
+					this.setTeam(d.playerId, d.team);
 					this.setCardStatus(d.playerId, `${d.role}${d.detail ? ` (${d.detail})` : ""}`);
 				}
 				this.cards.forEach(c => c.querySelector(".vote-badge")?.remove());
@@ -284,6 +297,7 @@ export class BoardView {
 			case "game.ended": {
 				this.cards.forEach((card, id) => card.classList.add(d.winners.includes(id) ? "winner" : "loser"));
 				const headline = event.text?.split("!")[0] + "!";
+				clear(this.narrator, h("span", { class: "narration dramatic" }, event.text ?? d.reason));
 				this.announce("result",
 					h("div", { class: "result-icon" }, d.winningTeams.length ? "🏆" : "🏳️"),
 					h("div", { class: "result-text" }, headline.replace(/^\S+\s/, "")),
@@ -302,6 +316,13 @@ export class BoardView {
 			default:
 				return 0;
 		}
+	}
+
+	setTeam(playerId, team) {
+		const card = this.card(playerId);
+		if (!card) return;
+		[...card.classList].filter(c => c.startsWith("team-")).forEach(c => card.classList.remove(c));
+		card.classList.add(`team-${team}`);
 	}
 
 	badge(playerId, text) {

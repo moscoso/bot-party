@@ -35,7 +35,7 @@ export function renderDecision(container, sessionId, data, onDone) {
 		class: "decision-form",
 		onsubmit: async e => {
 			e.preventDefault();
-			const missing = data.fields.find(f => !(values[f.name] ?? "").trim());
+			const missing = data.fields.find(f => !f.optional && !(values[f.name] ?? "").trim());
 			if (missing) {
 				error.textContent = `Fill in "${missing.label}" first`;
 				return;

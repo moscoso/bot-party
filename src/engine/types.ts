@@ -84,6 +84,13 @@ export interface BoardEntry {
     value: string;
 }
 
+export interface GridCell {
+    text: string;
+    /** Team or category color; set when revealed, or for viewers who know the key */
+    color?: string;
+    revealed?: boolean;
+}
+
 export interface TokenUsage {
     calls: number;
     inputTokens: number;
@@ -110,13 +117,15 @@ export interface CoreEventData {
     "player.thought": { playerId: PlayerId; text: string; decision: string };
     "player.reacted": { playerId: PlayerId; emoji: string; text: string; to?: PlayerId };
     /** Short label under a player's seat (e.g. their current card for spectators) */
-    "player.status": { playerId: PlayerId; label: string };
+    "player.status": { playerId: PlayerId; label: string; team?: string };
     "player.revealed": { playerId: PlayerId; role: string; team: string; detail?: string };
     "decision.requested": { decisionId: string; playerId: PlayerId; kind: string; title: string; prompt?: string; fields?: FieldSpec[] };
     "decision.resolved": { decisionId: string; playerId: PlayerId; kind: string; values: Record<string, string>; source: "ai" | "human" | "fallback"; error?: string };
     "vote.cast": { ballot: string; voterId: PlayerId; choice: string; reason?: string };
     "vote.tallied": { ballot: string; title: string; counts: Record<string, number>; outcome: string; margin: number };
     "board.status": { entries: BoardEntry[] };
+    /** A grid of cards on the table (e.g. Codenames words). Emit a public version and, for players who know more, a keyed one. */
+    "board.grid": { columns: number; cells: GridCell[] };
     "game.ended": { winningTeams: string[]; winners: PlayerId[]; reason: string };
     "ai.created": { playerId: PlayerId; provider: string; model: string; mode: string; systemPrompt: string };
     "ai.exchange": { playerId: PlayerId; decision: string; prompt: string; response: string; ms: number; inputTokens?: number; outputTokens?: number };

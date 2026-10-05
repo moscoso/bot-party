@@ -10,7 +10,7 @@ export interface ChoiceOption {
 }
 
 export type FieldSpec =
-    | { name: string; type: "text"; label: string; hint?: string; maxWords?: number }
+    | { name: string; type: "text"; label: string; hint?: string; maxWords?: number; optional?: boolean }
     | { name: string; type: "choice"; label: string; options: ChoiceOption[]; hint?: string };
 
 export type DecisionValues = Record<string, string>;
@@ -52,7 +52,8 @@ export function formatInstructions(spec: DecisionSpec): string {
             lines.push(`${field.name}: <one of: ${field.options.map(o => o.value).join(" | ")}>`);
         } else {
             const words = field.maxWords ? ` (max ${field.maxWords} words)` : "";
-            lines.push(`${field.name}: <${field.hint ?? field.label}${words}>`);
+            const optional = field.optional ? ", or - to skip" : "";
+            lines.push(`${field.name}: <${field.hint ?? field.label}${words}${optional}>`);
         }
     }
     return lines.join("\n");
@@ -127,8 +128,10 @@ export function validateValues(spec: DecisionSpec, raw: DecisionValues): { value
             else errors.push(input
                 ? `${field.name} "${input}" is not one of: ${field.options.map(o => o.value).join(", ")}`
                 : `${field.name} is missing`);
-        } else if (input) {
+        } else if (input && !(field.optional && input === "-")) {
             values[field.name] = input;
+        } else if (field.optional) {
+            values[field.name] = "";
         } else {
             errors.push(`${field.name} is missing`);
         }

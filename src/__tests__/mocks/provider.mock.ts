@@ -7,7 +7,10 @@ export type Responder = (prompt: string, call: number) => string;
  * picks an option for every `NAME: <one of: a | b>` line and fills text lines with filler.
  * `pick` chooses which option (default: first) so tests can steer games.
  */
-export function formatResponder(pick: (field: string, options: string[], prompt: string) => string = (_f, o) => o[0]): Responder {
+export function formatResponder(
+    pick: (field: string, options: string[], prompt: string) => string = (_f, o) => o[0],
+    fill: (field: string, prompt: string) => string | undefined = () => undefined,
+): Responder {
     return (prompt) => {
         const lines: string[] = [];
         for (const line of prompt.split("\n")) {
@@ -18,7 +21,7 @@ export function formatResponder(pick: (field: string, options: string[], prompt:
                 continue;
             }
             const text = line.match(/^([A-Z][A-Z_]*): <(.+)>$/);
-            if (text) lines.push(`${text[1]}: Mock ${text[1].toLowerCase()} text.`);
+            if (text) lines.push(`${text[1]}: ${fill(text[1], prompt) ?? `Mock ${text[1].toLowerCase()} text.`}`);
         }
         return lines.join("\n") || "(no format found)";
     };

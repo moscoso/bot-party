@@ -130,7 +130,7 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .narration.dramatic { color: #fbbf24; font-weight: 600; }
 .narration.error { color: var(--red); }
 .game-status-bar { flex-wrap: wrap; gap: 0.4rem 1.5rem; justify-content: center; padding: 0.6rem 1rem; }
-.player-ring-container { width: min(640px, 92vw); height: auto; max-height: none; aspect-ratio: 1; margin: 3.5rem auto 4rem; transition: background 0.8s ease; border-radius: 50%; }
+.player-ring-container { width: 100%; max-width: 640px; height: auto; max-height: none; aspect-ratio: 1; margin: 3.5rem auto 4rem; transition: background 0.8s ease; border-radius: 50%; }
 .player-ring-container.night { background: radial-gradient(circle, rgba(30, 58, 138, 0.35), transparent 70%); }
 .player-sub { font-size: 0.65rem; color: var(--muted); text-align: center; word-break: break-all; }
 .personality-badge { font-size: 0.65rem; color: var(--accent); border: 1px solid var(--accent-dim); border-radius: 999px; padding: 0 0.4rem; }
@@ -138,9 +138,39 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .player-card.team-werewolf, .player-card.team-spy { border-color: var(--red); }
 .player-card.team-tanner { border-color: #a16207; }
 .player-card.team-village, .player-card.team-civilians { border-color: #3b82f6; }
+.player-card.team-red { border-color: #ef4444; }
+.player-card.team-blue { border-color: #3b82f6; }
+
+/* Word grid (Codenames): public cards, revealed colors, and the key for spymasters/spectators */
+.word-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 680px; }
+.grid-cell {
+	background: #e8e0c9;
+	color: #292524;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	padding: 0.6rem 0.2rem;
+	text-align: center;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	transition: background 0.4s ease, color 0.4s ease;
+}
+.grid-cell.keyed.color-red { border-color: #ef4444; box-shadow: inset 0 -4px 0 #ef4444; }
+.grid-cell.keyed.color-blue { border-color: #3b82f6; box-shadow: inset 0 -4px 0 #3b82f6; }
+.grid-cell.keyed.color-neutral { border-color: #a8a29e; }
+.grid-cell.keyed.color-assassin { border-color: #18181b; background: #57534e; color: #fafaf9; }
+.grid-cell.revealed { color: #fff; text-decoration: line-through; text-decoration-thickness: 1px; }
+.grid-cell.revealed.color-red { background: #b91c1c; }
+.grid-cell.revealed.color-blue { background: #1d4ed8; }
+.grid-cell.revealed.color-neutral { background: #78716c; }
+.grid-cell.revealed.color-assassin { background: #09090b; border-color: #ef4444; }
+.grid-cell.revealed.color-assassin::before { content: "💀 "; }
 
 /* Speech stacks in the middle of the table, newest at the bottom */
-.dialog-display { position: absolute; inset: 24%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.5rem; pointer-events: none; }
+.dialog-display { position: absolute; inset: 24%; width: auto; height: auto; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.5rem; pointer-events: none; }
 .dialog-display .speech-bubble { position: relative; width: 100%; max-width: none; z-index: 5; }
 .speech-bubble.old { opacity: 0.4; transform: scale(0.94); }
 .speech-bubble.statement { border-left: 4px solid #22c55e; }
@@ -244,3 +274,21 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .content-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
 label.content-item { justify-content: flex-start; cursor: pointer; }
 .drafts { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.5rem 0; }
+
+/* Small screens: compact seats so the ring stays readable */
+@media (max-width: 640px) {
+	main#app { padding: 0.75rem; }
+	header { flex-wrap: wrap; padding: 0.75rem; }
+	nav a { padding: 0.3rem 0.45rem; }
+	.game-view-toggle { padding: 0.5rem 0; }
+	.speed-controls { flex-wrap: wrap; }
+	.player-card { width: 76px; padding: 0.35rem; gap: 0.15rem; border-radius: 10px; }
+	.player-card .player-avatar { width: 30px; height: 30px; font-size: 0.95rem; }
+	.player-card .player-name { font-size: 0.68rem; }
+	.player-sub, .player-card .personality-badge { display: none; }
+	.player-status { font-size: 0.6rem; }
+	.dialog-display { inset: 17%; }
+	.speech-bubble { padding: 0.45rem 0.6rem; }
+	.speech-bubble-text { font-size: 0.75rem; }
+	.grid-cell { font-size: 0.6rem; padding: 0.45rem 0.1rem; }
+}

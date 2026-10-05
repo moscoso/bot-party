@@ -48,6 +48,14 @@ describe("decisions", () => {
         expect(validateValues(spec, { TARGET: "Bob", WHY: "x" }).errors).toEqual(["Not Bob"]);
     });
 
+    it("lets optional text fields be left blank or skipped with -", () => {
+        const spec: DecisionSpec = { kind: "t", title: "t", prompt: "", fields: [{ name: "NOTE", type: "text", label: "Note", optional: true }] };
+        expect(formatInstructions(spec)).toContain("or - to skip");
+        expect(validateValues(spec, {})).toEqual({ values: { NOTE: "" }, errors: [] });
+        expect(validateValues(spec, { NOTE: "-" })).toEqual({ values: { NOTE: "" }, errors: [] });
+        expect(validateValues(spec, { NOTE: "hi" }).values.NOTE).toBe("hi");
+    });
+
     it("builds fallbacks that satisfy validation", () => {
         const spec: DecisionSpec = { ...pickSpec(["Alice", "Bob"]), validate: v => v.TARGET === "Bob" ? "Not Bob" : null };
         for (let seed = 0; seed < 10; seed++) expect(fallbackValues(spec, createRng(seed)).TARGET).toBe("Alice");
