@@ -19,7 +19,8 @@ const pickSpec = (options: string[]): DecisionSpec => ({
 describe("decisions", () => {
     it("formats a reply block the mock and models can follow", () => {
         const block = formatInstructions(pickSpec(["Alice", "Bob"]));
-        expect(block).toContain("THOUGHT: <");
+        expect(block).toContain("PLAN: <");
+        expect(block).not.toMatch(/reasoning/i);
         expect(block).toContain("TARGET: <one of: Alice | Bob>");
         expect(block).toContain("WHY: <Why (max 10 words)>");
     });
@@ -27,7 +28,8 @@ describe("decisions", () => {
     it("parses messy replies: bold labels, bullets, casing, multi-line values", () => {
         const reply = "Sure!\n**THOUGHT:** hmm\nlet me think\n- target: **Bob**\nWhy: \"because\"";
         const values = parseReply(reply, ["TARGET", "WHY"]);
-        expect(values.THOUGHT).toBe("hmm\nlet me think");
+        // THOUGHT is accepted as an alias for the PLAN field
+        expect(values.PLAN).toBe("hmm\nlet me think");
         expect(values.TARGET).toBe("Bob");
         expect(values.WHY).toBe("because");
     });

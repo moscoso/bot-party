@@ -1,7 +1,7 @@
 import type { Interface as ReadlineInterface } from "node:readline/promises";
 import type { Agent } from "../agent/agent";
 import type { ProviderUsage } from "../agent/providers/types";
-import { DecisionSpec, DecisionValues, fallbackValues, formatInstructions, matchChoice, parseReply, validateValues } from "./decisions";
+import { DecisionSpec, DecisionValues, PLAN_FIELD, fallbackValues, formatInstructions, matchChoice, parseReply, validateValues } from "./decisions";
 import type { Rng } from "./rng";
 import type { GameEvent, PlayerId, Seat } from "./types";
 
@@ -90,7 +90,7 @@ export class AIController implements PlayerController {
             if (signal.aborted) throw new SessionAbortedError(String(signal.reason ?? "Game cancelled"));
             const reply = await this.ask(prompt, request.kind, attempt);
             const raw = parseReply(reply, request.fields.map(f => f.name));
-            thought = raw.THOUGHT || thought;
+            thought = raw[PLAN_FIELD] || thought;
             const result = validateValues(request, raw);
             if (result.errors.length === 0) return { values: result.values, thought, source: "ai" };
             errors = result.errors;

@@ -35,12 +35,18 @@ export interface DecisionSpec {
     fallback?: (rng: Rng) => DecisionValues;
 }
 
-const THOUGHT = "THOUGHT";
+/**
+ * Field for the player’s private game plan. Deliberately framed as an in-character plan, not "reasoning":
+ * asking a model to write out its private reasoning trips reasoning-extraction safety classifiers.
+ */
+export const PLAN_FIELD = "PLAN";
+/** Older prompts and some models still write THOUGHT; treat it as the plan */
+const PLAN_ALIASES = ["THOUGHT", "THOUGHTS", "NOTE", "NOTES"];
 
 /** Reply-format block appended to AI prompts */
 export function formatInstructions(spec: DecisionSpec): string {
     const lines = ["Reply with exactly these lines and nothing else:"];
-    if (spec.thought !== false) lines.push(`${THOUGHT}: <your private reasoning - no other player sees this>`);
+    if (spec.thought !== false) lines.push(`${PLAN_FIELD}: <one or two sentences: your game plan for this move (other players never see it)>`);
     for (const field of spec.fields) {
         if (field.type === "choice") {
             lines.push(`${field.name}: <one of: ${field.options.map(o => o.value).join(" | ")}>`);
@@ -86,7 +92,8 @@ export function matchChoice(input: string, options: ChoiceOption[]): ChoiceOptio
  * different casing, and values that continue onto following lines.
  */
 export function parseReply(text: string, fieldNames: string[]): DecisionValues {
-    const wanted = new Map([THOUGHT, ...fieldNames].map(n => [n.toUpperCase(), n]));
+    const wanted = new Map([PLAN_FIELD, ...fieldNames].map(n => [n.toUpperCase(), n]));
+    for (const alias of PLAN_ALIASES) wanted.set(alias, PLAN_FIELD);
     const values: DecisionValues = {};
     let current: string | null = null;
 

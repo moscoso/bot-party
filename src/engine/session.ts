@@ -37,7 +37,7 @@ const TABLE_PROTOCOL = `
 HOW THIS TABLE WORKS:
 - You're one of several players (AI models and maybe humans) at a party game table.
 - Each message you get starts with what happened since your last turn, then one decision to make.
-- Always reply in the exact line format requested. Your THOUGHT line is private; the game says what else is shared.
+- Always reply in the exact line format requested. Your PLAN line stays private; the game says what else is shared.
 - Stay in character as a player. Keep public lines punchy and human - no corporate speak.`;
 
 /** Give seats unique, readable names: "Claude", or "Claude-1"/"Claude-2" when a provider appears twice */

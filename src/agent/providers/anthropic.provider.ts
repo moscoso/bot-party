@@ -51,7 +51,8 @@ export class AnthropicProvider implements AIProvider {
             };
 
             if (response.stop_reason === "refusal") {
-                return { text: "(declined to respond)", usage };
+                const category = response.stop_details?.category;
+                return { text: `(declined to respond${category ? `: ${category}` : ""})`, usage };
             }
 
             const text = response.content
