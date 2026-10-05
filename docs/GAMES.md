@@ -78,5 +78,5 @@ Two teams race to find their agents among 25 words.
 
 **Who sees what**: the key goes only to the two spymasters (and all-seeing spectators), both in their prompts and as colored edges on the board. Spymasters never react to guesses, so they can't leak it. Spectators also see which words each spymaster meant with each clue. At the end, the whole key is revealed to everyone.
 
-**Settings**: teams (alternate or random), words (Bot Party's own list of ~330 words, or your own list of 25+), AI reactions (operatives only).
+**Settings**: teams (alternate or random), words (Bot Party's own list of 439 words, or your own list of 25+), AI reactions (operatives only).
 **Balance tags**: `firstTeam` (does going first with 9 words win more often?), `words`. **Highlights**: assassin hits, big connections (3+ words from one clue), photo finishes, comebacks from 3+ behind, handing the other team the win.
