@@ -9,6 +9,7 @@
 import dotenv from "dotenv";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DemoProvider } from "../agent/providers/demo.provider";
 import { PersonalityStore } from "../content/personalities";
 import { GameRecord, GameSession, SeatConfig } from "../engine";
 import { createRegistry } from "../games/registry";
@@ -53,6 +54,7 @@ async function worker(): Promise<void> {
             config,
             tokenBudget: budget,
             getPersonality: id => personalities.get(id),
+    createProvider: flags.demo ? seat => new DemoProvider(seat.provider, 0) : undefined,
         });
         const record = await session.run();
         if (!record) {

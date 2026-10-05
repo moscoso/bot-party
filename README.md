@@ -46,7 +46,7 @@ No API keys yet? `npm run demo` starts the app with fake AI players that make ra
 |---|---|
 | `npm run serve` | Start the web app (`--port`, `--data` to override) |
 | `npm run dev` | Same, restarting on code changes |
-| `npm run demo` | Web app with fake AI players: no keys, no cost |
+| `npm run demo` | Web app with fake AI players: no keys, no cost (`play` and `batch` take `--demo` too) |
 | `npm run play -- --game onuw --players anthropic,openai,google,human` | Play one game in the terminal (`--list` shows every game's options, `--set key=value` sets them, `--plans` shows AI plans) |
 | `npm run batch -- --game spyfall --games 10 --players anthropic,openai,google` | Run AI-only games back to back and print win rates (`--budget`, `--concurrency`, `--set`) |
 | `npm run check-models` | Check that your configured models still exist and list the newest ones |
