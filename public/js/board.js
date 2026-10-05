@@ -30,7 +30,7 @@ function spokenLine(event) {
 	switch (event.type) {
 		case "player.spoke":
 		case "player.reacted": return d.text ? { speakerId: d.playerId, text: d.text } : null;
-		case "vote.cast": return d.reason && !/^(.*)$/.test(d.reason) ? { speakerId: d.voterId, text: d.reason } : null;
+		case "vote.cast": return d.reason && !/^\(.*\)$/.test(d.reason) ? { speakerId: d.voterId, text: d.reason } : null;
 		case "narration": return d.tone === "night" || d.tone === "dramatic" ? { speakerId: null, text: d.text } : null;
 		case "vote.tallied": return d.outcome ? { speakerId: null, text: d.outcome } : null;
 		case "game.ended": return { speakerId: null, text: event.text ?? d.reason };
@@ -42,7 +42,7 @@ function spokenLine(event) {
 const PREFETCH_LINES = 2;
 
 function readTime(text, [min, perWord, max]) {
-	const words = String(text).trim().split(/s+/).filter(Boolean).length;
+	const words = String(text).trim().split(/\s+/).filter(Boolean).length;
 	return Math.min(max, min + words * perWord);
 }
 
