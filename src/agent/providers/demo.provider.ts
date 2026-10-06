@@ -16,6 +16,13 @@ const LINES: Record<string, string[]> = {
     COMMENT: ["Feels right to me.", "Risky, but let's go.", "That one screams the clue.", "I trust it."],
 };
 
+/** Choices that mean "don't act" */
+const SKIP = /^(skip|nobody|no claim|STOP)$/;
+
+function randomOf<T>(items: T[]): T {
+    return items[Math.floor(Math.random() * items.length)];
+}
+
 function line(field: string, call: number): string {
     const options = LINES[field] ?? ["Fair enough."];
     return options[call % options.length];
@@ -52,14 +59,20 @@ export class DemoProvider implements AIProvider {
         await new Promise(resolve => setTimeout(resolve, this.delayMs * (0.5 + Math.random())));
         const call = this.calls++;
         const out: string[] = [];
+        // Usually act; rarely pass on every skippable choice at once (e.g. "nobody" for both swaps)
+        const acting = Math.random() < 0.85;
+        // Don't pick the same option twice in one reply (e.g. two different players to swap)
+        const used = new Set<string>();
         for (const raw of prompt.split("\n")) {
             const choice = raw.match(/^([A-Z][A-Z_]*): <one of: (.+)>$/);
             if (choice) {
                 const options = choice[2].split(" | ");
-                // Prefer acting over skipping, and rarely pass on a claim
-                const useful = options.filter(o => !/^(skip|nobody|no claim|STOP)$/.test(o));
-                const pool = useful.length && Math.random() < 0.85 ? useful : options;
-                out.push(`${choice[1]}: ${pool[Math.floor(Math.random() * pool.length)]}`);
+                const skip = options.find(o => SKIP.test(o));
+                const useful = options.filter(o => !SKIP.test(o));
+                const fresh = (useful.length ? useful : options).filter(o => !used.has(o));
+                const pick = !acting && skip ? skip : randomOf(fresh.length ? fresh : useful.length ? useful : options);
+                used.add(pick);
+                out.push(`${choice[1]}: ${pick}`);
                 continue;
             }
             const text = raw.match(/^([A-Z][A-Z_]*): <(.+)>$/);
