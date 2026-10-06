@@ -13,7 +13,8 @@ export interface Request {
     query: URLSearchParams;
     raw: IncomingMessage;
     res: ServerResponse;
-    json<T = any>(): Promise<T>;
+    /** The body as JSON (up to 1 MB unless a route allows more) */
+    json<T = any>(maxBytes?: number): Promise<T>;
 }
 
 /** What a handler returns: a JSON body, a custom response, or nothing if it wrote the response itself */
@@ -29,13 +30,13 @@ interface Route {
 
 const MAX_BODY = 1_000_000;
 
-export function readJson(req: IncomingMessage): Promise<any> {
+export function readJson(req: IncomingMessage, maxBytes = MAX_BODY): Promise<any> {
     return new Promise((resolve, reject) => {
         let size = 0;
         const chunks: Buffer[] = [];
         req.on("data", (chunk: Buffer) => {
             size += chunk.length;
-            if (size > MAX_BODY) {
+            if (size > maxBytes) {
                 reject(new HttpError(413, "Request body too large"));
                 req.destroy();
                 return;
@@ -85,7 +86,7 @@ export class Router {
 
         const match = url.pathname.match(route.pattern)!;
         const params = Object.fromEntries(route.keys.map((k, i) => [k, decodeURIComponent(match[i + 1])]));
-        const req: Request = { method, path: url.pathname, params, query: url.searchParams, raw, res, json: () => readJson(raw) };
+        const req: Request = { method, path: url.pathname, params, query: url.searchParams, raw, res, json: (maxBytes?: number) => readJson(raw, maxBytes) };
         try {
             const result = await route.handler(req);
             if (!result || res.headersSent) return true;

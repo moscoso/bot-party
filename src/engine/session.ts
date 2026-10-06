@@ -67,9 +67,25 @@ export function nameSeats(configs: SeatConfig[]): Seat[] {
         used.add(unique.toLowerCase());
 
         return config.kind === "human"
-            ? { id: unique, name: unique, kind: "human" }
-            : { id: unique, name: unique, kind: "ai", provider: config.provider, mode: config.mode ?? "stateless", model: config.model, personality: config.personality ?? "neutral" };
+            ? { id: unique, name: unique, kind: "human", ...(config.voice ? { voice: config.voice } : {}) }
+            : { id: unique, name: unique, kind: "ai", provider: config.provider, mode: config.mode ?? "stateless", model: config.model, personality: config.personality ?? "neutral", ...(config.voice ? { voice: config.voice } : {}) };
     });
+}
+
+/**
+ * Give every seat without a chosen voice the next unused voice from the pool, in seat order
+ * (with no choices, seat i gets pool[i]). Voices repeat only when the table outgrows the pool.
+ */
+export function assignVoices(seats: Seat[], pool: string[]): void {
+    if (!pool.length) return;
+    const taken = new Set(seats.map(s => s.voice).filter(Boolean));
+    let next = 0;
+    for (const seat of seats) {
+        if (seat.voice) continue;
+        const free = pool.find(v => !taken.has(v));
+        seat.voice = free ?? pool[next++ % pool.length];
+        taken.add(seat.voice);
+    }
 }
 
 export class GameSession {
@@ -105,7 +121,7 @@ export class GameSession {
         this.id = options.id ?? randomUUID();
         this.game = game;
         this.seats = nameSeats(options.seats);
-        options.voicePool?.length && this.seats.forEach((seat, i) => { seat.voice = options.voicePool![i % options.voicePool!.length]; });
+        assignVoices(this.seats, options.voicePool ?? []);
         this.rawConfig = options.config ?? {};
         this.config = game.parseConfig(this.rawConfig, this.seats.length);
         this.seed = options.seed ?? randomSeed();

@@ -79,24 +79,42 @@ export function mountGameView(root, opts) {
 	}, `${speed}x`));
 	board.setSpeed(prefs.speed);
 
-	// Voices are off unless you turn them on: new lines use ElevenLabs credits, voiced lines replay free
+	// Voices are off unless you turn them on. Qwen3-TTS is free on your GPU; ElevenLabs bills new lines; voiced lines replay free
 	audio.onError = message => toast(`Voice problem: ${message}`, "error");
+	const warnIfUnavailable = () => {
+		if (audio.loadError) toast(`Couldn't load voices from the server (${audio.loadError}). If Bot Party was updated while the server was running, restart the server.`, "error");
+		else if (audio.available === false) toast(`${audio.details?.reason ?? "Voices aren't available"}. Lines voiced before still play.`, "error");
+	};
 	const voiceBtn = h("button", {
 		class: "control-btn",
-		title: "Voices (ElevenLabs). Off by default to save money: new lines use ElevenLabs credits; lines voiced before play free.",
+		title: "Voices, off by default. Qwen3-TTS runs free on your GPU (start it with npm run tts); ElevenLabs bills new lines. Lines voiced before replay free.",
 		onclick: async () => {
 			audio.setEnabled(!audio.enabled);
 			prefs.voices = audio.enabled;
 			store.set("bp.view", prefs);
 			voiceBtn.textContent = audio.enabled ? "🔊" : "🔇";
 			voiceBtn.classList.toggle("active", audio.enabled);
-			if (audio.enabled && audio.loadError) audio.ready = audio.load();
-			await audio.ready;
 			if (!audio.enabled) return;
-			if (audio.loadError) toast(`Couldn't load voices from the server (${audio.loadError}). If Bot Party was updated while the server was running, restart the server.`, "error");
-			else if (audio.available === false) toast("No ELEVENLABS_API_KEY in .env: only lines that were already voiced will play", "error");
+			// Re-check, in case the local voice server was started since the page loaded
+			await audio.refresh();
+			renderProviders();
+			if (audio.enabled) warnIfUnavailable();
 		},
 	}, "🔇");
+	const providerSelect = h("select", {
+		class: "voice-provider", title: "Who voices the lines",
+		onchange: e => {
+			audio.setProvider(e.target.value);
+			if (audio.enabled) warnIfUnavailable();
+		},
+	});
+	const renderProviders = () => {
+		const providers = Object.entries(audio.info?.providers ?? {});
+		providerSelect.hidden = providers.length < 2;
+		clear(providerSelect, providers.map(([id, p]) => h("option", { value: id, selected: id === audio.provider },
+			`${p.billed ? "☁️" : "🖥️"} ${p.label}${p.available ? "" : " (off)"}`)));
+	};
+	audio.ready.then(renderProviders);
 	if (prefs.voices && !audio.enabled) {
 		// Browsers only allow audio after a click, so re-enable on the first one
 		audio.enabled = true;
@@ -144,7 +162,7 @@ export function mountGameView(root, opts) {
 		visualBtn, stageBtn, stage3dBtn, logBtn, h("div", { class: "divider" }),
 		pauseBtn, h("div", { class: "speed-controls" }, h("span", { class: "speed-label" }, "Speed:"), speeds),
 		h("button", { class: "control-btn", title: "Skip ahead to the latest event", onclick: () => board.flush() }, "⏭ Catch up"),
-		h("div", { class: "divider" }), h("div", { class: "audio-controls" }, voiceBtn, volume),
+		h("div", { class: "divider" }), h("div", { class: "audio-controls" }, voiceBtn, providerSelect, volume),
 		plansBtn, h("div", { class: "divider" }), viewerSelect, stopBtn, meter);
 
 	clear(root, toolbar, h("div", { class: "game-layout" }, h("div", { class: "game-main" }, boardEl, stageEl, stage3dEl, logEl), side));

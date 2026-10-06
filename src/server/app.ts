@@ -6,14 +6,16 @@ import { PROVIDERS, getAvailableProviders, getProviderCapabilities, isProviderTy
 import { DemoProvider } from "../agent/providers/demo.provider";
 import { draftLocations } from "../content/drafts";
 import { PersonalityStore } from "../content/personalities";
-import { Seat, parseViewer } from "../engine";
+import { Seat, isTone, parseViewer } from "../engine";
 import { GameRegistry, createRegistry } from "../games/registry";
 import { LocationStore } from "../games/spyfall/locations";
 import { TABLE_PRESETS } from "../games/table-presets";
 import {
     LeaderboardBy, RecordStore, balanceReport, buildTranscript, estimateCost, generateRecap, leaderboard, overview,
 } from "../records";
-import { VoiceService } from "../voice/service";
+import { VoiceUnavailableError, isVoiceProvider } from "../voice/engine";
+import { VoiceServerError } from "../voice/qwen";
+import { VoiceService, VoiceServiceOptions } from "../voice/service";
 import { HttpError, Router, sendJson } from "./http";
 import { SessionManager } from "./sessions";
 
@@ -27,8 +29,8 @@ export interface AppOptions {
     maxRunning?: number;
     /** Demo mode: fake AI players, no API keys or costs */
     demo?: boolean;
-    /** Text-to-speech settings (default: ELEVENLABS_API_KEY / ELEVENLABS_MODEL from the environment) */
-    voice?: { apiKey?: string; model?: string; fetch?: typeof fetch };
+    /** Text-to-speech settings (default: VOICE_PROVIDER, ELEVENLABS_* and QWEN_TTS_* from the environment) */
+    voice?: VoiceServiceOptions;
 }
 
 export interface App {
@@ -68,10 +70,9 @@ export function createApp(options: AppOptions): App {
     const personalities = new PersonalityStore(join(options.dataDir, "content", "personalities.json"));
     const registry = createRegistry({ locations });
     const records = new RecordStore(join(options.dataDir, "games"), id => registry.get(id));
-    const voices = new VoiceService(join(options.dataDir, "voice"), {
-        apiKey: options.voice ? options.voice.apiKey : process.env.ELEVENLABS_API_KEY,
-        model: options.voice?.model ?? process.env.ELEVENLABS_MODEL,
-        fetch: options.voice?.fetch,
+    const voices = new VoiceService(join(options.dataDir, "voice"), options.voice ?? {
+        provider: isVoiceProvider(process.env.VOICE_PROVIDER) ? process.env.VOICE_PROVIDER : undefined,
+        elevenlabs: { apiKey: process.env.ELEVENLABS_API_KEY, model: process.env.ELEVENLABS_MODEL },
     });
     const sessions = new SessionManager({ registry, records, personalities, createProvider: options.createProvider, maxRunning: options.maxRunning, voicePool: voices.poolIds });
     const testProvider = (seatName: string) => options.createProvider?.({ id: seatName, name: seatName, kind: "ai" });
@@ -249,15 +250,31 @@ export function createApp(options: AppOptions): App {
 
     // ---------------------------------------------------------------- voices (text to speech with timing, cached)
 
-    router.get("/api/voices", () => ({
-        body: { available: voices.available, model: voices.model, pool: voices.pool, narrator: voices.narrator },
-    }));
+    /** Voice errors as HTTP: a provider that can't make clips is 503; the voice server's own answers keep their status */
+    const voiceCall = async <T>(call: () => Promise<T>): Promise<T> => {
+        try {
+            return await call();
+        } catch (err) {
+            if (err instanceof VoiceUnavailableError) throw new HttpError(503, err.message);
+            if (err instanceof VoiceServerError) throw new HttpError(err.status, err.message);
+            throw err;
+        }
+    };
+    const customVoiceId = (id: unknown) => {
+        if (typeof id !== "string" || !/^[a-z][a-z0-9_]{1,31}$/.test(id)) throw new HttpError(400, "Voice id: 2-32 lowercase letters, digits or underscores, starting with a letter");
+        return id;
+    };
+
+    router.get("/api/voices", async () => ({ body: await voices.summary() }));
+    // A line for a seat (its voice from the game, and its seat number for older replays) or the narrator
     router.post("/api/voice/line", async req => {
-        const { text, voice } = await req.json();
-        if (typeof text !== "string" || !text.trim()) throw new HttpError(400, "Missing text");
-        if (typeof voice !== "string") throw new HttpError(400, "Missing voice");
-        if (!voices.available && !voices.getClip(voices.clipId(text, voice))) throw new HttpError(503, "Voices need ELEVENLABS_API_KEY in .env");
-        const clip = await voices.line(text, voice);
+        const body = await req.json();
+        if (typeof body.text !== "string" || !body.text.trim()) throw new HttpError(400, "Missing text");
+        const engine = voices.engine(body.provider);
+        const narrator = body.narrator === true;
+        const voice = narrator ? engine.narrator.id
+            : voices.resolveVoice(typeof body.voice === "string" ? body.voice : undefined, Number.isInteger(body.seat) ? body.seat : 0, engine.id);
+        const clip = await voiceCall(() => voices.line(body.text, voice, { provider: engine.id, tone: isTone(body.tone) ? body.tone : undefined, narrator }));
         return { body: { ...clip, url: `/api/voice/${clip.id}.mp3` } };
     });
     router.get("/api/voice/:file", req => {
@@ -272,20 +289,41 @@ export function createApp(options: AppOptions): App {
         req.res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" });
         req.res.end(readFileSync(path));
     });
-    router.get("/api/replays/:id/voice", req => {
+    router.get("/api/replays/:id/voice", async req => {
         const record = records.get(req.params.id);
         if (!record) throw new HttpError(404, "No such replay");
-        return { body: { available: voices.available, manifest: record.voice ?? null, estimate: voices.estimate(voices.linesFor(record)) } };
+        const engine = voices.engine(req.query.get("provider"));
+        const status = await engine.status();
+        return { body: {
+            provider: engine.id, label: engine.label, billed: engine.billed, ...status,
+            manifest: record.voice ?? null, estimate: voices.estimate(voices.linesFor(record, engine.id), engine.id),
+        } };
     });
     router.post("/api/replays/:id/voice", async req => {
         const record = records.get(req.params.id);
         if (!record) throw new HttpError(404, "No such replay");
-        const estimate = voices.estimate(voices.linesFor(record));
-        if (!voices.available && estimate.cached < estimate.lines) throw new HttpError(503, "Voices need ELEVENLABS_API_KEY in .env");
-        const manifest = await voices.track(record);
+        const { provider } = await req.json();
+        const manifest = await voiceCall(() => voices.track(record, { provider: voices.engine(provider).id }));
         records.update(record.id, r => { r.voice = manifest; });
         return { body: manifest };
     });
+
+    // Custom voices (Qwen3-TTS): design one from a description and keep it, or clone a recording
+    router.post("/api/voices/design", async req => {
+        const { description, text } = await req.json();
+        if (typeof description !== "string" || !description.trim()) throw new HttpError(400, "Describe the voice");
+        return { body: await voiceCall(() => voices.engines.qwen.design(description.trim().slice(0, 500), typeof text === "string" && text.trim() ? text.trim().slice(0, 400) : undefined)) };
+    });
+    router.post("/api/voices/custom", async req => {
+        const body = await req.json(30_000_000);
+        const id = customVoiceId(body.id);
+        const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 40) : id;
+        if (typeof body.draft === "string") return { body: await voiceCall(() => voices.engines.qwen.keep({ id, name, draft: body.draft })) };
+        if (typeof body.audio !== "string" || !body.audio) throw new HttpError(400, "Send a designed draft or a recording");
+        const transcript = typeof body.transcript === "string" ? body.transcript.trim().slice(0, 1000) : "";
+        return { body: await voiceCall(() => voices.engines.qwen.keep({ id, name, audio: body.audio, transcript })) };
+    });
+    router.delete("/api/voices/custom/:id", async req => ({ body: await voiceCall(() => voices.engines.qwen.forget(customVoiceId(req.params.id))) }));
 
     // ---------------------------------------------------------------- static files
 

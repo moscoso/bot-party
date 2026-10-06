@@ -1,4 +1,4 @@
-// Content: Spyfall location packs (custom, imported, AI-drafted) and AI personalities.
+// Content: Spyfall location packs (custom, imported, AI-drafted), AI personalities, and voices.
 
 import { api } from "./api.js";
 import { clear, h, toast } from "./util.js";
@@ -6,11 +6,128 @@ import { clear, h, toast } from "./util.js";
 export async function mountContent(root) {
 	const locationsBox = h("div", {});
 	const personalitiesBox = h("div", {});
+	const voicesBox = h("div", {});
 	clear(root, h("div", { class: "page" },
 		h("h2", {}, "🧰 Content"),
 		h("p", { class: "muted" }, "Custom content is saved in data/content and used by every game from now on."),
-		h("div", { class: "analytics-grid two" }, locationsBox, personalitiesBox)));
-	await Promise.all([renderLocations(locationsBox), renderPersonalities(personalitiesBox)]);
+		h("div", { class: "analytics-grid two" }, locationsBox, personalitiesBox),
+		voicesBox));
+	await Promise.all([renderLocations(locationsBox), renderPersonalities(personalitiesBox), renderVoices(voicesBox)]);
+}
+
+// ---------------------------------------------------------------- voices (Qwen3-TTS)
+
+const SAMPLE_LINE = "Somebody at this table is lying, and I intend to find out who.";
+const preview = new Audio();
+
+/** "Captain Bones" -> "captain_bones" (the voice server's id rule: a letter, then letters, digits, underscores) */
+const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^[^a-z]+|_+$/g, "").slice(0, 32);
+
+const fileAsBase64 = file => new Promise((resolve, reject) => {
+	const reader = new FileReader();
+	reader.onload = () => resolve(String(reader.result).split(",")[1]);
+	reader.onerror = () => reject(reader.error);
+	reader.readAsDataURL(file);
+});
+
+/** Run a slow request from a button, showing that it's busy */
+async function busy(button, label, work) {
+	const text = button.textContent;
+	button.disabled = true;
+	button.textContent = label;
+	try {
+		return await work();
+	} catch (err) {
+		toast(err.message, "error");
+	} finally {
+		button.disabled = false;
+		button.textContent = text;
+	}
+}
+
+async function renderVoices(box) {
+	const info = await api.get("/api/voices").catch(() => null);
+	const qwen = info?.providers?.qwen;
+	if (!qwen) return clear(box);
+	const rerender = () => renderVoices(box);
+
+	const listen = voice => e => busy(e.currentTarget, "…", async () => {
+		const clip = await api.post("/api/voice/line", { text: SAMPLE_LINE, voice, provider: "qwen" });
+		preview.src = clip.url;
+		await preview.play();
+	});
+	const row = v => h("div", { class: "content-item" },
+		h("div", {}, h("strong", {}, v.custom ? `★ ${v.name}` : v.name), h("span", { class: "muted" }, ` (${v.id})`),
+			h("div", { class: "muted small" }, v.description ?? (v.custom ? "Custom voice" : ""))),
+		h("div", { class: "item-actions" },
+			h("button", { class: "icon-btn", title: "Listen", onclick: listen(v.id) }, "▶"),
+			v.custom ? h("button", { class: "icon-btn", title: "Delete", onclick: async () => {
+				if (!confirm(`Delete the voice "${v.name}"? Seats that use it go back to an automatic voice.`)) return;
+				try { await api.del(`/api/voices/custom/${v.id}`); rerender(); } catch (err) { toast(err.message, "error"); }
+			} }, "🗑") : null));
+
+	// Design: describe a voice, listen, keep the one you like (each try is a new voice)
+	const description = h("textarea", { rows: 2, placeholder: "Describe a voice, e.g. a gravelly old sea captain with a booming laugh and a slight Irish lilt" });
+	const designText = h("input", { placeholder: `What it says while you audition it (optional)` });
+	const kept = h("div", {});
+	const design = h("button", { class: "secondary-btn", onclick: e => busy(e.currentTarget, "Designing…", async () => {
+		const result = await api.post("/api/voices/design", { description: description.value, text: designText.value });
+		preview.src = `data:audio/mpeg;base64,${result.audio}`;
+		preview.play().catch(() => {});
+		const name = h("input", { placeholder: "Name, e.g. Captain" });
+		const id = h("input", { placeholder: "id", style: { width: "9rem" } });
+		name.oninput = () => { id.value = slug(name.value); };
+		clear(kept, h("div", { class: "inline-form" },
+			h("button", { class: "icon-btn", title: "Listen again", onclick: () => { preview.currentTime = 0; preview.play(); } }, "▶"),
+			name, id,
+			h("button", { class: "start-btn", onclick: ev => busy(ev.currentTarget, "Saving…", async () => {
+				await api.post("/api/voices/custom", { id: id.value, name: name.value, draft: result.draft });
+				toast(`Saved the voice "${name.value || id.value}"`);
+				rerender();
+			}) }, "Keep this voice")),
+			h("p", { class: "muted small" }, "Not quite? Design again: every try is a new voice."));
+	}) }, "🎨 Design");
+
+	// Clone: a short recording of someone who agreed to it
+	const recording = h("input", { type: "file", accept: ".wav,.flac,.ogg,.mp3,audio/*" });
+	const transcript = h("textarea", { rows: 2, placeholder: "What the recording says, word for word (gives the best likeness)" });
+	const cloneName = h("input", { placeholder: "Name" });
+	const cloneId = h("input", { placeholder: "id", style: { width: "9rem" } });
+	cloneName.oninput = () => { cloneId.value = slug(cloneName.value); };
+	const consent = h("input", { type: "checkbox" });
+	const clone = h("button", { class: "secondary-btn", onclick: e => {
+		if (!recording.files[0]) return toast("Pick a recording first");
+		if (!consent.checked) return toast("Only clone your own voice or someone who agreed to it");
+		return busy(e.currentTarget, "Cloning…", async () => {
+			await api.post("/api/voices/custom", { id: cloneId.value, name: cloneName.value, audio: await fileAsBase64(recording.files[0]), transcript: transcript.value });
+			toast(`Saved the voice "${cloneName.value || cloneId.value}"`);
+			rerender();
+		});
+	} }, "🎙️ Clone");
+
+	const custom = qwen.voices.filter(v => v.custom);
+	const presets = qwen.voices.filter(v => !v.custom);
+	clear(box, h("div", { class: "analytics-card" },
+		h("h3", {}, "🎙️ Voices (Qwen3-TTS, on your GPU)"),
+		qwen.available
+			? h("p", { class: "muted" }, "Free and local. Pick voices per seat on the Play screen, and choose Qwen3-TTS next to 🔊 while watching.")
+			: h("p", { class: "warning-text" }, `${qwen.reason}. See tts-server/README.md.`),
+		h("div", { class: "analytics-grid two" },
+			h("div", {},
+				h("h4", {}, `Your voices (${custom.length})`),
+				custom.length ? h("div", { class: "content-list" }, custom.map(row)) : h("p", { class: "muted" }, "None yet: design one or clone a recording."),
+				h("h4", {}, "🎨 Design a voice"),
+				h("div", { class: "inline-form column" }, description, designText, design, kept),
+				h("h4", {}, "🎙️ Clone a recording"),
+				h("p", { class: "muted small" }, "5-15 seconds of clear speech, one speaker, no music (WAV, FLAC, OGG or MP3)."),
+				h("div", { class: "inline-form column" }, recording, transcript,
+					h("div", { class: "inline-form" }, cloneName, cloneId),
+					h("label", { class: "checkbox-setting" }, consent, h("span", {}, "This is my voice, or the speaker agreed to it being cloned")),
+					clone)),
+			h("div", {},
+				h("h4", {}, `Built-in voices (${presets.length})`),
+				h("p", { class: "muted small" }, "Ryan and Aiden are native English speakers; the others speak English with an accent."),
+				h("div", { class: "content-list" }, presets.map(row))))));
 }
 
 async function renderLocations(box) {

@@ -13,8 +13,8 @@ export const EVENT_SCHEMA_VERSION = 1;
 
 /** What the host asks for when setting up a seat */
 export type SeatConfig =
-    | { kind: "human"; name?: string }
-    | { kind: "ai"; provider: ProviderType; mode?: AgentMode; model?: string; personality?: string; name?: string };
+    | { kind: "human"; name?: string; voice?: string }
+    | { kind: "ai"; provider: ProviderType; mode?: AgentMode; model?: string; personality?: string; name?: string; voice?: string };
 
 /** A seat at the table once the session has named it */
 export interface Seat {
@@ -186,7 +186,8 @@ export interface DramaReport {
 
 /** Audio for a replay's spoken lines; see docs/EVENTS.md */
 export interface VoiceManifest {
-    provider: "elevenlabs";
+    /** Who voiced it: ElevenLabs, or Qwen3-TTS on your own GPU */
+    provider: "elevenlabs" | "qwen";
     model: string;
     narratorVoice: string;
     createdAt: string;

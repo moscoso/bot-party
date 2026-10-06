@@ -53,11 +53,13 @@ export class SessionManager {
 
         const seats = request.seats.map((seat, i): SeatConfig => {
             const name = typeof seat?.name === "string" && seat.name.trim() ? seat.name.trim().slice(0, 24) : undefined;
-            if (seat?.kind === "human") return { kind: "human", name };
+            // A voice picked for the seat; seats without one get the next voice from the pool
+            const voice = typeof seat?.voice === "string" && /^\w{1,40}$/.test(seat.voice) ? seat.voice : undefined;
+            if (seat?.kind === "human") return { kind: "human", name, voice };
             if (seat?.kind !== "ai" || !isProviderType(seat.provider)) throw new HttpError(400, `Seat ${i + 1} needs kind "human" or "ai" with a known provider`);
             if (!this.deps.createProvider && !hasAPIKey(seat.provider)) throw new HttpError(400, `Seat ${i + 1}: no API key configured for ${seat.provider}`);
             const personality = seat.personality && this.deps.personalities.has(seat.personality) ? seat.personality : "neutral";
-            return { kind: "ai", provider: seat.provider, mode: seat.mode === "stateful" ? "stateful" : "stateless", model: seat.model || undefined, personality, name };
+            return { kind: "ai", provider: seat.provider, mode: seat.mode === "stateful" ? "stateful" : "stateless", model: seat.model || undefined, personality, name, voice };
         });
 
         const running = [...this.sessions.values()].filter(s => s.session.status === "running").length;

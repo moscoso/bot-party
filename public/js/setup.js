@@ -1,14 +1,18 @@
 // The Play screen: pick a game from the library, seat the table, tune the rules, start.
 
 import { api } from "./api.js";
+import { chosenVoiceProvider } from "./audio.js";
 import { clear, formatDuration, h, providerDot, store, toast } from "./util.js";
 
 export async function mountSetup(root, { navigate }) {
 	clear(root, h("div", { class: "loading" }, "Loading games…"));
-	const [games, providers, personalities, presets, sessions] = await Promise.all([
+	const [games, providers, personalities, presets, sessions, voiceInfo] = await Promise.all([
 		api.get("/api/games"), api.get("/api/providers"), api.get("/api/personalities"), api.get("/api/presets"), api.get("/api/sessions"),
+		api.get("/api/voices").catch(() => null),
 	]);
 	const configured = Object.keys(providers).filter(p => providers[p].configured);
+	// Voices for seats come from the provider this browser plays with (picked next to 🔊 while watching)
+	const voices = voiceInfo?.providers?.[chosenVoiceProvider(voiceInfo)] ?? null;
 
 	let game = games.find(g => g.id === store.get("bp.game")) ?? games[0];
 	let seats = [];
@@ -52,8 +56,8 @@ export async function mountSetup(root, { navigate }) {
 				const value = e.target.value;
 				if (value === "human") advanced.watchAs = "seat";
 				seats[index] = value === "human"
-					? { kind: "human", name: seat.name }
-					: { kind: "ai", provider: value, mode: providers[value].supportsStateful ? seat.mode ?? "stateless" : "stateless", personality: seat.personality ?? "neutral", name: seat.name };
+					? { kind: "human", name: seat.name, voice: seat.voice }
+					: { kind: "ai", provider: value, mode: providers[value].supportsStateful ? seat.mode ?? "stateless" : "stateless", personality: seat.personality ?? "neutral", name: seat.name, voice: seat.voice };
 				save();
 				render();
 			},
@@ -79,8 +83,16 @@ export async function mountSetup(root, { navigate }) {
 			oninput: e => { seat.name = e.target.value; save(); },
 		});
 
-		return h("div", { class: "player-slot" },
-			h("span", { class: "player-num" }, `${index + 1}.`), typeSelect, modeSelect, personalitySelect, nameInput,
+		const voiceSelect = voices?.voices?.length ? h("select", {
+			class: "voice-select", title: `Voice (${voices.label}). Auto gives each seat the next unused voice.`,
+			onchange: e => { seat.voice = e.target.value || undefined; save(); },
+		},
+			h("option", { value: "" }, "🔈 Auto"),
+			voices.voices.map(v => h("option", { value: v.id, title: v.description ?? "", selected: seat.voice === v.id }, `${v.custom ? "★ " : ""}${v.name}`)))
+			: null;
+
+		return h("div", { class: `player-slot${voiceSelect ? " with-voice" : ""}` },
+			h("span", { class: "player-num" }, `${index + 1}.`), typeSelect, modeSelect, personalitySelect, voiceSelect, nameInput,
 			h("button", {
 				type: "button", class: "remove-btn", title: "Remove",
 				onclick: () => {

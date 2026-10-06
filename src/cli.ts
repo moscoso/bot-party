@@ -12,7 +12,7 @@ import readline from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { configuredVoices } from "./voice/service";
+import { defaultVoicePool } from "./voice/service";
 import { DemoProvider } from "./agent/providers/demo.provider";
 import { PersonalityStore } from "./content/personalities";
 import { GameSession } from "./engine";
@@ -58,7 +58,7 @@ const session = new GameSession({
     tokenBudget: flags.budget ? Number(flags.budget) : undefined,
     humans: rl ? { console: rl } : "remote",
     getPersonality: id => personalities.get(id),
-    voicePool: configuredVoices().pool.map(v => v.id),
+    voicePool: defaultVoicePool(),
     createProvider: flags.demo ? seat => new DemoProvider(seat.provider, 0) : undefined,
 });
 

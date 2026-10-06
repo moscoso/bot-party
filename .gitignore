@@ -78,3 +78,11 @@ exports/
 
 # Cached voice clips (regenerable, binary)
 data/voice/
+
+# Local voice server (Qwen3-TTS): Python and packages, made by npm run tts:setup
+tts-server/.venv/
+tts-server/.python/
+tts-server/__pycache__/
+
+# Custom voices (reference recordings can be someone's real voice)
+data/content/voices/

@@ -1,19 +1,29 @@
-// Voices: lines are voiced by the server (ElevenLabs, cached on disk) and played here.
-// Off by default - new lines cost ElevenLabs credits; lines voiced before replay for free.
+// Voices: lines are voiced by the server (Qwen3-TTS on your GPU, or ElevenLabs), cached on disk, and played here.
+// Off by default. Qwen3-TTS is free but needs `npm run tts`; ElevenLabs bills new lines; voiced lines replay free.
 
 import { api } from "./api.js";
+import { store } from "./util.js";
 
 const SILENT_MP3 = "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAADhAC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7v////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAA4S/5f4EAAAAAAAAAAAAAAAAAAAAAP/7UEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
+
+/** The voice provider this browser uses (remembered; the server's default until you pick one) */
+export function chosenVoiceProvider(info) {
+	const picked = store.get("bp.voiceProvider", null);
+	return info?.providers?.[picked] ? picked : info?.provider ?? null;
+}
+
+export function chooseVoiceProvider(provider) {
+	store.set("bp.voiceProvider", provider);
+}
 
 export class AudioManager {
 	constructor() {
 		this.enabled = false;
 		this.volume = 0.8;
 		this.players = [];
-		this.pool = [];
-		this.narrator = null;
-		/** null until /api/voices answers; false = no ElevenLabs key (only cached lines can play) */
-		this.available = null;
+		/** /api/voices: { provider (server default), providers: { qwen, elevenlabs } } */
+		this.info = null;
+		this.provider = null;
 		/** Why /api/voices couldn't be read (e.g. a server started before voices existed), else null */
 		this.loadError = null;
 		this.clips = new Map();
@@ -27,26 +37,51 @@ export class AudioManager {
 
 	async load() {
 		try {
-			const info = await api.get("/api/voices");
-			this.available = info.available;
-			this.pool = info.pool.map(v => v.id);
-			this.narrator = info.narrator.id;
+			this.info = await api.get("/api/voices");
+			this.provider = chosenVoiceProvider(this.info);
 			this.loadError = null;
 		} catch (err) {
-			this.available = false;
+			this.info = null;
 			this.loadError = err.message;
 		}
 	}
 
-	/** Seats carry their voice; older replays fall back to seat order */
+	/** The chosen provider's details: { label, available, reason, billed, pool, narrator, voices } */
+	get details() {
+		return this.info?.providers?.[this.provider] ?? null;
+	}
+
+	/** null until /api/voices answers; false when the provider can't make new lines (cached ones still play) */
+	get available() {
+		return this.info ? !!this.details?.available : this.loadError ? false : null;
+	}
+
+	/** How many upcoming lines to voice ahead of the playhead: more when it's free */
+	get prefetchLines() {
+		return this.details?.billed === false ? 4 : 2;
+	}
+
+	setProvider(provider) {
+		if (!this.info?.providers?.[provider]) return;
+		this.provider = provider;
+		this.warned = false;
+		chooseVoiceProvider(provider);
+	}
+
+	/** Re-read the providers (e.g. after starting the local voice server) */
+	async refresh() {
+		this.ready = this.load();
+		await this.ready;
+	}
+
+	/** Seats carry the voice they were given; the server maps it to this provider's voices */
 	setPlayers(players) {
 		this.players = players;
 	}
 
-	voiceFor(playerId) {
-		if (!playerId) return this.narrator;
-		const index = this.players.findIndex(p => p.id === playerId);
-		return this.players[index]?.voice ?? this.pool[Math.max(0, index) % Math.max(1, this.pool.length)];
+	seatOf(playerId) {
+		const seat = this.players.findIndex(p => p.id === playerId);
+		return { voice: this.players[seat]?.voice, seat: Math.max(0, seat) };
 	}
 
 	/** Call from a click so the browser allows playback later */
@@ -67,12 +102,12 @@ export class AudioManager {
 	}
 
 	/** The server's clip for a line (generated on first request, cached after) */
-	clip(text, playerId) {
-		const voice = this.voiceFor(playerId);
-		if (!voice) return Promise.reject(new Error("Voices not loaded"));
-		const key = `${voice}|${text}`;
+	clip(text, playerId, tone) {
+		const narrator = !playerId;
+		const { voice, seat } = narrator ? {} : this.seatOf(playerId);
+		const key = `${this.provider}|${narrator ? "narrator" : `${voice}#${seat}`}|${tone ?? ""}|${text}`;
 		if (!this.clips.has(key)) {
-			this.clips.set(key, api.post("/api/voice/line", { text, voice }).catch(err => {
+			this.clips.set(key, api.post("/api/voice/line", { text, voice, seat, narrator, tone, provider: this.provider }).catch(err => {
 				this.clips.delete(key);
 				throw err;
 			}));
@@ -81,22 +116,23 @@ export class AudioManager {
 	}
 
 	/** Start generating a line that's about to be spoken, so playback doesn't stall */
-	prefetch(text, playerId) {
-		if (this.enabled && text) this.clip(text, playerId).catch(() => {});
+	prefetch(text, playerId, tone) {
+		if (this.enabled && text && this.info) this.clip(text, playerId, tone).catch(() => {});
 	}
 
 	/**
 	 * Speak and resolve when done (or after a timeout, so playback never hangs). Resolves true if the line was
 	 * voiced; onStart(clip) fires when the audio actually starts, with the clip's word timings for lip sync.
 	 */
-	async speak(text, playerId, { onStart } = {}) {
+	async speak(text, playerId, { onStart, tone } = {}) {
 		if (!this.enabled || !text) return false;
 		await this.ready;
 		let clip;
 		try {
-			clip = await this.clip(text, playerId);
+			if (!this.info) throw new Error(this.loadError ?? "Voices not loaded");
+			clip = await this.clip(text, playerId, tone);
 		} catch (err) {
-			// No key and not cached, or the provider refused: say so once, then keep playing without voices
+			// No key / voice server not running and not cached: say so once, then keep playing without voices
 			if (!this.warned) {
 				this.warned = true;
 				this.onError?.(err.message);

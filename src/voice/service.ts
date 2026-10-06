@@ -1,111 +1,84 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { GameRecord, VoiceManifest, speechText, spokenLines } from "../engine";
-
-export interface Voice {
-    id: string;
-    name: string;
-}
-
-/**
- * ElevenLabs default voices that work on every plan, including free (checked October 2026 - library voices
- * such as Rachel need a paid plan via the API). Override with ELEVENLABS_VOICES / ELEVENLABS_NARRATOR.
- */
-export const DEFAULT_VOICES: Voice[] = [
-    { id: "EXAVITQu4vr4xnSDxMaL", name: "Sarah" },
-    { id: "JBFqnCBsd6RMkjVDRZzb", name: "George" },
-    { id: "FGY2WhTYpPnrIDTdsKH5", name: "Laura" },
-    { id: "IKne3meq5aSn9XLyUdCD", name: "Charlie" },
-    { id: "cgSgspJ2msm6clMCkdW9", name: "Jessica" },
-    { id: "nPczCjzI2devNBz1zQrb", name: "Brian" },
-    { id: "pFZP5JQG7iQjIQuC4Bku", name: "Lily" },
-    { id: "N2lVS1w4EtoT3dr4eOWO", name: "Callum" },
-    { id: "XrExE9yKIg1WjnnlVkGX", name: "Matilda" },
-    { id: "cjVigY5qzO86Huf0OWal", name: "Eric" },
-];
-export const DEFAULT_NARRATOR: Voice = { id: "onwK4e9ZLuTAKqWW03F9", name: "Daniel" };
-
-/** Voices from the environment (comma-separated IDs), falling back to the defaults */
-export function configuredVoices(env: NodeJS.ProcessEnv = process.env): { pool: Voice[]; narrator: Voice } {
-    const ids = (env.ELEVENLABS_VOICES ?? "").split(",").map(s => s.trim()).filter(id => /^\w+$/.test(id));
-    const pool = ids.length ? ids.map(id => DEFAULT_VOICES.find(v => v.id === id) ?? { id, name: id }) : DEFAULT_VOICES;
-    const narratorId = env.ELEVENLABS_NARRATOR?.trim();
-    const narrator = narratorId && /^\w+$/.test(narratorId) ? { id: narratorId, name: narratorId } : DEFAULT_NARRATOR;
-    return { pool, narrator };
-}
+import { GameRecord, Tone, VoiceManifest, speechText, spokenLines } from "../engine";
+import { ElevenLabsEngine, ElevenLabsOptions } from "./elevenlabs";
+import { VoiceEngine, VoiceProviderId, VoiceUnavailableError, Word, isVoiceProvider } from "./engine";
+import { QwenEngine, QwenOptions } from "./qwen";
 
 export interface VoiceClip {
     id: string;
+    /** Missing on clips made before there was a choice (ElevenLabs) */
+    provider?: VoiceProviderId;
     voice: string;
     model: string;
     /** The text as spoken (emoji removed) */
     text: string;
+    tone?: Tone;
+    /** The performance direction it was spoken with (Qwen3-TTS) */
+    direction?: string;
     durationMs: number;
-    /** Word timings from the provider's character alignment, for lip sync and highlighting */
-    words: Array<{ text: string; startMs: number; endMs: number }>;
+    /** Word timings for lip sync and highlighting */
+    words: Word[];
     createdAt: string;
 }
 
-interface Alignment {
-    characters: string[];
-    character_start_times_seconds: number[];
-    character_end_times_seconds: number[];
+/** How to voice a line: with which provider, in which tone, and whether the narrator says it */
+export interface LineOptions {
+    provider?: VoiceProviderId;
+    tone?: Tone;
+    narrator?: boolean;
 }
 
-/** Group character timings into word timings */
-export function wordsFromAlignment(alignment: Alignment): VoiceClip["words"] {
-    const words: VoiceClip["words"] = [];
-    let current: { text: string; startMs: number; endMs: number } | null = null;
-    alignment.characters.forEach((ch, i) => {
-        const start = Math.round(alignment.character_start_times_seconds[i] * 1000);
-        const end = Math.round(alignment.character_end_times_seconds[i] * 1000);
-        if (/\s/.test(ch)) {
-            if (current) words.push(current);
-            current = null;
-        } else if (current) {
-            current.text += ch;
-            current.endMs = end;
-        } else {
-            current = { text: ch, startMs: start, endMs: end };
-        }
-    });
-    if (current) words.push(current);
-    return words;
+export interface VoiceServiceOptions {
+    /** For requests that don't name one (default: ElevenLabs if it has a key, else Qwen3-TTS) */
+    provider?: VoiceProviderId;
+    elevenlabs?: ElevenLabsOptions;
+    qwen?: QwenOptions;
 }
 
 /**
- * Text-to-speech with timing, generated only when asked for and cached on disk by
- * (model, voice, text) - so replaying a game you've already heard costs nothing.
+ * Text-to-speech with timing, generated only when asked for and cached on disk by (model, voice, text and,
+ * where it changes the audio, the direction) - so replaying a game you've already heard costs nothing.
  */
 export class VoiceService {
+    readonly engines: { qwen: QwenEngine; elevenlabs: ElevenLabsEngine };
+    readonly provider: VoiceProviderId;
     private readonly inFlight = new Map<string, Promise<VoiceClip>>();
-    readonly model: string;
 
-    readonly pool: Voice[];
-    readonly narrator: Voice;
-
-    constructor(
-        private readonly dir: string,
-        private readonly options: { apiKey?: string; model?: string; fetch?: typeof fetch; pool?: Voice[]; narrator?: Voice } = {},
-    ) {
-        this.model = options.model || "eleven_turbo_v2_5";
-        const configured = configuredVoices();
-        this.pool = options.pool ?? configured.pool;
-        this.narrator = options.narrator ?? configured.narrator;
+    constructor(private readonly dir: string, options: VoiceServiceOptions = {}) {
+        this.engines = { qwen: new QwenEngine(options.qwen), elevenlabs: new ElevenLabsEngine(options.elevenlabs) };
+        this.provider = options.provider ?? (options.elevenlabs?.apiKey ? "elevenlabs" : "qwen");
         mkdirSync(dir, { recursive: true });
     }
 
+    /** The engine for a request: the one named, else the default */
+    engine(provider?: unknown): VoiceEngine {
+        return this.engines[isVoiceProvider(provider) ? provider : this.provider];
+    }
+
+    /** Voices new games hand their seats (the default provider's) */
     get poolIds(): string[] {
-        return this.pool.map(v => v.id);
+        return this.engine().pool.map(v => v.id);
     }
 
-    get available(): boolean {
-        return !!this.options.apiKey;
+    /** Every provider with its status and voices, for the UI */
+    async summary() {
+        const providers = await Promise.all(Object.values(this.engines).map(async (engine: VoiceEngine) => {
+            const status = await engine.status();
+            return [engine.id, {
+                label: engine.label, model: engine.model, billed: engine.billed, ...status,
+                pool: engine.pool, narrator: engine.narrator, voices: engine.voices(),
+            }] as const;
+        }));
+        return { provider: this.provider, providers: Object.fromEntries(providers) };
     }
 
-    clipId(text: string, voice: string): string {
-        return createHash("sha256").update(`${this.model}|${voice}|${speechText(text)}`).digest("hex").slice(0, 24);
+    clipId(text: string, voice: string, options: LineOptions = {}): string {
+        const engine = this.engine(options.provider);
+        const direction = engine.direction({ text, voice, tone: options.tone, narrator: options.narrator });
+        const key = `${engine.model}|${voice}|${speechText(text)}${direction ? `|${direction}` : ""}`;
+        return createHash("sha256").update(key).digest("hex").slice(0, 24);
     }
 
     private file(id: string, ext: "mp3" | "json"): string {
@@ -131,84 +104,96 @@ export class VoiceService {
         }
     }
 
-    /** Characters a set of lines would bill, and how many are already cached */
-    estimate(lines: Array<{ text: string; voice: string }>): { lines: number; characters: number; cached: number; uncachedCharacters: number } {
+    /** Characters a set of lines would bill (if the provider bills), and how many lines are already cached */
+    estimate(lines: Array<{ text: string; voice: string; tone?: Tone; narrator?: boolean }>, provider?: VoiceProviderId) {
         let characters = 0, cached = 0, uncachedCharacters = 0;
         for (const line of lines) {
             const n = speechText(line.text).length;
             characters += n;
-            if (this.getClip(this.clipId(line.text, line.voice))) cached++;
+            if (this.getClip(this.clipId(line.text, line.voice, { provider, tone: line.tone, narrator: line.narrator }))) cached++;
             else uncachedCharacters += n;
         }
         return { lines: lines.length, characters, cached, uncachedCharacters };
     }
 
     /** Get (or make) the clip for one line */
-    async line(text: string, voice: string): Promise<VoiceClip> {
+    async line(text: string, voice: string, options: LineOptions = {}): Promise<VoiceClip> {
+        const engine = this.engine(options.provider);
         const spoken = speechText(text).slice(0, 1000);
         if (!spoken) throw new Error("Nothing to say");
         if (!/^\w+$/.test(voice)) throw new Error("Invalid voice");
-        const id = this.clipId(text, voice);
+        const id = this.clipId(text, voice, options);
         const cached = this.getClip(id);
         if (cached) return cached;
-        if (!this.available) throw new Error("Voices need ELEVENLABS_API_KEY in .env");
 
         let pending = this.inFlight.get(id);
         if (!pending) {
-            pending = this.generate(id, spoken, voice).finally(() => this.inFlight.delete(id));
+            pending = this.generate(engine, id, spoken, voice, options).finally(() => this.inFlight.delete(id));
             this.inFlight.set(id, pending);
         }
         return pending;
     }
 
-    private async generate(id: string, text: string, voice: string): Promise<VoiceClip> {
-        const fetchImpl = this.options.fetch ?? fetch;
-        const response = await fetchImpl(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/with-timestamps?output_format=mp3_44100_128`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "xi-api-key": this.options.apiKey! },
-            body: JSON.stringify({ text, model_id: this.model, voice_settings: { stability: 0.5, similarity_boost: 0.75 } }),
-        });
-        if (!response.ok) throw new Error(`ElevenLabs error ${response.status}: ${(await response.text()).slice(0, 300)}`);
-        const body = await response.json() as { audio_base64: string; alignment?: Alignment | null };
-
-        const words = body.alignment ? wordsFromAlignment(body.alignment) : [];
-        const ends = body.alignment?.character_end_times_seconds ?? [];
+    private async generate(engine: VoiceEngine, id: string, text: string, voice: string, options: LineOptions): Promise<VoiceClip> {
+        const status = await engine.status();
+        if (!status.available) throw new VoiceUnavailableError(status.reason ?? `${engine.label} isn't available`);
+        const request = { text, voice, tone: options.tone, narrator: options.narrator };
+        const speech = await engine.speak(request);
+        const direction = engine.direction(request);
         const clip: VoiceClip = {
-            id, voice, model: this.model, text,
-            durationMs: Math.round((ends[ends.length - 1] ?? 0) * 1000),
-            words,
-            createdAt: new Date().toISOString(),
+            id, provider: engine.id, voice, model: engine.model, text,
+            ...(options.tone ? { tone: options.tone } : {}), ...(direction ? { direction } : {}),
+            durationMs: speech.durationMs, words: speech.words, createdAt: new Date().toISOString(),
         };
-        writeFileSync(this.file(id, "mp3"), Buffer.from(body.audio_base64, "base64"));
+        writeFileSync(this.file(id, "mp3"), speech.audio);
         writeFileSync(this.file(id, "json"), JSON.stringify(clip));
         return clip;
     }
 
-    /** The voice a seat speaks with (records from before voices were stored fall back to seat order) */
-    voiceFor(record: GameRecord, speakerId: string | null): string {
-        if (speakerId === null) return this.narrator.id;
-        const index = record.seats.findIndex(s => s.id === speakerId);
-        return record.seats[index]?.voice ?? this.poolIds[Math.max(0, index) % this.pool.length];
+    /**
+     * The voice a seat speaks with: the one it was given when the game started if this provider has it,
+     * else its seat's voice in this provider's pool (older replays, or a game started with the other provider)
+     */
+    resolveVoice(stored: string | undefined, seatIndex: number, provider?: VoiceProviderId): string {
+        const engine = this.engine(provider);
+        if (stored && engine.accepts(stored)) return stored;
+        return engine.pool[Math.max(0, seatIndex) % engine.pool.length].id;
     }
 
-    linesFor(record: GameRecord) {
-        return spokenLines(record.events).map(line => ({ ...line, voice: this.voiceFor(record, line.speakerId) }));
+    voiceFor(record: GameRecord, speakerId: string | null, provider?: VoiceProviderId): string {
+        if (speakerId === null) return this.engine(provider).narrator.id;
+        const index = record.seats.findIndex(s => s.id === speakerId);
+        return this.resolveVoice(record.seats[index]?.voice, index, provider);
+    }
+
+    linesFor(record: GameRecord, provider?: VoiceProviderId) {
+        return spokenLines(record.events).map(line => ({
+            ...line, voice: this.voiceFor(record, line.speakerId, provider), narrator: line.speakerId === null,
+        }));
     }
 
     /** Voice every spoken line of a replay (a few at a time) and describe the result */
-    async track(record: GameRecord, onProgress?: (done: number, total: number) => void): Promise<VoiceManifest> {
-        const lines = this.linesFor(record);
-        const manifest: VoiceManifest = { provider: "elevenlabs", model: this.model, narratorVoice: this.narrator.id, createdAt: new Date().toISOString(), lines: {} };
+    async track(record: GameRecord, options: { provider?: VoiceProviderId; onProgress?: (done: number, total: number) => void } = {}): Promise<VoiceManifest> {
+        const engine = this.engine(options.provider);
+        const lines = this.linesFor(record, engine.id);
+        const manifest: VoiceManifest = { provider: engine.id, model: engine.model, narratorVoice: engine.narrator.id, createdAt: new Date().toISOString(), lines: {} };
         let done = 0;
         const queue = [...lines];
         const worker = async () => {
             for (let line = queue.shift(); line; line = queue.shift()) {
-                const clip = await this.line(line.text, line.voice);
+                const clip = await this.line(line.text, line.voice, { provider: engine.id, tone: line.tone, narrator: line.narrator });
                 manifest.lines[line.seq] = { clipId: clip.id, voice: line.voice, speakerId: line.speakerId, text: clip.text, durationMs: clip.durationMs, ...(line.tone ? { tone: line.tone } : {}) };
-                onProgress?.(++done, lines.length);
+                options.onProgress?.(++done, lines.length);
             }
         };
-        await Promise.all(Array.from({ length: Math.min(4, lines.length) }, worker));
+        // A local GPU makes one line at a time anyway; a cloud API can take a few at once
+        await Promise.all(Array.from({ length: Math.min(engine.billed ? 4 : 2, lines.length) }, worker));
         return manifest;
     }
+}
+
+/** Voices new games hand their seats, by the same rule as the server (for the CLI and batch runs) */
+export function defaultVoicePool(env: NodeJS.ProcessEnv = process.env): string[] {
+    const provider = isVoiceProvider(env.VOICE_PROVIDER) ? env.VOICE_PROVIDER : env.ELEVENLABS_API_KEY ? "elevenlabs" : "qwen";
+    return (provider === "qwen" ? new QwenEngine() : new ElevenLabsEngine()).pool.map(v => v.id);
 }

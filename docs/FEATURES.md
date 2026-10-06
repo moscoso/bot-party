@@ -41,7 +41,12 @@ AI players who aren't involved can react out loud to what was just said (emoji p
 - **Viewer**: *All-seeing* shows every secret and, with 💭 Plans, each AI's private plan. *Audience* shows public events only and lets you pick a suspect, who is checked at the reveal. *A seat* shows exactly what that player knows.
 - **Playback**: pause, 0.5x-3x, *Catch up* to jump to the latest event.
 - **Tones**: AI players pick the emotion each line is delivered with (MetaHuman's mood list: confident, playful, anger, fear...). The speaker's avatar shows it.
-- **Voices** (🔇/🔊): **off by default** and remembered. With `ELEVENLABS_API_KEY`, each player keeps one voice for the whole game, and a narrator calls the big moments. Only the lines you actually play get voiced (plus two ahead, so playback doesn't stall). Clips are cached on disk, so replays you've already heard cost nothing. The default voices work on ElevenLabs' free plan.
+- **Voices** (🔇/🔊): **off by default** and remembered. Each player keeps one voice for the whole game, and a narrator calls the big moments. Pick who voices the lines next to 🔊:
+  - **🖥️ Qwen3-TTS (local)**: free, on your own NVIDIA GPU (`npm run tts:setup` once, then `npm run tts`; see [tts-server/README.md](../tts-server/README.md)). Every line is performed in its tone (angry, scared, playful...), about 2.8x faster than real time on an RTX 4070. Nine built-in voices plus your own (see Content).
+  - **☁️ ElevenLabs**: no GPU needed; new lines use credits (`ELEVENLABS_API_KEY`; the default voices work on the free plan).
+  
+  Only the lines you actually play get voiced (plus a few ahead, so playback doesn't stall). Clips are cached on disk, so replays you've already heard replay instantly and free.
+- **Seat voices**: on the Play screen each seat can have a voice (or *Auto*: the next unused one).
 - **Cost meter**: live tokens and estimated cost at list prices, with prompt-cache discounts and thinking tokens counted for every provider. Models without a known price are shown as "not priced". Set a token budget under *Advanced* to stop a game that runs long.
 
 ## Playing yourself
@@ -65,9 +70,17 @@ In the terminal: `npm run play -- --game spyfall --players human,anthropic,opena
 
 Custom locations are saved to `data/content/spyfall-locations.json`, appear in the location picker, can be dealt at random, and are listed in every AI's "possible locations".
 
+### Voices (Qwen3-TTS)
+
+The Content page lists every voice with a ▶ sample, and makes new ones:
+- **Design a voice**: describe it ("a gravelly old sea captain with a booming laugh"), listen, and keep the one you like. Every try is a new voice.
+- **Clone a recording**: 5-15 seconds of one person speaking, plus what they say for the best likeness. Only clone your own voice or someone who agreed to it.
+
+Custom voices are saved to `data/content/voices/` (not committed to git) and show up in each seat's voice picker. They follow tones too, though less reliably than the built-in voices.
+
 ## Videos and 3D renderers
 
-Every replay can be exported for an external renderer: `npm run export -- <replayId> --voice` writes `replay.json` (events, seats with voices, spoken lines with tones and clip IDs, the tone-to-MetaHuman-mood table) and the audio clips with word timings. The replay page also has a **Voice track** panel showing how many characters a full voice track would bill before you generate it. See [EVENTS.md](EVENTS.md).
+Every replay can be exported for an external renderer: `npm run export -- <replayId> --voice [--provider qwen]` writes `replay.json` (events, seats with voices, spoken lines with tones and clip IDs, the tone-to-MetaHuman-mood table) and the audio clips with word timings. The replay page also has a **Voice track** panel that voices the whole game with your chosen provider, showing first how many characters ElevenLabs would bill (Qwen3-TTS is free). See [EVENTS.md](EVENTS.md).
 
 ## Token use
 

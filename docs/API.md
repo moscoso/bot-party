@@ -77,12 +77,15 @@ A `GameEvent` is `{ seq, at, type, visibility, data, text? }`; see `CoreEventDat
 
 ## Voices
 
-Voices are generated only when requested and cached on disk, so a line voiced once is free afterwards. Details: [EVENTS.md](EVENTS.md#voices).
+Voices are generated only when requested and cached on disk, so a line voiced once is free afterwards. There are two providers: `qwen` (Qwen3-TTS through the local voice server in `tts-server/`) and `elevenlabs`. A request can name one; otherwise the server's default (`VOICE_PROVIDER`) answers. Details: [EVENTS.md](EVENTS.md#voices).
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/api/voices` | `{ available, model, pool, narrator }`. `available` is false without `ELEVENLABS_API_KEY` (cached clips still play). |
-| POST | `/api/voice/line` | `{ text, voice }` → clip `{ id, url, durationMs, words: [{ text, startMs, endMs }] }` |
+| GET | `/api/voices` | `{ provider, providers: { qwen, elevenlabs } }`, each `{ label, available, reason?, billed, model, pool, narrator, voices }`. A provider that can't make new clips (no key, or the voice server isn't running) has `available: false` and a `reason`; cached clips still play. |
+| POST | `/api/voice/line` | `{ text, voice?, seat?, tone?, narrator?, provider? }` → clip `{ id, url, voice, durationMs, words: [{ text, startMs, endMs }], direction? }`. `voice` is the seat's stored voice and `seat` its index; a voice from the other provider maps to that seat's voice in this provider's pool. `narrator: true` uses the narrator's voice. Returns 503 when the provider can't make new clips. |
 | GET | `/api/voice/:clipId.mp3` / `.json` | The audio, or its timing data |
-| GET | `/api/replays/:id/voice` | `{ available, manifest, estimate: { lines, characters, cached, uncachedCharacters } }` |
-| POST | `/api/replays/:id/voice` | Voice every spoken line of a replay and save the manifest on the record |
+| GET | `/api/replays/:id/voice?provider=` | `{ provider, label, billed, available, reason?, manifest, estimate: { lines, characters, cached, uncachedCharacters } }` |
+| POST | `/api/replays/:id/voice` | `{ provider? }`: voice every spoken line of a replay and save the manifest on the record |
+| POST | `/api/voices/design` | `{ description, text? }` → `{ draft, audio (base64 MP3), durationMs, text }`: a new voice to audition (Qwen3-TTS; every call makes a different voice) |
+| POST | `/api/voices/custom` | `{ id, name, draft }` keeps a designed voice; `{ id, name, audio (base64 WAV/FLAC/OGG/MP3), transcript? }` clones a recording. `id` is 2-32 lowercase letters, digits or underscores |
+| DELETE | `/api/voices/custom/:id` | Delete a custom voice |

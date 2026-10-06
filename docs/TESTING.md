@@ -22,7 +22,7 @@ Tests never call real providers. They use two fakes:
 | Records | `src/records/records.test.ts` | Legacy conversion, store queries, drama, Wilson ranges, leaderboards, balance, cost, transcripts, recaps |
 | Server | `src/server/server.test.ts` | Real HTTP server on a random port: sessions, SSE per viewer, web human flow, cancel, replays, stats, content, static file safety |
 | Event contract | `src/engine/contract.test.ts` | Every event of every game (random players, several seeds) matches docs/EVENTS.md |
-| Voices | `src/voice/voice.test.ts` | Clip generation and caching against a fake ElevenLabs, word timings, voice tracks, voice API, free-tier defaults |
+| Voices | `src/voice/voice.test.ts` | Clip generation and caching against a fake ElevenLabs and a fake local voice server (tone directions, narrator, cache keys), voice tracks across providers, seat voice assignment, the voice API including custom voices, free-tier defaults |
 | Providers | `src/agent/providers/*.test.ts` | API key validation, demo games, how each API's token counts (cache, thinking) map onto one usage format, Claude requests (cache breakpoints, a byte-stable prefix between turns, effort) |
 | CLI | `src/scripts/args.test.ts` | Argument and seat parsing |
 

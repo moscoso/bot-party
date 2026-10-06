@@ -20,7 +20,9 @@
 		"play": "tsx src/cli.ts",
 		"batch": "tsx src/scripts/batch.ts",
 		"demo": "tsx src/server/index.ts --demo",
-		"export": "tsx src/scripts/export-replay.ts"
+		"export": "tsx src/scripts/export-replay.ts",
+		"tts": "tsx src/scripts/tts.ts serve",
+		"tts:setup": "tsx src/scripts/tts.ts setup"
 	},
 	"devDependencies": {
 		"@types/node": "^25.0.3",

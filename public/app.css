@@ -87,7 +87,8 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .help { font-size: 0.72rem; color: var(--muted); margin-top: 0.3rem; }
 .player-slot { display: grid; grid-template-columns: 1.5rem minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 0.4rem; }
 .player-slot select, .player-slot .name-input { width: 100%; min-width: 0; font-size: 0.78rem; }
-@media (max-width: 560px) { .player-slot { grid-template-columns: 1.5rem 1fr 1fr auto; } }
+.player-slot.with-voice { grid-template-columns: 1.5rem minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.8fr) auto; }
+@media (max-width: 560px) { .player-slot, .player-slot.with-voice { grid-template-columns: 1.5rem 1fr 1fr auto; } }
 .player-slot .name-input {
 	background: var(--bg);
 	border: 1px solid var(--border);
@@ -105,7 +106,7 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .replay-header { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .replay-header h2 { margin: 0; }
 .game-view-toggle { flex-wrap: wrap; }
-.viewer-select {
+.viewer-select, .voice-provider {
 	background: var(--bg);
 	color: var(--text);
 	border: 1px solid var(--border);
@@ -400,3 +401,8 @@ svg.face { display: block; width: 100%; height: auto; overflow: visible; }
 .stage3d-scene.night .stage3d-view { filter: brightness(0.55) saturate(0.7) hue-rotate(-12deg); }
 .stage3d-plates { display: flex; justify-content: center; gap: 1%; }
 .stage3d-plates .stage-plate { flex: 0 1 calc(96% / var(--seats, 4)); }
+
+/* Voices (Content page) */
+.item-actions { display: flex; gap: 0.25rem; flex-shrink: 0; }
+.warning-text { color: #f59e0b; }
+.voice-provider { max-width: 11rem; }

@@ -9,7 +9,7 @@
 import dotenv from "dotenv";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { configuredVoices } from "../voice/service";
+import { defaultVoicePool } from "../voice/service";
 import { DemoProvider } from "../agent/providers/demo.provider";
 import { PersonalityStore } from "../content/personalities";
 import { GameRecord, GameSession, SeatConfig } from "../engine";
@@ -55,7 +55,7 @@ async function worker(): Promise<void> {
             config,
             tokenBudget: budget,
             getPersonality: id => personalities.get(id),
-            voicePool: configuredVoices().pool.map(v => v.id),
+            voicePool: defaultVoicePool(),
     createProvider: flags.demo ? seat => new DemoProvider(seat.provider, 0) : undefined,
         });
         const record = await session.run();

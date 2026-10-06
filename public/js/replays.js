@@ -114,24 +114,31 @@ export async function mountReplay(root, { id, viewerKey, navigate }) {
 	// Voice track for videos / renderers: generated only when asked, from cached clips where possible
 	const voiceBox = h("div", { class: "side-card" });
 	const renderVoice = async () => {
-		const { available, manifest, estimate } = await api.get(`/api/replays/${id}/voice`);
+		// The provider this browser plays voices with (picked next to 🔊 in the game view)
+		const chosen = store.get("bp.voiceProvider", "");
+		const { provider, label, billed, available, reason, manifest, estimate } = await api.get(`/api/replays/${id}/voice${chosen ? `?provider=${chosen}` : ""}`);
 		const exportHint = h("p", { class: "muted small" }, "For a 3D renderer: ", h("code", {}, `npm run export -- ${id}`));
+		const generate = text => h("button", { class: "secondary-btn", onclick: async e => {
+			e.currentTarget.disabled = true;
+			e.currentTarget.textContent = billed ? "Voicing…" : "Voicing on your GPU…";
+			try { await api.post(`/api/replays/${id}/voice`, { provider }); renderVoice(); } catch (err) { toast(err.message, "error"); renderVoice(); }
+		} }, text);
+		const canMake = available || estimate.cached === estimate.lines;
 		if (manifest) {
 			const clips = Object.values(manifest.lines);
 			const seconds = Math.round(clips.reduce((sum, c) => sum + c.durationMs, 0) / 1000);
-			return clear(voiceBox, h("h3", {}, "🎙️ Voice track"), h("p", {}, `Ready: ${clips.length} clips, ${Math.floor(seconds / 60)}m ${seconds % 60}s of audio (${manifest.model}).`), exportHint);
+			return clear(voiceBox, h("h3", {}, "🎙️ Voice track"),
+				h("p", {}, `Ready: ${clips.length} clips, ${Math.floor(seconds / 60)}m ${seconds % 60}s of audio (${manifest.model}).`),
+				manifest.provider !== provider && canMake ? generate(`Voice it with ${label} instead`) : null,
+				exportHint);
 		}
-		const canMake = available || estimate.cached === estimate.lines;
+		const cost = billed
+			? `${estimate.uncachedCharacters.toLocaleString()} new characters would be billed by ${label}.`
+			: `${label} voices the rest free on your GPU.`;
 		clear(voiceBox,
 			h("h3", {}, "🎙️ Voice track"),
-			h("p", { class: "muted" }, `${estimate.lines} spoken lines, ${estimate.characters.toLocaleString()} characters. ${estimate.cached} already voiced; ${estimate.uncachedCharacters.toLocaleString()} new characters would be billed by ElevenLabs.`),
-			canMake
-				? h("button", { class: "secondary-btn", onclick: async e => {
-					e.currentTarget.disabled = true;
-					e.currentTarget.textContent = "Voicing…";
-					try { await api.post(`/api/replays/${id}/voice`); renderVoice(); } catch (err) { toast(err.message, "error"); renderVoice(); }
-				} }, "Generate voice track")
-				: h("p", { class: "muted small" }, "Add ELEVENLABS_API_KEY to .env to generate voices."),
+			h("p", { class: "muted" }, `${estimate.lines} spoken lines, ${estimate.characters.toLocaleString()} characters. ${estimate.cached} already voiced; ${cost}`),
+			canMake ? generate("Generate voice track") : h("p", { class: "muted small" }, reason),
 			exportHint);
 	};
 	view.side.append(voiceBox);

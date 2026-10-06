@@ -116,13 +116,15 @@ The same table is `METAHUMAN_MOOD` in `src/engine/tones.ts`, and `toneToMetaHuma
 
 ## Voices
 
-- Each seat has a fixed `voice` (an ElevenLabs voice ID), stored in the record. The narrator's voice is in the voice manifest.
-- A clip is made on request (`POST /api/voice/line { text, voice }`) and cached by model, voice and text. `GET /api/voice/<clipId>.mp3` returns the audio; `.json` returns `{ id, voice, model, text, durationMs, words: [{ text, startMs, endMs }] }`. Word timings come from ElevenLabs' character alignment, for lip sync or highlighting.
+- Two providers voice lines: **Qwen3-TTS** on your own GPU (`qwen`, through the voice server in `tts-server/`) and **ElevenLabs** (`elevenlabs`).
+- Each seat has a fixed `voice`, stored in the record: the one picked for it at setup, or else the next unused voice from the default provider's pool. If a provider doesn't have a seat's voice (the game was started with the other one), it uses that seat's voice from its own pool. The narrator's voice is in the voice manifest.
+- A clip is made on request (`POST /api/voice/line`) and cached by model, voice and text, plus the performance direction for providers that take one. Qwen3-TTS performs each line in its `tone` (see `TONE_DIRECTION` in `src/voice/qwen.ts`; the narrator has its own direction), so the same words in another tone are a different clip. ElevenLabs ignores tones.
+- `GET /api/voice/<clipId>.mp3` returns the audio; `.json` returns `{ id, provider, voice, model, text, tone?, direction?, durationMs, words: [{ text, startMs, endMs }] }`. The word timings are for lip sync or highlighting. ElevenLabs provides them through character alignment; for Qwen3-TTS they come from forced alignment (wav2vec2) of the finished audio.
 - **Voice track:** `POST /api/replays/:id/voice` (or `npm run export -- <id> --voice`) voices every spoken line and stores a manifest on the record:
 
 ```ts
 record.voice = {
-  provider: "elevenlabs", model, narratorVoice, createdAt,
+  provider: "qwen" | "elevenlabs", model, narratorVoice, createdAt,
   lines: { [seq]: { clipId, voice, speakerId /* null = narrator */, text, durationMs, tone? } }
 }
 ```

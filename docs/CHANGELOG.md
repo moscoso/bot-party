@@ -4,6 +4,15 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Free local voices (Qwen3-TTS) - October 2026
+
+- New voice provider: **Qwen3-TTS** on your own NVIDIA GPU, through a small Python server in `tts-server/` (`npm run tts:setup` once, then `npm run tts`). It's free, so it voices a few more lines ahead than ElevenLabs does. On an RTX 4070 it runs about 2.8x faster than real time with faster-qwen3-tts's CUDA graphs.
+- Every line is performed in its tone: the tone becomes a spoken direction ("Speak fearfully, nervous and shaky."), and the narrator gets one of its own. Word timings for lip sync come from aligning the finished audio.
+- Pick the provider next to 🔊 while watching; each browser remembers its choice. `VOICE_PROVIDER` sets the default for new games, exports (`--provider`) and voice tracks.
+- Pick a voice per seat on the Play screen, or leave *Auto* to get the next unused voice. Seats keep their voice in the replay; a provider that doesn't have it uses that seat's voice from its own list.
+- The Content page lists every voice with a sample, and makes custom voices: design one from a description, or clone a recording (with a consent check). They're stored in `data/content/voices/`, which git ignores.
+- ElevenLabs clips keep their cache keys, so lines voiced before still replay free.
+
 ### 3D stage (experimental) - October 2026
 
 - New **3D** view next to Stage: TalkingHead avatars in one three.js scene, fed by the same events and line timings. Lips follow the word timings via a silent clip while Bot Party plays the real voice; tones map to TalkingHead moods plus gestures; listeners make eye contact with the speaker; night puts everyone but the acting player to sleep.
