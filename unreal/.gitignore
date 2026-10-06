@@ -1,0 +1,13 @@
+# Unreal generates these
+**/Binaries/
+**/DerivedDataCache/
+**/Intermediate/
+**/Saved/
+**/*.sln
+**/.vs/
+
+# Binary assets (MetaHumans, imported audio, animations) stay out of git for now;
+# the project's source of truth is its scripts and config
+BotPartyTheater/Content/*
+!BotPartyTheater/Content/Python/
+**/__pycache__/
