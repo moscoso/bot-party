@@ -10,20 +10,23 @@ export const TONES = [
 
 export type Tone = typeof TONES[number];
 
-/** MetaHuman Animator mood (and sub-mood) for each tone, for the offline audio solve */
-export const METAHUMAN_MOOD: Record<Tone, { mood: string; variant?: string }> = {
-    neutral: { mood: "Neutral" },
-    happy: { mood: "Happy" },
-    confident: { mood: "Happy", variant: "Confident" },
-    excited: { mood: "Happy", variant: "Excited" },
-    playful: { mood: "Happy", variant: "Playful" },
-    sad: { mood: "Sad" },
-    bored: { mood: "Sad", variant: "Bored" },
-    fear: { mood: "Fear" },
-    confused: { mood: "Fear", variant: "Confused" },
-    disgust: { mood: "Disgust" },
-    anger: { mood: "Anger" },
-    surprise: { mood: "Surprise" },
+/**
+ * The MetaHuman audio-driven animation mood for each tone: the entry name in Unreal's EAudioDrivenAnimationMood
+ * (checked against UE 5.8), one mood per tone. Used for the offline audio solve and the real-time audio Live Link.
+ */
+export const METAHUMAN_MOOD: Record<Tone, string> = {
+    neutral: "Neutral",
+    happy: "Happiness",
+    confident: "Confidence",
+    excited: "Excitement",
+    playful: "Playfulness",
+    sad: "Sadness",
+    bored: "Boredom",
+    fear: "Fear",
+    confused: "Confusion",
+    disgust: "Disgust",
+    anger: "Anger",
+    surprise: "Surprise",
 };
 
 /** Expression used by the 2D board */

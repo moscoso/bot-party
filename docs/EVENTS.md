@@ -95,24 +95,24 @@ Emoji are stripped before speech (`speechText`).
 
 ## Tones
 
-Spoken lines from AI players carry a `tone`: the emotion they're delivered with. The vocabulary is MetaHuman Animator's mood list (Unreal Engine 5.6+, offline audio solve), so it maps straight onto a facial mood:
+Spoken lines from AI players carry a `tone`: the emotion they're delivered with. The vocabulary is MetaHuman's audio-driven animation mood list (`EAudioDrivenAnimationMood`, checked against Unreal Engine 5.8), one mood per tone, so it maps straight onto a facial mood for the offline audio solve or the real-time audio Live Link:
 
-| `tone` | MetaHuman mood |
+| `tone` | MetaHuman mood (enum entry, editor label) |
 |---|---|
-| `neutral` | Neutral |
-| `happy` | Happy |
-| `confident` | Happy / Confident |
-| `excited` | Happy / Excited |
-| `playful` | Happy / Playful |
-| `sad` | Sad |
-| `bored` | Sad / Bored |
-| `fear` | Fear |
-| `confused` | Fear / Confused |
-| `disgust` | Disgust |
-| `anger` | Anger |
-| `surprise` | Surprise |
+| `neutral` | `Neutral` |
+| `happy` | `Happiness` (Happy) |
+| `confident` | `Confidence` (Confident) |
+| `excited` | `Excitement` (Excited) |
+| `playful` | `Playfulness` (Playful) |
+| `sad` | `Sadness` (Sad) |
+| `bored` | `Boredom` (Bored) |
+| `fear` | `Fear` |
+| `confused` | `Confusion` (Confused) |
+| `disgust` | `Disgust` |
+| `anger` | `Anger` |
+| `surprise` | `Surprise` |
 
-The same table is `METAHUMAN_MOOD` in `src/engine/tones.ts`, and `toneToMetaHumanMood` in exports. Lines without a tone (human players, narrator) are neutral. Codenames spymasters keep a poker face, so their clues carry no tone.
+The same table is `METAHUMAN_MOOD` in `src/engine/tones.ts`, and `toneToMetaHumanMood` in exports (tone to enum entry name; in Unreal Python the entry `Happiness` is `unreal.AudioDrivenAnimationMood.HAPPINESS`). Lines without a tone (human players, narrator) are neutral. Codenames spymasters keep a poker face, so their clues carry no tone.
 
 ## Voices
 
