@@ -79,6 +79,22 @@ Players are written `provider[:mode[:personality]]`, e.g. `openai:stateful:comed
 
 Models change often. Run `npm run check-models` after time away; it flags retired models and lists what's new.
 
+## What's not in git
+
+A fresh clone has the code, the docs and the voice server's source with its pinned versions (`tts-server/uv.lock`). Everything below stays on the machine that made it. Back up `data/` if you want your games elsewhere.
+
+| What | Where | On a fresh clone |
+|---|---|---|
+| API keys | `.env` | Copy `.env.example` and add your keys |
+| Replays | `data/games/` | Start empty |
+| Voiced lines (MP3 and word timings per line) | `data/voice/` | Re-voiced on demand, which is free with Qwen3-TTS; ElevenLabs bills new lines again |
+| Custom voices, personalities, locations | `data/content/` | Start empty (custom voices are kept out of git on purpose: a recording can be someone's real voice) |
+| Exports for renderers | `exports/` | `npm run export` makes them again |
+| Node packages | `node_modules/` | `npm install` |
+| Voice server: Python and its packages (about 4.8 GB) | `tts-server/.python/`, `tts-server/.venv/` | `npm run tts:setup` (needs [uv](https://docs.astral.sh/uv/)) |
+| Voice models (about 14 GB) | Hugging Face cache, `~/.cache/huggingface/hub` | Downloaded by `npm run tts:setup`; another clone on the same machine reuses them |
+| Unreal assets, renders and caches | `unreal/BotPartyTheater/Content/MetaHumans`, `Saved`, `Intermediate`... | See [unreal/README.md](unreal/README.md) |
+
 ## How it's built
 
 ```
