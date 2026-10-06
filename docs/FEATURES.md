@@ -41,11 +41,11 @@ AI players who aren't involved can react out loud to what was just said (emoji p
 - **Viewer**: *All-seeing* shows every secret and, with 💭 Plans, each AI's private plan. *Audience* shows public events only and lets you pick a suspect, who is checked at the reveal. *A seat* shows exactly what that player knows.
 - **Playback**: pause, 0.5x-3x, *Catch up* to jump to the latest event.
 - **Tones**: AI players pick the emotion each line is delivered with (MetaHuman's mood list: confident, playful, anger, fear...). The speaker's avatar shows it.
-- **Voices** (🔇/🔊): **off by default** and remembered. Each player keeps one voice for the whole game, and a narrator calls the big moments. Pick who voices the lines next to 🔊:
+- **Voices** (🔇/🔊): **off by default** and remembered. Each player keeps one voice for the whole game, and a narrator calls the big moments. Pick who voices the lines on the Play screen before the game starts (under Players), or next to 🔊 while watching. It's one setting, and nothing is billed unless you pick ElevenLabs:
   - **🖥️ Qwen3-TTS (local)**: free, on your own NVIDIA GPU (`npm run tts:setup` once, then `npm run tts`; see [tts-server/README.md](../tts-server/README.md)). Every line is performed in its tone (angry, scared, playful...), about 2.8x faster than real time on an RTX 4070. Nine built-in voices plus your own (see Content).
   - **☁️ ElevenLabs**: no GPU needed; new lines use credits (`ELEVENLABS_API_KEY`; the default voices work on the free plan).
   
-  Only the lines you actually play get voiced (plus a few ahead, so playback doesn't stall). Clips are cached on disk, so replays you've already heard replay instantly and free.
+  Only the lines you actually play get voiced: the one about to play first, then a few ahead, so playback doesn't stall. Clips are cached on disk, so replays you've already heard replay instantly and free. On the Stage and 3D views, the captions follow the voice word by word, including reactions; the narrator's lines show in the banner.
 - **Seat voices**: on the Play screen each seat can have a voice (or *Auto*: the next unused one).
 - **Cost meter**: live tokens and estimated cost at list prices, with prompt-cache discounts and thinking tokens counted for every provider. Models without a known price are shown as "not priced". Set a token budget under *Advanced* to stop a game that runs long.
 

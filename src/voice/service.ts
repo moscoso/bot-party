@@ -31,7 +31,7 @@ export interface LineOptions {
 }
 
 export interface VoiceServiceOptions {
-    /** For requests that don't name one (default: ElevenLabs if it has a key, else Qwen3-TTS) */
+    /** For requests that don't name one (default Qwen3-TTS: nothing is billed unless you pick ElevenLabs) */
     provider?: VoiceProviderId;
     elevenlabs?: ElevenLabsOptions;
     qwen?: QwenOptions;
@@ -48,7 +48,7 @@ export class VoiceService {
 
     constructor(private readonly dir: string, options: VoiceServiceOptions = {}) {
         this.engines = { qwen: new QwenEngine(options.qwen), elevenlabs: new ElevenLabsEngine(options.elevenlabs) };
-        this.provider = options.provider ?? (options.elevenlabs?.apiKey ? "elevenlabs" : "qwen");
+        this.provider = options.provider ?? "qwen";
         mkdirSync(dir, { recursive: true });
     }
 
@@ -194,6 +194,6 @@ export class VoiceService {
 
 /** Voices new games hand their seats, by the same rule as the server (for the CLI and batch runs) */
 export function defaultVoicePool(env: NodeJS.ProcessEnv = process.env): string[] {
-    const provider = isVoiceProvider(env.VOICE_PROVIDER) ? env.VOICE_PROVIDER : env.ELEVENLABS_API_KEY ? "elevenlabs" : "qwen";
+    const provider = isVoiceProvider(env.VOICE_PROVIDER) ? env.VOICE_PROVIDER : "qwen";
     return (provider === "qwen" ? new QwenEngine() : new ElevenLabsEngine()).pool.map(v => v.id);
 }

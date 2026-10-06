@@ -207,10 +207,12 @@ export class Stage2D {
 		}
 	}
 
-	/** A spoken line starting now: lip sync the speaker and highlight the subtitle word by word */
-	line({ playerId, words, startedAt }) {
-		this.seat(playerId)?.face.speak(visemesForWords(words), startedAt);
-		if (playerId) this.subtitles.play(words, startedAt);
+	/** A spoken line starting now: lip sync the speaker and caption it word by word (the narrator's lines are in the banner) */
+	line({ playerId, text, words, startedAt }) {
+		const s = this.seat(playerId);
+		s?.face.speak(visemesForWords(words), startedAt);
+		if (s) this.subtitles.speak(s.player.name, text, words, startedAt);
+		else this.subtitles.clear();
 	}
 
 	destroyFaces() {

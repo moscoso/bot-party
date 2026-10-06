@@ -12,6 +12,8 @@ export interface CreateSessionRequest {
     config?: Record<string, unknown>;
     seed?: number;
     tokenBudget?: number;
+    /** Whose voices the seats get ("qwen" or "elevenlabs"; default: the server's) */
+    voiceProvider?: string;
 }
 
 export interface SessionInfo {
@@ -42,8 +44,8 @@ export class SessionManager {
         /** Keep this many finished sessions in memory for late viewers */
         keepFinished?: number;
         createProvider?: (seat: Seat) => AIProvider | undefined;
-        /** Voices handed to seats in order, stored in the replay */
-        voicePool?: string[];
+        /** Voices handed to seats in order (for a voice provider), stored in the replay */
+        voicePool?: (provider?: string) => string[];
     }) {}
 
     create(request: CreateSessionRequest): GameSession {
@@ -75,7 +77,7 @@ export class SessionManager {
             humans: "remote",
             getPersonality: id => this.deps.personalities.get(id),
             createProvider: this.deps.createProvider,
-            voicePool: this.deps.voicePool,
+            voicePool: this.deps.voicePool?.(request.voiceProvider),
         });
         const entry: { session: GameSession; recordId?: string } = { session };
         this.sessions.set(session.id, entry);

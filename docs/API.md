@@ -77,7 +77,7 @@ A `GameEvent` is `{ seq, at, type, visibility, data, text? }`; see `CoreEventDat
 
 ## Voices
 
-Voices are generated only when requested and cached on disk, so a line voiced once is free afterwards. There are two providers: `qwen` (Qwen3-TTS through the local voice server in `tts-server/`) and `elevenlabs`. A request can name one; otherwise the server's default (`VOICE_PROVIDER`) answers. Details: [EVENTS.md](EVENTS.md#voices).
+Voices are generated only when requested and cached on disk, so a line voiced once is free afterwards. There are two providers: `qwen` (Qwen3-TTS through the local voice server in `tts-server/`) and `elevenlabs`. A request can name one; otherwise the server's default (`VOICE_PROVIDER`, else `qwen`) answers. `POST /api/sessions` takes `voiceProvider` too, so seats get that provider's voices. Details: [EVENTS.md](EVENTS.md#voices).
 
 | Method | Path | Notes |
 |---|---|---|

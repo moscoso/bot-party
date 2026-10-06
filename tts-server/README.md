@@ -25,7 +25,7 @@ This installs Python 3.12 into `tts-server/.python` (not on PATH, not in the reg
 npm run tts
 ```
 
-This starts the server (about 20 seconds to load). Then, in a game or replay, choose **🖥️ Qwen3-TTS (local)** next to 🔊 and turn voices on. Set `VOICE_PROVIDER=qwen` in `.env` to make it the default for new games and exports.
+This starts the server; loading the models takes 20-45 seconds, and until then lines aren't voiced. Qwen3-TTS is Bot Party's default voice provider. You can also pick it explicitly on the Play screen (under Players) or next to 🔊 while watching; then turn voices on with 🔊. Only one copy runs per port: a second `npm run tts` exits and says the port is taken.
 
 | Model | Size | Used for |
 |---|---|---|

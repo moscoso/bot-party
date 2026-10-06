@@ -136,7 +136,7 @@ export class BoardView {
 		try {
 			while (this.queue.length && !this.paused) {
 				const event = this.queue.shift();
-				this.prefetchAhead();
+				this.prefetchAhead(event);
 				const instant = event.seq <= this.instantUntil;
 				const wait = await this.apply(event, instant);
 				this.onShown(event);
@@ -210,8 +210,14 @@ export class BoardView {
 		clear(this.center, h("div", { class: `center-announcement ${className}` }, ...content));
 	}
 
-	prefetchAhead() {
+	/**
+	 * Ask for the line about to play, then the next few. The current one goes first so it's never stuck behind
+	 * lines for later: the local voice server makes them one at a time, in the order they're asked for.
+	 */
+	prefetchAhead(current) {
 		if (!this.audio?.enabled) return;
+		const now = current && current.seq > this.instantUntil ? spokenLine(current) : null;
+		if (now) this.audio.prefetch(now.text, now.speakerId, now.tone);
 		let found = 0;
 		for (const event of this.queue) {
 			if (event.seq <= this.instantUntil) continue;

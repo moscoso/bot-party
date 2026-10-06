@@ -98,8 +98,7 @@ describe("VoiceService with ElevenLabs", () => {
 
     it("generates a line once, caches it on disk, and shares in-flight requests", async () => {
         const eleven = fakeElevenLabs();
-        const voices = new VoiceService(dir, { elevenlabs: { apiKey: "test", fetch: eleven.fetch }, qwen: { fetch: qwenDown } });
-        expect(voices.provider).toBe("elevenlabs");
+        const voices = new VoiceService(dir, { provider: "elevenlabs", elevenlabs: { apiKey: "test", fetch: eleven.fetch }, qwen: { fetch: qwenDown } });
         const [a, b] = await Promise.all([voices.line("🎉 Hello there", VOICE_IDS[0]), voices.line("Hello there", VOICE_IDS[0])]);
         expect(eleven.calls).toHaveLength(1);
         expect(eleven.calls[0].text).toBe("Hello there");
@@ -125,7 +124,7 @@ describe("VoiceService with ElevenLabs", () => {
     it("voices a whole replay with each seat's voice and a narrator", async () => {
         const record = await playOnuw(VOICE_IDS);
         const eleven = fakeElevenLabs();
-        const voices = new VoiceService(dir, { elevenlabs: { apiKey: "test", fetch: eleven.fetch }, qwen: { fetch: qwenDown } });
+        const voices = new VoiceService(dir, { provider: "elevenlabs", elevenlabs: { apiKey: "test", fetch: eleven.fetch }, qwen: { fetch: qwenDown } });
 
         const lines = voices.linesFor(record);
         expect(lines.length).toBe(spokenLines(record.events).length);
@@ -147,9 +146,9 @@ describe("VoiceService with ElevenLabs", () => {
 });
 
 describe("VoiceService with Qwen3-TTS", () => {
-    it("is the default without an ElevenLabs key, and performs each line in its tone", async () => {
+    it("is the default even with an ElevenLabs key (nothing is billed unless you pick it), and performs each line in its tone", async () => {
         const qwen = fakeQwen();
-        const voices = new VoiceService(dir, { qwen: { fetch: qwen.fetch } });
+        const voices = new VoiceService(dir, { elevenlabs: { apiKey: "test" }, qwen: { fetch: qwen.fetch } });
         expect(voices.provider).toBe("qwen");
 
         const angry = await voices.line("You were awake last night!", "aiden", { tone: "anger" });
@@ -231,7 +230,7 @@ describe("voice API", () => {
 
     it("serves lines, clips and replay voice tracks", async () => {
         const eleven = fakeElevenLabs();
-        const { app, base, post, stop } = await start({ elevenlabs: { apiKey: "test", fetch: eleven.fetch }, qwen: { fetch: qwenDown } });
+        const { app, base, post, stop } = await start({ provider: "elevenlabs", elevenlabs: { apiKey: "test", fetch: eleven.fetch }, qwen: { fetch: qwenDown } });
         try {
             const info = await fetch(`${base}/api/voices`).then(r => r.json());
             expect(info.provider).toBe("elevenlabs");
@@ -240,7 +239,7 @@ describe("voice API", () => {
             expect(info.providers.elevenlabs.pool.length).toBeGreaterThan(3);
 
             const clip = await post("/api/voice/line", { text: "Nice try, wolf.", voice: info.providers.elevenlabs.pool[0].id });
-            expect(clip.url).toMatch(/^\/api\/voice\/[a-f0-9]{24}\.mp3$/);
+            expect(clip.url).toMatch(/^\/api\/voice\/[a-f0-9]{24}\.mp3\?v=\w+$/);
             expect(await fetch(base + clip.url).then(r => r.text())).toBe("mp3:Nice try, wolf.");
             expect((await fetch(base + clip.url.replace(".mp3", ".json")).then(r => r.json())).words).toHaveLength(3);
             // A seat's voice from the other provider falls back to its seat in this pool; the narrator has its own voice
@@ -259,6 +258,11 @@ describe("voice API", () => {
             const manifest = await post(`/api/replays/${recordId}/voice`, {});
             expect(Object.keys(manifest.lines)).toHaveLength(before.estimate.lines);
             expect((await fetch(`${base}/api/replays/${recordId}`).then(r => r.json())).record.voice.model).toBe("eleven_turbo_v2_5");
+
+            // A game started for Qwen3-TTS (picked before it starts) gets Qwen voices, whatever the server's default
+            const local = app.sessions.create({ gameType: "onuw", seats: [{ kind: "ai", provider: "anthropic" }, { kind: "ai", provider: "openai" }, { kind: "human" }], config: { dayRounds: 1, reactionFrequency: "never" }, voiceProvider: "qwen" });
+            expect(local.seats.map(s => s.voice)).toEqual(app.voices.engines.qwen.pool.slice(0, 3).map(v => v.id));
+            await post(`/api/sessions/${local.id}/cancel`, {});
         } finally {
             await stop();
         }

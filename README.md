@@ -68,7 +68,7 @@ Players are written `provider[:mode[:personality]]`, e.g. `openai:stateful:comed
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` | At least one is needed for real AI players |
 | `OPENAI_MODEL`, `ANTHROPIC_MODEL`, `GOOGLE_MODEL` | Override a provider's default model (defaults live in `src/agent/providers/catalog.ts`) |
 | `ANTHROPIC_EFFORT` | Optional: how hard Claude thinks, `low` to `max`. Unset uses the model's default (`medium` on Opus 5.5); lower is cheaper and faster. Not every Claude model accepts it |
-| `VOICE_PROVIDER` | Optional: `qwen` (local, free) or `elevenlabs`, the default voices for new games and exports. Unset: ElevenLabs if it has a key, else Qwen3-TTS. Each browser can switch next to 🔊 |
+| `VOICE_PROVIDER` | Optional: `qwen` (local, free; the default) or `elevenlabs`, for exports, voice tracks and browsers that haven't picked one. Pick per browser on the Play screen (under Players) or next to 🔊; nothing is billed unless you pick ElevenLabs |
 | `QWEN_TTS_URL`, `QWEN_TTS_VOICES`, `QWEN_TTS_NARRATOR` | Optional: where the local voice server runs (default `http://127.0.0.1:8765`), and which voices seats and the narrator get |
 | `ELEVENLABS_API_KEY` | Optional: player voices from ElevenLabs (works on the free plan with the default voices) |
 | `ELEVENLABS_VOICES`, `ELEVENLABS_NARRATOR`, `ELEVENLABS_MODEL` | Optional: pick your own voice IDs and model |

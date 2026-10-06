@@ -1,7 +1,7 @@
 // The Play screen: pick a game from the library, seat the table, tune the rules, start.
 
 import { api } from "./api.js";
-import { chosenVoiceProvider } from "./audio.js";
+import { chooseVoiceProvider, chosenVoiceProvider } from "./audio.js";
 import { clear, formatDuration, h, providerDot, store, toast } from "./util.js";
 
 export async function mountSetup(root, { navigate }) {
@@ -11,8 +11,9 @@ export async function mountSetup(root, { navigate }) {
 		api.get("/api/voices").catch(() => null),
 	]);
 	const configured = Object.keys(providers).filter(p => providers[p].configured);
-	// Voices for seats come from the provider this browser plays with (picked next to 🔊 while watching)
-	const voices = voiceInfo?.providers?.[chosenVoiceProvider(voiceInfo)] ?? null;
+	// Who voices the game: chosen here or next to 🔊 while watching (the same setting), so seats get voices it has
+	let voiceProvider = chosenVoiceProvider(voiceInfo);
+	let voices = voiceInfo?.providers?.[voiceProvider] ?? null;
 
 	let game = games.find(g => g.id === store.get("bp.game")) ?? games[0];
 	let seats = [];
@@ -104,6 +105,27 @@ export async function mountSetup(root, { navigate }) {
 			}, "×"));
 	}
 
+	function voiceSection() {
+		const providers = Object.entries(voiceInfo?.providers ?? {});
+		if (!providers.length) return null;
+		const hint = !voices ? ""
+			: !voices.available ? `${voices.reason}.`
+			: voices.billed ? "New lines use ElevenLabs credits; lines voiced before replay free."
+			: "Free, on your GPU.";
+		return h("div", { class: "config-section" },
+			h("div", { class: "config-label" }, h("span", {}, "Voices"), h("span", { class: "muted" }, "turn them on with 🔊 while watching")),
+			h("div", { class: "setting" }, h("select", {
+				onchange: e => {
+					voiceProvider = e.target.value;
+					chooseVoiceProvider(voiceProvider);
+					voices = voiceInfo.providers[voiceProvider];
+					render();
+				},
+			}, providers.map(([id, p]) => h("option", { value: id, selected: id === voiceProvider },
+				`${p.billed ? "☁️" : "🖥️"} ${p.label}${p.billed ? " (billed per line)" : " (free)"}${p.available ? "" : " - not available"}`)))),
+			hint ? h("div", { class: voices?.available ? "help" : "help warning-text" }, hint) : null);
+	}
+
 	function configField(field) {
 		const id = `cfg-${field.key}`;
 		let input;
@@ -145,10 +167,12 @@ export async function mountSetup(root, { navigate }) {
 		try {
 			const body = {
 				gameType: game.id,
-				seats: seats.map(s => s.kind === "human" ? { kind: "human", name: s.name || undefined } : { ...s, name: s.name || undefined }),
+				seats: seats.map(s => s.kind === "human" ? { kind: "human", name: s.name || undefined, voice: s.voice } : { ...s, name: s.name || undefined }),
 				config,
 				seed: advanced.seed === "" ? undefined : Number(advanced.seed),
 				tokenBudget: advanced.tokenBudget === "" ? undefined : Number(advanced.tokenBudget),
+				// Seats get this provider's voices, the same ones the game view will play
+				voiceProvider: voiceProvider ?? undefined,
 			};
 			const session = await api.post("/api/sessions", body);
 			const humanSeat = session.seats.find(s => s.kind === "human");
@@ -193,6 +217,7 @@ export async function mountSetup(root, { navigate }) {
 								render();
 							},
 						}, "+ Add player")),
+					voiceSection(),
 					game.configFields.map(configField),
 					h("details", { class: "config-section advanced" }, h("summary", {}, "Advanced"),
 						h("div", { class: "setting" }, h("label", {}, "Watch as"), h("select", { onchange: e => { advanced.watchAs = e.target.value; } },

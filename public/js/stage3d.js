@@ -275,9 +275,14 @@ export class Stage3D {
 		}
 	}
 
-	/** A spoken line starting now: lip sync to a silent clip as long as the line (the board plays the real voice) */
-	line({ playerId, words, startedAt }) {
-		if (playerId) this.subtitles.play(words, startedAt);
+	/**
+	 * A spoken line starting now: caption it word by word (the narrator's lines are in the banner), and lip sync
+	 * to a silent clip as long as the line (the board plays the real voice)
+	 */
+	line({ playerId, text, words, startedAt }) {
+		const player = this.players.find(p => p.id === playerId);
+		if (player) this.subtitles.speak(player.name, text, words, startedAt);
+		else this.subtitles.clear();
 		const head = this.head(playerId);
 		if (!head || !this.audioCtx || !this.visible || !words.length) return;
 		const durationMs = words.at(-1).endMs + 250;

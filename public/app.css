@@ -404,5 +404,5 @@ svg.face { display: block; width: 100%; height: auto; overflow: visible; }
 
 /* Voices (Content page) */
 .item-actions { display: flex; gap: 0.25rem; flex-shrink: 0; }
-.warning-text { color: #f59e0b; }
+.warning-text, .help.warning-text { color: #f59e0b; }
 .voice-provider { max-width: 11rem; }

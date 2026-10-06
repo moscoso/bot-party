@@ -12,6 +12,12 @@ All notable changes to the Bot Party project are documented in this file.
 - Pick a voice per seat on the Play screen, or leave *Auto* to get the next unused voice. Seats keep their voice in the replay; a provider that doesn't have it uses that seat's voice from its own list.
 - The Content page lists every voice with a sample, and makes custom voices: design one from a description, or clone a recording (with a consent check). They're stored in `data/content/voices/`, which git ignores.
 - ElevenLabs clips keep their cache keys, so lines voiced before still replay free.
+- Pick the provider on the Play screen before the game starts (it's the same setting as the one next to 🔊), and new games give their seats that provider's voices. Qwen3-TTS is now the default everywhere, so ElevenLabs is only used, and billed, when you pick it.
+- Fixed captions on the Stage and 3D views: reactions now get their own caption (they used to light up the previous line to the reaction's audio), and narrator lines clear it. Emoji in a line no longer push the highlight a word off.
+- Fixed voices arriving late: the line about to play is requested before the ones after it, and the voice server makes lines strictly in the order they're asked for.
+- Fixed the first line after turning voices on sometimes being cut off, and lines that couldn't play (e.g. audio blocked until a click) flashing past instead of staying up for their reading time.
+- Clip URLs carry a version, so a line voiced again after its cache was cleared is never played from a stale browser copy.
+- A second copy of the voice server now refuses to start instead of sharing the port (Windows allowed both to bind).
 
 ### 3D stage (experimental) - October 2026
 

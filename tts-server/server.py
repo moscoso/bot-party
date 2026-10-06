@@ -13,10 +13,12 @@ Start it with `npm run tts` (see README.md). Bot Party's server talks to it; bro
 
 import argparse
 import base64
+import collections
 import gc
 import io
 import json
 import re
+import socket
 import sys
 import threading
 import time
@@ -67,6 +69,33 @@ class HttpError(Exception):
     def __init__(self, status: int, message: str):
         super().__init__(message)
         self.status = status
+
+
+class TurnLock:
+    """A lock that waiting requests get in the order they arrived (threading.Lock picks any waiter), so lines
+    are made in the order Bot Party asks for them: the one about to play first, then the ones after it"""
+
+    def __init__(self):
+        self._guard = threading.Lock()
+        self._waiting = collections.deque()
+        self._busy = False
+
+    def __enter__(self):
+        with self._guard:
+            if not self._busy:
+                self._busy = True
+                return self
+            turn = threading.Event()
+            self._waiting.append(turn)
+        turn.wait()
+        return self
+
+    def __exit__(self, *exc):
+        with self._guard:
+            if self._waiting:
+                self._waiting.popleft().set()
+            else:
+                self._busy = False
 
 
 def log(message: str) -> None:
@@ -280,7 +309,7 @@ class Speaker:
         # GPU memory this server may use. Other programs' share doesn't count: Windows pages idle apps' GPU memory
         # out, and if it really runs out, loading frees everything else and tries again.
         self.budget = budget
-        self.lock = threading.Lock()
+        self.lock = TurnLock()
         self.models = {}
         self.sizes = {}
         self.used = {}
@@ -533,6 +562,17 @@ def make_handler(speaker: Speaker):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    # On Windows, SO_REUSEADDR lets a second copy bind the same port and quietly take some of the requests,
+    # so claim the port exclusively there: a second copy then fails to start instead
+    allow_reuse_address = sys.platform != "win32"
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Bot Party's local voice server (Qwen3-TTS)")
@@ -550,7 +590,11 @@ def main() -> None:
     total = torch.cuda.get_device_properties(0).total_memory
     budget = args.gpu_gb * 1e9 if args.gpu_gb > 0 else total - 1.2e9
     speaker = Speaker("cuda", VoiceLibrary(args.voices), budget)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(speaker))
+    try:
+        server = Server(("127.0.0.1", args.port), make_handler(speaker))
+    except OSError:
+        sys.exit(f"Port {args.port} is already in use. Is the voice server already running? "
+                 "(To run another copy, pass --port and point QWEN_TTS_URL at it.)")
     log(f"Listening on http://127.0.0.1:{args.port} (custom voices in {args.voices}; up to {budget / 1e9:.1f} of {total / 1e9:.1f} GB of GPU memory)")
     threading.Thread(target=speaker.warm_up, daemon=True).start()
     try:

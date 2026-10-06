@@ -92,8 +92,12 @@ export class AudioManager {
 	}
 
 	prime() {
+		// Never over a line that's playing: swapping in the silent clip would cut it off
+		if (this.current) return;
 		this.element.src = SILENT_MP3;
-		this.element.play().then(() => this.element.pause()).catch(() => {});
+		this.element.play().then(() => {
+			if (this.element.src === SILENT_MP3) this.element.pause();
+		}).catch(() => {});
 	}
 
 	setVolume(volume) {
@@ -140,9 +144,13 @@ export class AudioManager {
 			return false;
 		}
 		if (!this.enabled) return false;
+		// Only a line that actually played counts as voiced; otherwise (e.g. the browser blocked audio until a click)
+		// the board shows it for its reading time instead of flashing past
+		let played = false;
 		await new Promise(resolve => {
 			this.element.onplaying = () => {
 				this.element.onplaying = null;
+				played = true;
 				onStart?.(clip);
 			};
 			const done = () => {
@@ -159,7 +167,7 @@ export class AudioManager {
 			this.element.volume = this.volume;
 			this.element.play().catch(done);
 		});
-		return true;
+		return played;
 	}
 
 	stop() {
