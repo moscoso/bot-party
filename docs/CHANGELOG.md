@@ -4,6 +4,12 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### 3D stage (experimental) - October 2026
+
+- New **3D** view next to Stage: TalkingHead avatars in one three.js scene, fed by the same events and line timings. Lips follow the word timings via a silent clip while Bot Party plays the real voice; tones map to TalkingHead moods plus gestures; listeners make eye contact with the speaker; night puts everyone but the acting player to sleep.
+- TalkingHead and its sample avatars are pinned to one commit of its repository and load from jsDelivr on first use (an import map in `index.html`); nothing is downloaded until the view is opened.
+- The subtitle line is now shared by both stages (`subtitles.js`).
+
 ### 2D stage - October 2026
 
 - New **Stage** view for live games and replays: code-drawn characters (SVG) behind a desk, driven by the same playback as the board, so pacing, voices and speed match.

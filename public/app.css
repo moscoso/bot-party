@@ -392,3 +392,11 @@ svg.face { display: block; width: 100%; height: auto; overflow: visible; }
 	.stage-scene { aspect-ratio: 4 / 3; }
 	.plate-sub { display: none; }
 }
+
+/* ==================== 3D stage (stage3d.js, TalkingHead) ==================== */
+.stage3d-view { position: absolute; inset: 0; z-index: 1; transition: filter 0.8s; }
+.stage3d-view canvas { display: block; }
+.stage3d-status { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; color: #cfc6e8; font-size: 0.9rem; pointer-events: none; }
+.stage3d-scene.night .stage3d-view { filter: brightness(0.55) saturate(0.7) hue-rotate(-12deg); }
+.stage3d-plates { display: flex; justify-content: center; gap: 1%; }
+.stage3d-plates .stage-plate { flex: 0 1 calc(96% / var(--seats, 4)); }

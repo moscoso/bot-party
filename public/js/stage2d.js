@@ -3,6 +3,7 @@
 
 import { Face, designFor } from "./faces.js";
 import { visemesForWords } from "./lipsync.js";
+import { Subtitles } from "./subtitles.js";
 import { clear, h, providerDot } from "./util.js";
 
 const TEAM_COLORS = {
@@ -30,6 +31,7 @@ export class Stage2D {
 		this.phase = h("div", { class: "stage-phase" });
 		this.subtitle = h("div", { class: "stage-subtitle" });
 		this.scene = h("div", { class: "stage-scene" }, h("div", { class: "stage-backdrop" }), this.spot, this.phase, this.banner, this.cast, this.desk);
+		this.subtitles = new Subtitles(this.subtitle);
 		clear(this.root, h("div", { class: "stage" }, this.scene, this.subtitle));
 	}
 
@@ -37,7 +39,7 @@ export class Stage2D {
 		this.destroyFaces();
 		clear(this.cast);
 		clear(this.desk);
-		clear(this.subtitle);
+		this.subtitles.clear();
 		clear(this.banner);
 		this.order = players.map(p => p.id);
 		this.setNight(false);
@@ -110,15 +112,6 @@ export class Stage2D {
 		s.bubbleTimer = setTimeout(() => { s.bubble.hidden = true; }, ms);
 	}
 
-	/** Subtitle with one span per word, so the line can be highlighted as it's spoken */
-	caption(name, text, tag) {
-		this.words = String(text).trim().split(/\s+/).map(w => h("span", {}, w + " "));
-		clear(this.subtitle,
-			name ? h("span", { class: "sub-name" }, name) : null,
-			tag ? h("span", { class: "sub-tag" }, tag) : null,
-			h("span", { class: "sub-text" }, this.words));
-	}
-
 	// ---------------------------------------------------------------- from the board
 
 	event(event) {
@@ -158,7 +151,7 @@ export class Stage2D {
 				if (!s) return;
 				s.face.setTone(d.tone ?? "neutral");
 				this.focus(d.playerId, d.to);
-				this.caption(s.player.name, d.text, d.label);
+				this.subtitles.show(s.player.name, d.text, d.label);
 				return;
 
 			case "player.reacted":
@@ -175,7 +168,7 @@ export class Stage2D {
 				this.focus(d.voterId);
 				if (target) s.face.lookAt(gaze(this.index(d.voterId), this.index(target.player.id)));
 				this.pop(s, `🗳️ ${d.choice}`, 6000);
-				if (d.reason && !/^\(.*\)$/.test(d.reason)) this.caption(s.player.name, d.reason, `votes ${d.choice}`);
+				if (d.reason && !/^\(.*\)$/.test(d.reason)) this.subtitles.show(s.player.name, d.reason, `votes ${d.choice}`);
 				return;
 			}
 
@@ -217,17 +210,7 @@ export class Stage2D {
 	/** A spoken line starting now: lip sync the speaker and highlight the subtitle word by word */
 	line({ playerId, words, startedAt }) {
 		this.seat(playerId)?.face.speak(visemesForWords(words), startedAt);
-		const spans = this.words ?? [];
-		if (!playerId || !spans.length || !words.length) return;
-		cancelAnimationFrame(this.karaoke);
-		const step = () => {
-			const elapsed = performance.now() - startedAt;
-			const said = words.filter(w => w.startMs <= elapsed).length;
-			const upTo = Math.round((said / words.length) * spans.length);
-			spans.forEach((span, i) => span.classList.toggle("said", i < upTo));
-			if (said < words.length) this.karaoke = requestAnimationFrame(step);
-		};
-		step();
+		if (playerId) this.subtitles.play(words, startedAt);
 	}
 
 	destroyFaces() {
@@ -239,7 +222,7 @@ export class Stage2D {
 	}
 
 	destroy() {
-		cancelAnimationFrame(this.karaoke);
+		this.subtitles.clear();
 		this.destroyFaces();
 	}
 }
