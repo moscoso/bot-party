@@ -37,9 +37,12 @@ def main():
     parser.add_argument("--file", help="Run this .py file instead (arguments after -- are passed to it)")
     parser.add_argument("--project", default="BotPartyTheater", help="Only talk to an editor with this project open ('' for any)")
     parser.add_argument("--wait", type=float, default=5, help="Seconds to look for an editor")
-    args, rest = parser.parse_known_args()
+    # Everything after "--" belongs to the --file script (split first, so the optional `code` can't swallow it)
+    argv = sys.argv[1:]
+    script_args = argv[argv.index("--") + 1:] if "--" in argv else []
+    args = parser.parse_args(argv[:argv.index("--")] if "--" in argv else argv)
     if args.file:
-        file_args = " ".join(f'"{a}"' for a in rest if a != "--")
+        file_args = " ".join(f'"{a}"' for a in script_args)
         command = f'"{os.path.abspath(args.file)}" {file_args}'.strip()
     elif args.code:
         command = "import unreal\n" + args.code

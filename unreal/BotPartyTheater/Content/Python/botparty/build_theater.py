@@ -106,6 +106,7 @@ def build(seats, metahuman):
     for p in placed:
         loc = p.get_actor_location()
         print(f"  {p.get_actor_label()}: ({loc.x:.0f}, {loc.y:.0f}) yaw {p.get_actor_rotation().yaw:.0f}")
+    return {"players": placed, "wide": camera}
 
 
 def main():
@@ -116,4 +117,5 @@ def main():
     build(args.seats, args.metahuman)
 
 
-main()
+if __name__ == "__main__":
+    main()

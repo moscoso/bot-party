@@ -37,3 +37,19 @@ PY="C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/
 ```
 
 Assembled MetaHuman blueprints face their actor's +Y axis, not +X; the script accounts for that.
+
+## Performing a replay
+
+`botparty/perform_replay.py` turns an export into a video, in three phases (or `--phase all`):
+
+| Phase | What it does |
+|---|---|
+| `prepare` | Imports every voiced line; for player lines, solves the face from the audio in the line's mood and exports a face animation (cached, so re-runs are quick) |
+| `stage` | Rebuilds the Theater with one seat per player, adds a close-up camera per seat, and builds a Level Sequence: each line's audio, the speaker's face animation, and a cut to the speaker (narrator lines play over the wide shot). Leaves it open in Sequencer, ready to play |
+| `render` | Renders the sequence to `Saved/MovieRenders/<game>_<id>.mp4` with sound (1280x720) |
+
+```bash
+"$PY" unreal/tools/ue.py --file unreal/BotPartyTheater/Content/Python/botparty/perform_replay.py -- --phase all --export exports/<game>-<id>
+```
+
+`--fresh` deletes the replay's imported audio and face solves first. Known limits for now: one MetaHuman plays every seat, bodies hold the A-pose, and heads don't move (the face is driven directly, so head motion would pull the neck out of the collar).
