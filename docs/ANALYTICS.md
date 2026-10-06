@@ -49,4 +49,15 @@ Each seat a player filled counts as one game, and a win means that seat was amon
 
 ## Cost
 
-Token usage comes from each provider's API response. Dollar estimates use `src/records/pricing.ts` (list prices as of October 2026); models not in the table show tokens only.
+Token usage comes from each provider's API response, mapped to the same four counts for every provider:
+
+| Count | Anthropic | OpenAI | Gemini |
+|---|---|---|---|
+| Input (all prompt tokens) | `input_tokens` + cache reads + cache writes | `input_tokens` | prompt + tool-use prompt |
+| Cached input (cheaper) | `cache_read_input_tokens` | `cached_tokens` | cached content |
+| Cache writes | `cache_creation_input_tokens` | `cache_write_tokens` | (not charged) |
+| Output, including thinking | `output_tokens` | `output_tokens` | reply + thoughts |
+
+Dollar estimates use `src/records/pricing.ts`: standard-tier list prices for short prompts, copied from each provider's pricing page (October 5, 2026), at the price in force on the day the game started, so scheduled changes such as Gemini 3.8 Flash doubling on January 1, 2027 apply only from that day. Models not in the table are listed as "not priced" next to the cost instead of silently counting as $0, and `npm run check-models` warns when a configured model has no price.
+
+Estimates can still differ from your bill: free tiers (Gemini's free tier costs nothing), batch or priority tiers, regional surcharges, and a refused Claude request re-run on a fallback model, which is priced as the seat's model. Games saved before cache tracking was added (October 5, 2026) have no cache counts, so all their input is billed at the full rate, and no Gemini thinking tokens.

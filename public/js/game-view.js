@@ -6,7 +6,7 @@ import { AudioManager } from "./audio.js";
 import { BoardView } from "./board.js";
 import { renderDecision } from "./decision.js";
 import { LogView } from "./log.js";
-import { canSee, clear, formatTokens, formatUsd, h, store, toast, viewerKey } from "./util.js";
+import { canSee, clear, formatCost, formatTokens, h, store, toast, viewerKey } from "./util.js";
 
 const audio = new AudioManager();
 
@@ -215,7 +215,8 @@ export function mountGameView(root, opts) {
 			try {
 				const info = await api.get(`/api/sessions/${opts.sessionId}`);
 				const tokens = info.usage.inputTokens + info.usage.outputTokens;
-				meter.textContent = `🪙 ${formatTokens(tokens)} tokens${info.costUsd ? ` · ~${formatUsd(info.costUsd)}` : ""}${info.status !== "running" ? ` · ${info.status}` : ""}`;
+				const cost = formatCost(info.costUsd, info.unpriced);
+				meter.textContent = `🪙 ${formatTokens(tokens)} tokens${cost ? ` · ${cost}` : ""}${info.status !== "running" ? ` · ${info.status}` : ""}`;
 				if (info.recordId && !meter.querySelector("a")) meter.append(" ", h("a", { href: `#/replay/${info.recordId}` }, "replay"));
 				if (info.status === "running" || info.status === "pending") timers.push(setTimeout(poll, 4000));
 			} catch {
@@ -226,7 +227,8 @@ export function mountGameView(root, opts) {
 	} else {
 		for (const event of opts.record.events) if (canSee(viewer, event.visibility)) handle(event);
 		const usage = opts.record.usage.total;
-		meter.textContent = `🪙 ${formatTokens(usage.inputTokens + usage.outputTokens)} tokens${opts.cost?.usd ? ` · ~${formatUsd(opts.cost.usd)}` : ""}`;
+		const cost = formatCost(opts.cost?.usd ?? 0, opts.cost?.unpriced);
+		meter.textContent = `🪙 ${formatTokens(usage.inputTokens + usage.outputTokens)} tokens${cost ? ` · ${cost}` : ""}`;
 	}
 
 	return {

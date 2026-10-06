@@ -1,10 +1,23 @@
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
-import { AIProvider, ChatMessage, ProviderReply, ProviderType } from "./types";
+import { AIProvider, ChatMessage, ProviderReply, ProviderType, ProviderUsage } from "./types";
 import { getAPIKey, wrapProviderCall } from "./validation";
 import { PROVIDER_CATALOG, resolveModel } from "./catalog";
 
 dotenv.config();
+
+/**
+ * Gemini counts the cached part inside the prompt and reports thinking separately from the reply,
+ * but bills thinking as output. When a total is reported, output never exceeds total - input,
+ * so thoughts are not counted twice if an API already folds them into the reply count.
+ */
+export function geminiUsage(usage: { prompt?: number; cached?: number; reply?: number; thoughts?: number; toolUse?: number; total?: number }): ProviderUsage {
+    const inputTokens = (usage.prompt ?? 0) + (usage.toolUse ?? 0);
+    const reply = usage.reply ?? 0;
+    let outputTokens = reply + (usage.thoughts ?? 0);
+    if (usage.total !== undefined) outputTokens = Math.max(reply, Math.min(outputTokens, usage.total - inputTokens));
+    return { inputTokens, outputTokens, cachedInputTokens: usage.cached ?? 0 };
+}
 
 export class GoogleProvider implements AIProvider {
     readonly type: ProviderType = "google";
@@ -41,9 +54,11 @@ export class GoogleProvider implements AIProvider {
                 config: systemMessage ? { systemInstruction: systemMessage.content } : undefined,
             });
 
-            const usage = response.usageMetadata
-                ? { inputTokens: response.usageMetadata.promptTokenCount ?? 0, outputTokens: response.usageMetadata.candidatesTokenCount ?? 0 }
-                : undefined;
+            const m = response.usageMetadata;
+            const usage = m ? geminiUsage({
+                prompt: m.promptTokenCount, cached: m.cachedContentTokenCount, reply: m.candidatesTokenCount,
+                thoughts: m.thoughtsTokenCount, toolUse: m.toolUsePromptTokenCount, total: m.totalTokenCount,
+            }) : undefined;
             return { text: response.text?.trim() || "(no response)", usage };
         });
     }
@@ -61,9 +76,11 @@ export class GoogleProvider implements AIProvider {
             });
             this.lastInteractionId = interaction.id;
 
-            const usage = interaction.usage
-                ? { inputTokens: interaction.usage.total_input_tokens ?? 0, outputTokens: interaction.usage.total_output_tokens ?? 0 }
-                : undefined;
+            const u = interaction.usage;
+            const usage = u ? geminiUsage({
+                prompt: u.total_input_tokens, cached: u.total_cached_tokens, reply: u.total_output_tokens,
+                thoughts: u.total_thought_tokens, toolUse: u.total_tool_use_tokens, total: u.total_tokens,
+            }) : undefined;
             return { text: interaction.output_text?.trim() || "(no response)", usage };
         });
     }

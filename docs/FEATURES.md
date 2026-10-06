@@ -40,7 +40,7 @@ AI players who aren't involved can react out loud to what was just said (emoji p
 - **Playback**: pause, 0.5x-3x, *Catch up* to jump to the latest event.
 - **Tones**: AI players pick the emotion each line is delivered with (MetaHuman's mood list: confident, playful, anger, fear...). The speaker's avatar shows it.
 - **Voices** (🔇/🔊): **off by default** and remembered. With `ELEVENLABS_API_KEY`, each player keeps one voice for the whole game, and a narrator calls the big moments. Only the lines you actually play get voiced (plus two ahead, so playback doesn't stall). Clips are cached on disk, so replays you've already heard cost nothing. The default voices work on ElevenLabs' free plan.
-- **Cost meter**: live tokens and estimated cost. Set a token budget under *Advanced* to stop a game that runs long.
+- **Cost meter**: live tokens and estimated cost at list prices, with prompt-cache discounts and thinking tokens counted for every provider. Models without a known price are shown as "not priced". Set a token budget under *Advanced* to stop a game that runs long.
 
 ## Playing yourself
 
@@ -69,4 +69,4 @@ Every replay can be exported for an external renderer: `npm run export -- <repla
 
 ## Token use
 
-Stateless AIs resend their history every turn, so long games grow quadratically in input tokens. Fewer reactions, fewer rounds, stateful mode where supported, or a cheaper model per seat all help. The cost estimate uses the price table in `src/records/pricing.ts`; models not listed there show tokens only.
+Stateless AIs resend their history every turn, so long games grow quadratically in input tokens. Fewer reactions, fewer rounds, stateful mode where supported, or a cheaper model per seat all help. OpenAI and Gemini can discount repeated prompt prefixes automatically, so stateless seats there often pay a fraction of the input price for history they've already sent; Claude seats don't use prompt caching yet. The cost estimate uses the price table in `src/records/pricing.ts` (see [ANALYTICS.md](ANALYTICS.md#cost)); models not listed there show tokens only.

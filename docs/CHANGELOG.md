@@ -4,6 +4,13 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Accurate costs for every provider - October 2026
+
+- Gemini models are now priced (they were missing, so Gemini seats counted as $0), including Gemini 3.6-3.8 Flash doubling on January 1, 2027; games are priced at the rates of the day they were played.
+- Gemini thinking tokens are counted as output (they were dropped), and OpenAI/Gemini prompt-cache reads and OpenAI cache writes are billed at their own rates instead of the full input price.
+- Models without a price are shown as "not priced" next to the cost, and `npm run check-models` warns about them.
+- Fix: the voice toggle no longer blames a missing ElevenLabs key when the server is simply older than the page; the board's reading pace and spoken vote reasons work again.
+
 ### Ready for 3D: tones, voices with timing, event contract - October 2026
 
 - **Tones:** AI players pick how each spoken line is delivered, using MetaHuman Animator's mood vocabulary (neutral, happy, confident, excited, playful, sad, bored, fear, confused, disgust, anger, surprise); the board shows it as the speaker's expression.

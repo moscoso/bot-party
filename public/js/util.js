@@ -42,6 +42,13 @@ export function formatUsd(usd) {
 	return usd >= 1 ? `$${usd.toFixed(2)}` : usd > 0 ? `$${usd.toFixed(3)}` : "$0";
 }
 
+/** "~$0.120", plus the models that couldn't be priced so a partial total isn't mistaken for the whole bill */
+export function formatCost(usd, unpriced = []) {
+	const parts = usd > 0 ? [`~${formatUsd(usd)}`] : [];
+	if (unpriced.length) parts.push(`${unpriced.join(", ")} not priced`);
+	return parts.join(" + ");
+}
+
 export function formatDate(iso) {
 	return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }

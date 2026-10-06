@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MockAIProvider, formatResponder } from "../__tests__/mocks/provider.mock";
-import { GameDefinition, GameRecord, GameSession, SeatConfig } from "../engine";
+import { GameDefinition, GameRecord, GameSession, SeatConfig, TokenUsage } from "../engine";
 import { createOnuw } from "../games/onuw";
 import { LocationStore, createSpyfall } from "../games/spyfall";
 import {
@@ -143,6 +143,33 @@ describe("cost and transcripts", () => {
         expect(cost.usd).toBeCloseTo(5 + 2.5);
         expect(cost.unpriced).toEqual(["mystery-1"]);
         expect(cost.tokens).toBe(1_101_000);
+    });
+
+    const oneSeat = (model: string, usage: TokenUsage, startedAt?: string) => estimateCost({
+        seats: [{ id: "A", name: "A", kind: "ai", model }],
+        usage: { total: usage, byPlayer: { A: usage } },
+        startedAt,
+    });
+
+    it("bills cache reads and writes at their own rates", () => {
+        // gpt-6-luna: $0.10 input, $0.01 cached, $0.125 cache write, $0.50 output per million
+        const usd = oneSeat("gpt-6-luna", { calls: 1, inputTokens: 3_000_000, cachedInputTokens: 2_000_000, cacheWriteTokens: 500_000, outputTokens: 1_000_000 }).usd;
+        expect(usd).toBeCloseTo(0.5 * 0.1 + 2 * 0.01 + 0.5 * 0.125 + 0.5);
+        // Records from before cache tracking bill every input token at the full rate
+        expect(oneSeat("gpt-6-luna", { calls: 1, inputTokens: 1_000_000, outputTokens: 0 }).usd).toBeCloseTo(0.1);
+    });
+
+    it("prices Gemini, including its scheduled 2027 price change", () => {
+        const usage = { calls: 1, inputTokens: 1_000_000, outputTokens: 1_000_000 };
+        expect(oneSeat("gemini-3.8-flash", usage, "2026-12-31T23:00:00.000Z").usd).toBeCloseTo(0.75 + 3.75);
+        expect(oneSeat("gemini-3.8-flash", usage, "2027-01-01T09:00:00.000Z").usd).toBeCloseTo(1.5 + 7.5);
+    });
+
+    it("prices dated snapshots like their model, and demo players as free", () => {
+        const usage = { calls: 1, inputTokens: 1_000_000, outputTokens: 0 };
+        expect(oneSeat("gpt-6-luna-2026-08-01", usage).usd).toBeCloseTo(0.1);
+        expect(oneSeat("claude-opus-5-20260601", usage).usd).toBeCloseTo(5);
+        expect(oneSeat("demo", usage)).toMatchObject({ usd: 0, unpriced: [] });
     });
 
     it("writes a public transcript without spoilers and a full one with them", async () => {

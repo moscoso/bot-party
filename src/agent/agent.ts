@@ -16,6 +16,10 @@ export type AgentUsage = {
     calls: number;
     inputTokens: number;
     outputTokens: number;
+    /** Part of inputTokens read from the provider's prompt cache */
+    cachedInputTokens: number;
+    /** Part of inputTokens written to the prompt cache */
+    cacheWriteTokens: number;
 };
 
 export type AgentOptions = {
@@ -38,7 +42,7 @@ export class Agent {
     public readonly model: string;
     public readonly mode: AgentMode;
     public readonly systemPrompt: string;
-    public readonly usage: AgentUsage = { calls: 0, inputTokens: 0, outputTokens: 0 };
+    public readonly usage: AgentUsage = { calls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0 };
 
     private readonly provider: AIProvider;
 
@@ -91,6 +95,8 @@ export class Agent {
         this.usage.calls++;
         this.usage.inputTokens += reply.usage?.inputTokens ?? 0;
         this.usage.outputTokens += reply.usage?.outputTokens ?? 0;
+        this.usage.cachedInputTokens += reply.usage?.cachedInputTokens ?? 0;
+        this.usage.cacheWriteTokens += reply.usage?.cacheWriteTokens ?? 0;
         return { text: reply.text, usage: reply.usage, ms: Date.now() - started };
     }
 

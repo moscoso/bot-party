@@ -157,12 +157,10 @@ export class GameSession {
 
     usage(): { total: TokenUsage; byPlayer: Record<PlayerId, TokenUsage> } {
         const byPlayer: Record<PlayerId, TokenUsage> = {};
-        const total: TokenUsage = { calls: 0, inputTokens: 0, outputTokens: 0 };
+        const total = { calls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0 };
         for (const [id, agent] of this.agents) {
             byPlayer[id] = { ...agent.usage };
-            total.calls += agent.usage.calls;
-            total.inputTokens += agent.usage.inputTokens;
-            total.outputTokens += agent.usage.outputTokens;
+            for (const key of Object.keys(total) as Array<keyof typeof total>) total[key] += agent.usage[key];
         }
         return { total, byPlayer };
     }
@@ -271,6 +269,8 @@ export class GameSession {
             attempt: exchange.attempt,
             inputTokens: exchange.usage?.inputTokens,
             outputTokens: exchange.usage?.outputTokens,
+            cachedInputTokens: exchange.usage?.cachedInputTokens || undefined,
+            cacheWriteTokens: exchange.usage?.cacheWriteTokens || undefined,
         }, { visibility: SPECTATORS });
 
         const budget = this.options.tokenBudget;

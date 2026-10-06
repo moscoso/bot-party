@@ -37,6 +37,8 @@ export interface ReplaySummary {
     legacy: boolean;
     tokens: number;
     costUsd: number;
+    /** Models with no known price (left out of costUsd) */
+    unpriced: string[];
 }
 
 export interface ReplayQuery {
@@ -139,6 +141,7 @@ export class RecordStore {
             legacy: !!record.meta?.legacy,
             tokens: cost.tokens,
             costUsd: cost.usd,
+            unpriced: cost.unpriced,
         };
     }
 

@@ -102,8 +102,14 @@ export interface GridCell {
 
 export interface TokenUsage {
     calls: number;
+    /** Every prompt token, including cached and cache-written ones */
     inputTokens: number;
+    /** Every output token, including reasoning/thinking */
     outputTokens: number;
+    /** Part of inputTokens read from a prompt cache (missing on older records) */
+    cachedInputTokens?: number;
+    /** Part of inputTokens written to a prompt cache (missing on older records) */
+    cacheWriteTokens?: number;
 }
 
 /** Payloads of the events every game shares. The UI and analytics understand these without game-specific code. */
@@ -138,7 +144,10 @@ export interface CoreEventData {
     "board.grid": { columns: number; cells: GridCell[] };
     "game.ended": { winningTeams: string[]; winners: PlayerId[]; reason: string };
     "ai.created": { playerId: PlayerId; provider: string; model: string; mode: string; systemPrompt: string };
-    "ai.exchange": { playerId: PlayerId; decision: string; prompt: string; response: string; ms: number; inputTokens?: number; outputTokens?: number };
+    "ai.exchange": {
+        playerId: PlayerId; decision: string; prompt: string; response: string; ms: number; attempt: number;
+        inputTokens?: number; outputTokens?: number; cachedInputTokens?: number; cacheWriteTokens?: number;
+    };
     "error": { message: string; playerId?: PlayerId };
 }
 

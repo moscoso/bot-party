@@ -36,7 +36,7 @@ Returns `201` with the session info (`id`, `status`, `seats` with their final na
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/sessions` | Sessions in memory (running and recently finished) |
-| GET | `/api/sessions/:id` | `status`, `seats`, `usage`, `costUsd`, `recordId` once saved |
+| GET | `/api/sessions/:id` | `status`, `seats`, `usage`, `costUsd`, `unpriced` (models left out of the cost), `recordId` once saved |
 | GET | `/api/sessions/:id/stream?viewer=omniscient\|audience\|player:<id>` | Server-sent events, one `GameEvent` per `data:` line. Replays the backlog first; honours `Last-Event-ID` on reconnect. |
 | GET | `/api/sessions/:id/decisions?player=<id>` | Decisions waiting on human players |
 | POST | `/api/sessions/:id/decisions/:decisionId` | Body `{ "values": { "VOTE": "Claude", "REASON": "..." } }`. `422` with `errors` if invalid. |

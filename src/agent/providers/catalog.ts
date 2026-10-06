@@ -11,8 +11,10 @@ export interface ProviderInfo {
     keyEnvVar: string;
     /** Where to get an API key */
     setupUrl: string;
-    /** Where to compare models and prices */
+    /** Where to compare models */
     modelsDocsUrl: string;
+    /** Official price list (src/records/pricing.ts copies it) */
+    pricingUrl: string;
 }
 
 /** Single source of truth for static provider facts (no API key needed to read these). */
@@ -26,6 +28,7 @@ export const PROVIDER_CATALOG: Record<ProviderType, ProviderInfo> = {
         keyEnvVar: "OPENAI_API_KEY",
         setupUrl: "https://platform.openai.com/api-keys",
         modelsDocsUrl: "https://developers.openai.com/api/docs/models",
+        pricingUrl: "https://developers.openai.com/api/docs/pricing",
     },
     anthropic: {
         displayName: "Claude",
@@ -36,6 +39,7 @@ export const PROVIDER_CATALOG: Record<ProviderType, ProviderInfo> = {
         keyEnvVar: "ANTHROPIC_API_KEY",
         setupUrl: "https://console.anthropic.com/settings/keys",
         modelsDocsUrl: "https://docs.claude.com/en/docs/about-claude/models",
+        pricingUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
     },
     google: {
         displayName: "Gemini",
@@ -46,6 +50,7 @@ export const PROVIDER_CATALOG: Record<ProviderType, ProviderInfo> = {
         keyEnvVar: "GOOGLE_API_KEY",
         setupUrl: "https://aistudio.google.com/app/apikey",
         modelsDocsUrl: "https://ai.google.dev/gemini-api/docs/models",
+        pricingUrl: "https://ai.google.dev/gemini-api/docs/pricing",
     },
 };
 

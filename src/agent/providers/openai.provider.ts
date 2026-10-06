@@ -6,8 +6,14 @@ import { PROVIDER_CATALOG, resolveModel } from "./catalog";
 
 dotenv.config();
 
-function toUsage(usage: OpenAI.Responses.ResponseUsage | undefined): ProviderUsage | undefined {
-    return usage ? { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens } : undefined;
+/** OpenAI counts cache reads and writes inside input_tokens, and reasoning inside output_tokens */
+export function openaiUsage(usage: OpenAI.Responses.ResponseUsage | undefined): ProviderUsage | undefined {
+    return usage ? {
+        inputTokens: usage.input_tokens,
+        outputTokens: usage.output_tokens,
+        cachedInputTokens: usage.input_tokens_details?.cached_tokens ?? 0,
+        cacheWriteTokens: usage.input_tokens_details?.cache_write_tokens ?? 0,
+    } : undefined;
 }
 
 export class OpenAIProvider implements AIProvider {
@@ -48,7 +54,7 @@ export class OpenAIProvider implements AIProvider {
                 })),
             });
 
-            return { text: response.output_text.trim() || "(no response)", usage: toUsage(response.usage) };
+            return { text: response.output_text.trim() || "(no response)", usage: openaiUsage(response.usage) };
         });
     }
 
@@ -65,7 +71,7 @@ export class OpenAIProvider implements AIProvider {
                 input: userContent,
             });
 
-            return { text: response.output_text.trim() || "(no response)", usage: toUsage(response.usage) };
+            return { text: response.output_text.trim() || "(no response)", usage: openaiUsage(response.usage) };
         });
     }
 

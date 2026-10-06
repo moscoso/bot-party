@@ -25,6 +25,8 @@ export interface SessionInfo {
     events: number;
     usage: TokenUsage;
     costUsd: number;
+    /** Models in this game with no known price (left out of costUsd) */
+    unpriced: string[];
     recordId?: string;
 }
 
@@ -96,17 +98,20 @@ export class SessionManager {
         if (!entry) throw new HttpError(404, "No such game session");
         const { session } = entry;
         const usage = session.usage();
+        const startedAt = session.startedAt ? new Date(session.startedAt).toISOString() : undefined;
+        const cost = estimateCost({ seats: session.seats, usage, startedAt });
         return {
             id: session.id,
             gameType: session.game.id,
             gameName: session.game.name,
             status: session.status,
             seats: session.seats,
-            startedAt: session.startedAt ? new Date(session.startedAt).toISOString() : undefined,
+            startedAt,
             error: session.error,
             events: session.events.length,
             usage: usage.total,
-            costUsd: estimateCost({ seats: session.seats, usage }).usd,
+            costUsd: cost.usd,
+            unpriced: cost.unpriced,
             recordId: entry.recordId,
         };
     }

@@ -2,7 +2,7 @@
 
 import { api, qs } from "./api.js";
 import { mountGameView } from "./game-view.js";
-import { clear, formatDate, formatDuration, formatTokens, formatUsd, h, parseViewer, providerDot, store, toast } from "./util.js";
+import { clear, formatCost, formatDate, formatDuration, formatTokens, h, parseViewer, providerDot, store, toast } from "./util.js";
 
 export async function mountLibrary(root, { navigate }) {
 	const games = await api.get("/api/games");
@@ -42,6 +42,7 @@ export async function mountLibrary(root, { navigate }) {
 				toast(err.message, "error");
 			}
 		};
+		const cost = formatCost(r.costUsd, r.unpriced);
 		const el = h("div", { class: "replay-row" },
 			h("div", { class: "drama", title: "Drama score" }, h("div", { class: "drama-bar", style: { width: `${r.drama}%` } }), h("span", {}, r.drama)),
 			h("div", { class: "replay-main" },
@@ -58,7 +59,7 @@ export async function mountLibrary(root, { navigate }) {
 				h("button", { class: `icon-btn${r.favorite ? " on" : ""}`, title: "Favorite", onclick: () => rate({ favorite: !r.favorite }) }, r.favorite ? "★" : "☆"),
 				h("button", { class: `icon-btn${r.rating === 1 ? " on" : ""}`, title: "Good game", onclick: () => rate({ rating: r.rating === 1 ? 0 : 1 }) }, "👍"),
 				h("button", { class: `icon-btn${r.rating === -1 ? " on" : ""}`, title: "Skip this one", onclick: () => rate({ rating: r.rating === -1 ? 0 : -1 }) }, "👎"),
-				h("span", { class: "muted small" }, r.tokens ? `${formatTokens(r.tokens)} tok${r.costUsd ? ` · ${formatUsd(r.costUsd)}` : ""}` : ""),
+				h("span", { class: "muted small" }, r.tokens ? `${formatTokens(r.tokens)} tok${cost ? ` · ${cost}` : ""}` : ""),
 				h("button", { class: "secondary-btn", onclick: () => navigate(`#/replay/${r.id}`) }, "▶ Watch")));
 		return el;
 	}

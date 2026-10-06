@@ -11,6 +11,7 @@ import dotenv from "dotenv";
 import { PROVIDER_CATALOG, resolveModel } from "../agent/providers/catalog";
 import { hasAPIKey, getAPIKey } from "../agent/providers/validation";
 import { ProviderType } from "../agent/providers/types";
+import { priceFor } from "../records/pricing";
 
 dotenv.config();
 
@@ -98,11 +99,14 @@ async function main() {
                 console.log(`  ✗ ${label}: ${model} is NOT available`);
                 failed = true;
             }
+            // Not a failure: games still run, but their cost shows tokens only
+            if (!priceFor(model)) console.log(`  ⚠ ${model} has no price in src/records/pricing.ts, so game costs leave it out`);
         }
 
         console.log(`  Newest available:`);
-        for (const id of available.slice(0, NEWEST_TO_SHOW)) console.log(`    ${id}`);
-        console.log(`  Pricing/tiers: ${check.docsUrl}`);
+        for (const id of available.slice(0, NEWEST_TO_SHOW)) console.log(`    ${id}${priceFor(id) ? "" : "  (no price)"}`);
+        console.log(`  Models: ${check.docsUrl}`);
+        console.log(`  Prices: ${PROVIDER_CATALOG[check.type].pricingUrl}`);
     }
 
     console.log(failed

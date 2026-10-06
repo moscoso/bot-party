@@ -1,10 +1,27 @@
 import Anthropic from "@anthropic-ai/sdk";
 import dotenv from "dotenv";
-import { AIProvider, ChatMessage, ProviderReply, ProviderType } from "./types";
+import { AIProvider, ChatMessage, ProviderReply, ProviderType, ProviderUsage } from "./types";
 import { getAPIKey, wrapProviderCall } from "./validation";
 import { PROVIDER_CATALOG, resolveModel } from "./catalog";
 
 dotenv.config();
+
+/** Anthropic reports cache reads and writes outside input_tokens; thinking is already in output_tokens */
+export function anthropicUsage(usage: {
+    input_tokens: number;
+    output_tokens: number;
+    cache_read_input_tokens?: number | null;
+    cache_creation_input_tokens?: number | null;
+}): ProviderUsage {
+    const cachedInputTokens = usage.cache_read_input_tokens ?? 0;
+    const cacheWriteTokens = usage.cache_creation_input_tokens ?? 0;
+    return {
+        inputTokens: usage.input_tokens + cachedInputTokens + cacheWriteTokens,
+        outputTokens: usage.output_tokens,
+        cachedInputTokens,
+        cacheWriteTokens,
+    };
+}
 
 export class AnthropicProvider implements AIProvider {
     readonly type: ProviderType = "anthropic";
@@ -45,10 +62,7 @@ export class AnthropicProvider implements AIProvider {
                 })),
             });
 
-            const usage = {
-                inputTokens: response.usage.input_tokens,
-                outputTokens: response.usage.output_tokens,
-            };
+            const usage = anthropicUsage(response.usage);
 
             if (response.stop_reason === "refusal") {
                 const category = response.stop_details?.category;

@@ -7,10 +7,19 @@ export interface ChatMessage {
     content: string;
 }
 
-/** Token usage reported by a provider for one call */
+/**
+ * Token usage for one call, normalized so every provider is priced the same way
+ * (each adapter maps its API's fields onto these; see src/records/pricing.ts).
+ */
 export interface ProviderUsage {
+    /** Every prompt token, including the cached and cache-written ones below */
     inputTokens: number;
+    /** Every billed output token, including reasoning/thinking */
     outputTokens: number;
+    /** Part of inputTokens read from the provider's prompt cache (billed at the cheaper cached rate) */
+    cachedInputTokens?: number;
+    /** Part of inputTokens written to the prompt cache (billed at the cache-write rate) */
+    cacheWriteTokens?: number;
 }
 
 /** A provider's reply: the text plus usage when the API reports it */

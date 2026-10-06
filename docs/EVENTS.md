@@ -59,7 +59,7 @@ Core events mean the same thing in every game. `?` marks optional fields.
 | `board.grid` | `columns, cells: { text, color?, revealed? }[]` | A card grid (Codenames words). A public version plus keyed versions for some seats; keep the latest one you can see. |
 | `game.ended` | `winningTeams, winners, reason` | |
 | `ai.created` | `playerId, provider, model, mode, systemPrompt` | Spectators only |
-| `ai.exchange` | `playerId, decision, prompt, response, ms, attempt, inputTokens?, outputTokens?` | Spectators only; for prompt inspection and cost |
+| `ai.exchange` | `playerId, decision, prompt, response, ms, attempt, inputTokens?, outputTokens?, cachedInputTokens?, cacheWriteTokens?` | Spectators only; for prompt inspection and cost. `inputTokens` includes the cached and cache-written ones; `outputTokens` includes thinking |
 | `error` | `message, playerId?` | |
 
 ### Game-specific events
