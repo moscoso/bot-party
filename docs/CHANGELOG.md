@@ -4,6 +4,13 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Cheaper Claude seats - October 2026
+
+- Default Claude model is now `claude-opus-5-5`: newer, and 20% cheaper per token than `claude-opus-5`.
+- Claude seats use prompt caching: the system prompt and the conversation so far are cached, so each turn re-reads earlier history at 5% of the input price instead of paying for it again. On saved games this cuts the Claude seat's cost by roughly 40-60%.
+- Optional `ANTHROPIC_EFFORT` (low to max) controls how hard Claude thinks; unset keeps the model's default.
+- The log inspector shows how many input tokens of each AI call came from the cache.
+
 ### Accurate costs for every provider - October 2026
 
 - Gemini models are now priced (they were missing, so Gemini seats counted as $0), including Gemini 3.6-3.8 Flash doubling on January 1, 2027; games are priced at the rates of the day they were played.

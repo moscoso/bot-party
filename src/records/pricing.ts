@@ -19,7 +19,7 @@ export interface Price {
  * `npm run check-models` warns when a configured model is missing. A list holds scheduled price changes.
  */
 export const PRICES: Record<string, Price | Price[]> = {
-    // Anthropic: cache writes are the 5-minute rate; Bot Party doesn't use Claude prompt caching yet
+    // Anthropic: Claude seats cache their prompts with the 5-minute TTL, so cacheWrite is the 5-minute rate
     "claude-fable-5-1": { input: 10, cachedInput: 0.25, cacheWrite: 12.5, output: 50 },
     "claude-fable-5": { input: 10, cachedInput: 1, cacheWrite: 12.5, output: 50 },
     "claude-opus-5-5": { input: 4, cachedInput: 0.2, cacheWrite: 5, output: 20 },

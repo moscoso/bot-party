@@ -34,7 +34,7 @@ export const PROVIDER_CATALOG: Record<ProviderType, ProviderInfo> = {
         displayName: "Claude",
         vendor: "Anthropic",
         supportsStateful: false,
-        defaultModel: "claude-opus-5",
+        defaultModel: "claude-opus-5-5",
         modelEnvVar: "ANTHROPIC_MODEL",
         keyEnvVar: "ANTHROPIC_API_KEY",
         setupUrl: "https://console.anthropic.com/settings/keys",

@@ -49,7 +49,8 @@ export class LogView {
 			return this.write(this.inspect(`🤖 ${this.names.get(d.playerId) ?? d.playerId} joins: ${d.model} (${d.mode})`, [["System prompt", d.systemPrompt]]));
 		}
 		if (event.type === "ai.exchange") {
-			const tokens = d.inputTokens !== undefined ? ` · ${d.inputTokens}→${d.outputTokens} tokens` : "";
+			const cached = d.cachedInputTokens ? `, ${d.cachedInputTokens} cached` : "";
+			const tokens = d.inputTokens !== undefined ? ` · ${d.inputTokens}→${d.outputTokens} tokens${cached}` : "";
 			const retry = d.attempt > 1 ? " · retry" : "";
 			return this.write(this.inspect(
 				`📋 ${this.names.get(d.playerId) ?? d.playerId}: ${d.decision} (${(d.ms / 1000).toFixed(1)}s${tokens}${retry})`,
