@@ -296,3 +296,99 @@ label.content-item { justify-content: flex-start; cursor: pointer; }
 .plan-entry { border-left: 2px dashed var(--accent-dim); padding-left: 0.5rem; font-size: 0.8rem; font-style: italic; }
 .plan-entry strong { font-style: normal; }
 .player-card.planning::after { content: "💭"; position: absolute; top: -12px; left: -10px; font-size: 1.1rem; }
+
+/* ==================== 2D characters (faces.js) ==================== */
+svg.face { display: block; width: 100%; height: auto; overflow: visible; }
+.face-sheet h3 { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin: 1.5rem 0 0.5rem; }
+.face-row.live {
+	display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; align-items: end;
+	padding: 1.5rem 1.5rem 0; border-radius: 14px; overflow: hidden;
+	background: radial-gradient(ellipse at 50% 120%, #3a2c5a 0%, #1b1730 55%, #121020 100%);
+}
+.face-row figure { margin: 0; text-align: center; }
+.face-row figcaption { color: var(--text); font-size: 0.8rem; font-weight: 600; padding: 0.35rem 0 0.6rem; }
+.face-caption { min-height: 2.6em; padding: 0.6rem 0.2rem; font-size: 0.95rem; }
+.face-grid { display: grid; gap: 0.35rem; align-items: center; }
+.face-cell { background: #1b1730; border-radius: 10px; padding: 0.4rem 0.3rem 0; }
+.face-label { font-size: 0.68rem; color: var(--muted); text-align: center; padding: 0.15rem 0; }
+.face-label.row { text-align: right; padding-right: 0.5rem; font-weight: 600; color: var(--text); }
+
+/* ==================== 2D stage (stage2d.js) ==================== */
+.stage { display: flex; flex-direction: column; gap: 0.6rem; }
+.stage-scene { position: relative; aspect-ratio: 2 / 1; min-height: 300px; max-height: 560px; border-radius: 14px; overflow: hidden; background: #120f1f; isolation: isolate; }
+.stage-backdrop {
+	position: absolute; inset: 0; transition: filter 0.8s;
+	background:
+		radial-gradient(ellipse at 50% 112%, rgba(167, 139, 250, 0.32) 0%, transparent 55%),
+		linear-gradient(180deg, #241c3e 0%, #18132c 62%, #0f0c1b 100%);
+}
+.stage-backdrop::after {
+	content: ""; position: absolute; inset: 0 0 18%;
+	background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 130px);
+}
+.stage-spot {
+	position: absolute; top: -10%; bottom: 0; width: 380px; left: calc(var(--x, 50%) - 190px);
+	background: radial-gradient(ellipse at 50% 72%, rgba(255, 233, 186, 0.24) 0%, rgba(255, 233, 186, 0.07) 42%, transparent 70%);
+	opacity: 0; transition: left 0.5s ease, opacity 0.4s; pointer-events: none;
+}
+.stage-spot.on { opacity: 1; }
+.stage-cast { position: absolute; left: 3%; right: 3%; bottom: 11%; display: flex; justify-content: center; align-items: flex-end; gap: 1%; }
+.stage-seat {
+	position: relative; margin: 0; flex: 0 1 calc(96% / var(--seats, 4)); max-width: 260px;
+	transition: transform 0.35s ease, filter 0.7s; transform-origin: 50% 100%;
+}
+.stage-seat.speaking { transform: translateY(-6px) scale(1.05); z-index: 2; }
+.stage-seat.winner { filter: drop-shadow(0 0 14px rgba(255, 212, 92, 0.55)); }
+.stage-desk {
+	position: absolute; left: 0; right: 0; bottom: 0; height: 19%; z-index: 3;
+	display: flex; justify-content: center; gap: 1%; padding: 1.2% 3% 0; transition: filter 0.8s;
+	background: linear-gradient(180deg, #6a4430 0%, #452b1d 28%, #2c1b12 100%);
+	border-top: 2px solid #8a5b40; box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.45);
+}
+.stage-plate {
+	flex: 0 1 calc(96% / var(--seats, 4)); max-width: 260px; height: fit-content; text-align: center;
+	background: linear-gradient(180deg, #f8f3e9, #dcd2c0); color: #2a2230; border-radius: 6px; padding: 4px 6px;
+	box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4); border-bottom: 4px solid var(--team, #b9a98f);
+}
+.plate-name { font-weight: 800; font-size: 0.85rem; }
+.plate-sub { font-size: 0.64rem; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plate-role { font-size: 0.7rem; font-weight: 700; color: #6b4fa0; min-height: 1em; }
+.stage-plate.revealed .plate-role { color: color-mix(in srgb, var(--team) 70%, #000); }
+.stage-phase { position: absolute; top: 14px; left: 16px; z-index: 4; font-size: 0.72rem; color: #cfc6e8; text-transform: uppercase; letter-spacing: 0.06em; }
+.stage-banner { position: absolute; top: 12px; left: 50%; translate: -50% 0; max-width: 78%; text-align: center; z-index: 4; opacity: 0; transition: opacity 0.4s; }
+.stage-banner.show { opacity: 1; animation: stageBanner 0.45s ease; }
+.banner-text {
+	display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 0.92rem; color: #f3eefe;
+	background: rgba(10, 8, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(4px);
+}
+.banner-text.dramatic { color: #ffd45c; font-weight: 700; }
+.banner-text.night { color: #bccaff; }
+.stage-bubble {
+	position: absolute; top: -4%; left: 50%; translate: -50% 0; z-index: 5; max-width: 230px;
+	background: #fff; color: #231d2b; border-radius: 12px; padding: 4px 10px; font-size: 0.76rem;
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.stage-bubble.pop { animation: stagePop 0.25s ease; }
+.stage-thinking { position: absolute; top: 4%; right: 12%; z-index: 5; display: flex; gap: 4px; padding: 6px 9px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); }
+.stage-thinking i { width: 6px; height: 6px; border-radius: 50%; background: #6b5b95; animation: stageThink 1s infinite; }
+.stage-thinking i:nth-child(2) { animation-delay: 0.15s; }
+.stage-thinking i:nth-child(3) { animation-delay: 0.3s; }
+.stage-scene.night .stage-backdrop { filter: brightness(0.42) hue-rotate(-25deg) saturate(0.8); }
+.stage-scene.night .stage-seat { filter: brightness(0.5) saturate(0.6) hue-rotate(-12deg); }
+.stage-scene.night .stage-seat.awake { filter: none; }
+.stage-scene.night .stage-desk { filter: brightness(0.5); }
+.stage-subtitle {
+	min-height: 3.3em; padding: 0.65rem 1rem; border-radius: 10px; font-size: 1.05rem; line-height: 1.45;
+	background: var(--surface); border: 1px solid var(--border);
+}
+.sub-name { font-weight: 800; color: var(--accent); margin-right: 0.5rem; }
+.sub-tag { font-size: 0.75rem; color: var(--muted); margin-right: 0.5rem; }
+.sub-text span { color: var(--muted); transition: color 0.12s; }
+.sub-text span.said { color: var(--text); }
+@keyframes stagePop { from { scale: 0.6; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes stageBanner { from { translate: -50% -8px; opacity: 0; } to { translate: -50% 0; opacity: 1; } }
+@keyframes stageThink { 0%, 100% { opacity: 0.3; translate: 0 0; } 50% { opacity: 1; translate: 0 -3px; } }
+@media (max-width: 700px) {
+	.stage-scene { aspect-ratio: 4 / 3; }
+	.plate-sub { display: none; }
+}

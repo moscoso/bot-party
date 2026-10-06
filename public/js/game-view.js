@@ -6,6 +6,7 @@ import { AudioManager } from "./audio.js";
 import { BoardView } from "./board.js";
 import { renderDecision } from "./decision.js";
 import { LogView } from "./log.js";
+import { Stage2D } from "./stage2d.js";
 import { canSee, clear, formatCost, formatTokens, h, store, toast, viewerKey } from "./util.js";
 
 const audio = new AudioManager();
@@ -24,24 +25,30 @@ export function mountGameView(root, opts) {
 	// ---------------------------------------------------------------- layout
 
 	const boardEl = h("div", { class: "board-host" });
+	const stageEl = h("div", { class: "stage-host", hidden: true });
 	const logEl = h("div", { class: "log-host", hidden: true });
 	const side = h("aside", { class: "game-side" });
 	const decisionEl = h("div", { class: "decision-panel", hidden: true });
 	const meter = h("span", { class: "cost-meter" }, "");
 
 	const log = new LogView(logEl);
-	const board = new BoardView(boardEl, { audio, onShown: event => onShown(event) });
+	// The stage follows the board's playback, so it keeps running (hidden) whichever view is showing
+	const stage = new Stage2D(stageEl);
+	const board = new BoardView(boardEl, { audio, onShown: event => onShown(event), presenters: [stage] });
 	const prefs = store.get("bp.view", { view: "visual", speed: 1, plans: false, volume: 0.8 });
 
 	const setView = view => {
 		prefs.view = view;
 		store.set("bp.view", prefs);
 		boardEl.hidden = view !== "visual";
+		stageEl.hidden = view !== "stage";
 		logEl.hidden = view !== "log";
 		visualBtn.classList.toggle("active", view === "visual");
+		stageBtn.classList.toggle("active", view === "stage");
 		logBtn.classList.toggle("active", view === "log");
 	};
 	const visualBtn = h("button", { class: "view-btn", onclick: () => setView("visual") }, "🎭 Visual");
+	const stageBtn = h("button", { class: "view-btn", onclick: () => setView("stage") }, "🧑‍🤝‍🧑 Stage");
 	const logBtn = h("button", { class: "view-btn", onclick: () => setView("log") }, "📜 Log");
 
 	const pauseBtn = h("button", {
@@ -125,13 +132,13 @@ export function mountGameView(root, opts) {
 	}, "⏹ Stop") : null;
 
 	const toolbar = h("div", { class: "game-view-toggle" },
-		visualBtn, logBtn, h("div", { class: "divider" }),
+		visualBtn, stageBtn, logBtn, h("div", { class: "divider" }),
 		pauseBtn, h("div", { class: "speed-controls" }, h("span", { class: "speed-label" }, "Speed:"), speeds),
 		h("button", { class: "control-btn", title: "Skip ahead to the latest event", onclick: () => board.flush() }, "⏭ Catch up"),
 		h("div", { class: "divider" }), h("div", { class: "audio-controls" }, voiceBtn, volume),
 		plansBtn, h("div", { class: "divider" }), viewerSelect, stopBtn, meter);
 
-	clear(root, toolbar, h("div", { class: "game-layout" }, h("div", { class: "game-main" }, boardEl, logEl), side));
+	clear(root, toolbar, h("div", { class: "game-layout" }, h("div", { class: "game-main" }, boardEl, stageEl, logEl), side));
 	side.append(decisionEl);
 	setView(prefs.view);
 
@@ -238,6 +245,7 @@ export function mountGameView(root, opts) {
 			source?.close();
 			timers.forEach(clearTimeout);
 			board.setPaused(true);
+			stage.destroy();
 			audio.stop();
 		},
 	};

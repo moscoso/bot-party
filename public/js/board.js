@@ -2,6 +2,7 @@
 // Driven purely by game events, so it works for any game. Events play back with pacing
 // (and voices, when enabled); `flush`/`skipTo` jump ahead instantly.
 
+import { estimateWords } from "./lipsync.js";
 import { h, clear, providerDot } from "./util.js";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -57,10 +58,12 @@ const STYLE_LABELS = {
 };
 
 export class BoardView {
-	constructor(root, { audio, onShown } = {}) {
+	/** presenters: other views of the same playback (e.g. the 2D stage) that get each event and each spoken line */
+	constructor(root, { audio, onShown, presenters = [] } = {}) {
 		this.root = root;
 		this.audio = audio;
 		this.onShown = onShown ?? (() => {});
+		this.presenters = presenters;
 		this.queue = [];
 		this.speed = 1;
 		this.paused = false;
@@ -224,20 +227,29 @@ export class BoardView {
 		this.cards.forEach(card => card.classList.remove("active", "target"));
 	}
 
-	/** Voice the line when voices are on; otherwise hold it on screen long enough to read */
+	/**
+	 * Voice the line when voices are on; otherwise hold it on screen long enough to read. Presenters hear when
+	 * the line starts, with word timings: the voice's own, or an estimate over the time it stays up.
+	 */
 	async speakOrWait(text, playerId, instant, pace = PACE.speech) {
 		if (instant) return 0;
+		const started = words => this.presenters.forEach(p => p.line?.({ playerId, text, words, startedAt: performance.now() }));
 		if (this.audio?.enabled) {
-			await this.audio.speak(text, playerId);
-			return 300;
+			const voiced = await this.audio.speak(text, playerId, {
+				onStart: clip => started(clip.words?.length ? clip.words : estimateWords(text, clip.durationMs)),
+			});
+			if (voiced) return 300;
 		}
-		return readTime(text, pace);
+		const wait = readTime(text, pace);
+		started(estimateWords(text, (wait / this.speed) * 0.9));
+		return wait;
 	}
 
 	// ---------------------------------------------------------------- events
 
 	async apply(event, instant) {
 		const d = event.data;
+		for (const presenter of this.presenters) presenter.event?.(event, instant);
 		switch (event.type) {
 			case "session.started":
 				this.reset();

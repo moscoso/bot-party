@@ -2,6 +2,7 @@
 
 import { api } from "./api.js";
 import { mountContent } from "./content.js";
+import { mountFaceSheet } from "./face-sheet.js";
 import { mountGameView } from "./game-view.js";
 import { mountLibrary, mountReplay } from "./replays.js";
 import { mountSetup } from "./setup.js";
@@ -49,6 +50,8 @@ async function route() {
 			await mountStats(app);
 		} else if (parts[0] === "content") {
 			await mountContent(app);
+		} else if (parts[0] === "faces") {
+			current = mountFaceSheet(app);
 		} else {
 			await mountSetup(app, { navigate });
 		}

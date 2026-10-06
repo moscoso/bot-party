@@ -85,9 +85,12 @@ export class AudioManager {
 		if (this.enabled && text) this.clip(text, playerId).catch(() => {});
 	}
 
-	/** Speak and resolve when done (or after a timeout, so playback never hangs) */
-	async speak(text, playerId) {
-		if (!this.enabled || !text) return;
+	/**
+	 * Speak and resolve when done (or after a timeout, so playback never hangs). Resolves true if the line was
+	 * voiced; onStart(clip) fires when the audio actually starts, with the clip's word timings for lip sync.
+	 */
+	async speak(text, playerId, { onStart } = {}) {
+		if (!this.enabled || !text) return false;
 		await this.ready;
 		let clip;
 		try {
@@ -98,10 +101,14 @@ export class AudioManager {
 				this.warned = true;
 				this.onError?.(err.message);
 			}
-			return;
+			return false;
 		}
-		if (!this.enabled) return;
+		if (!this.enabled) return false;
 		await new Promise(resolve => {
+			this.element.onplaying = () => {
+				this.element.onplaying = null;
+				onStart?.(clip);
+			};
 			const done = () => {
 				clearTimeout(timer);
 				this.element.onended = this.element.onerror = null;
@@ -116,6 +123,7 @@ export class AudioManager {
 			this.element.volume = this.volume;
 			this.element.play().catch(done);
 		});
+		return true;
 	}
 
 	stop() {

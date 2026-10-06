@@ -35,6 +35,7 @@ AI players who aren't involved can react out loud to what was just said (emoji p
 ## Watching
 
 - **Visual board**: a ring of players; speech in the middle of the table, with the speaker highlighted; the phase, round and game status above; announcements for votes and results; a night-time glow in ONUW.
+- **Stage** (2D): code-drawn characters behind a desk perform the game: lip sync from the voice's word timings (or an estimate when voices are off), a facial expression for every tone, players turning to whoever is speaking, reaction bubbles, eyes shut at night (except whoever is acting), a spotlight on the speaker, and subtitles that light up word by word. Each provider, personality and seat gets its own look; `#/faces` shows every character in every tone.
 - **Log**: grouped by phase, with an inspector for every AI prompt and reply (time, tokens, retries) and each AI's system prompt.
 - **Viewer**: *All-seeing* shows every secret and, with 💭 Plans, each AI's private plan. *Audience* shows public events only and lets you pick a suspect, who is checked at the reveal. *A seat* shows exactly what that player knows.
 - **Playback**: pause, 0.5x-3x, *Catch up* to jump to the latest event.

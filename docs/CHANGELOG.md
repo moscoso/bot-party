@@ -4,6 +4,13 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### 2D stage - October 2026
+
+- New **Stage** view for live games and replays: code-drawn characters (SVG) behind a desk, driven by the same playback as the board, so pacing, voices and speed match.
+- Lip sync from ElevenLabs word timings when voices are on, or estimated from the text when they're off; 12 facial expressions matching the tones; players look at whoever is speaking; reactions, votes, night (eyes shut except whoever is acting), reveals and winners all show on the characters.
+- Every look is data (head shape, skin, hair, eyes, outfit, accessory); each provider, personality and seat gets a default. `#/faces` is a character sheet with every character in every tone.
+- When a voice fails, lines now stay up for their normal reading time instead of flashing by.
+
 ### Cheaper Claude seats - October 2026
 
 - Default Claude model is now `claude-opus-5-5`: newer, and 20% cheaper per token than `claude-opus-5`.
