@@ -27,3 +27,13 @@ PY="C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/
 ```
 
 `botparty/probe.py` turns one voiced line from the newest export into MetaHuman face animation (audio-driven solve with the line's mood) and writes `Saved/BotParty/probe.json`.
+
+## The Theater level
+
+`botparty/build_theater.py` builds `/Game/BotParty/Maps/Theater` (the startup map): a round table, one MetaHuman reused for every seat for now (`--metahuman /Game/MetaHumans/<Name>/BP_<Name>`, `--seats N`), a key light and a wide camera. Re-running it replaces what it built, so the level itself isn't in git; the script is.
+
+```bash
+"$PY" unreal/tools/ue.py --file unreal/BotPartyTheater/Content/Python/botparty/build_theater.py -- --seats 4
+```
+
+Assembled MetaHuman blueprints face their actor's +Y axis, not +X; the script accounts for that.
