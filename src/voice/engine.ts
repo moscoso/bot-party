@@ -29,6 +29,8 @@ export interface SpeechRequest {
     text: string;
     voice: string;
     tone?: Tone;
+    /** The player's own actor's note ("mock outrage"), for voices that take direction */
+    delivery?: string;
     /** Said by the narrator rather than a player */
     narrator?: boolean;
 }

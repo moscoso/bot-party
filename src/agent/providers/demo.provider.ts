@@ -9,7 +9,9 @@ const LINES: Record<string, string[]> = {
     REASON: ["Their answers felt rehearsed.", "Gut feeling, and my gut is never wrong.", "Too quiet for too long.", "The story didn't add up."],
     WHY: ["Their answers felt rehearsed.", "They dodged twice."],
     DEFENSE: ["Me? I've been the most helpful person at this table!", "Check my answers - every one of them fits."],
-    REACTION: ["Ooh, spicy.", "That's suspicious...", "Bold move.", "Wait, what?", "I like it."],
+    // "-" stays quiet
+    REACTION: ["Ooh, spicy.", "That's suspicious...", "Bold move.", "-", "Wait, what?", "I like it."],
+    DELIVERY: ["mock outrage", "low and conspiratorial", "dripping sarcasm", "nervous laugh, then defiant", "slow and deadly calm", "-"],
     EMOJI: ["🤔", "😏", "😂", "😳", "🙄"],
     CLUE: ["Zephyr", "Quibble", "Nostalgia", "Velvet", "Gravity", "Rumble", "Sparkle", "Mystery"],
     INTENDED: ["-"],

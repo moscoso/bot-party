@@ -6,7 +6,7 @@ import { PROVIDERS, getAvailableProviders, getProviderCapabilities, isProviderTy
 import { DemoProvider } from "../agent/providers/demo.provider";
 import { draftLocations } from "../content/drafts";
 import { PersonalityStore } from "../content/personalities";
-import { Seat, isTone, parseViewer } from "../engine";
+import { Seat, cleanDelivery, isTone, parseViewer } from "../engine";
 import { GameRegistry, createRegistry } from "../games/registry";
 import { LocationStore } from "../games/spyfall/locations";
 import { TABLE_PRESETS } from "../games/table-presets";
@@ -266,7 +266,7 @@ export function createApp(options: AppOptions): App {
     };
 
     router.get("/api/voices", async () => ({ body: await voices.summary() }));
-    // A line for a seat (its voice from the game, and its seat number for older replays) or the narrator
+    // A line for a seat (its voice from the game, and its seat number for older replays) or the narrator, with its tone and delivery
     router.post("/api/voice/line", async req => {
         const body = await req.json();
         if (typeof body.text !== "string" || !body.text.trim()) throw new HttpError(400, "Missing text");
@@ -274,7 +274,7 @@ export function createApp(options: AppOptions): App {
         const narrator = body.narrator === true;
         const voice = narrator ? engine.narrator.id
             : voices.resolveVoice(typeof body.voice === "string" ? body.voice : undefined, Number.isInteger(body.seat) ? body.seat : 0, engine.id);
-        const clip = await voiceCall(() => voices.line(body.text, voice, { provider: engine.id, tone: isTone(body.tone) ? body.tone : undefined, narrator }));
+        const clip = await voiceCall(() => voices.line(body.text, voice, { provider: engine.id, tone: isTone(body.tone) ? body.tone : undefined, delivery: cleanDelivery(body.delivery), narrator }));
         // Versioned, because the audio is cached as immutable: a clip made again (after its cache was cleared) gets a new URL
         return { body: { ...clip, url: `/api/voice/${clip.id}.mp3?v=${Date.parse(clip.createdAt).toString(36)}` } };
     });

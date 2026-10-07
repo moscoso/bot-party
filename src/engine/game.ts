@@ -61,7 +61,8 @@ export interface GameContext<C> {
     narrate(text: string, options?: { visibility?: Visibility; tone?: "info" | "night" | "dramatic" }): void;
     phase(phase: string, label: string, extra?: { round?: number; totalRounds?: number }): void;
     /** A player says something out loud */
-    say(playerId: PlayerId, text: string, style: SpeechStyle, options?: { to?: PlayerId; label?: string; text?: string; tone?: string }): void;
+    /** tone and delivery: how the line is performed (see spokenWith()) */
+    say(playerId: PlayerId, text: string, style: SpeechStyle, options?: { to?: PlayerId; label?: string; text?: string; tone?: string; delivery?: string }): void;
     /** Deal secrets: creates AI players with their system prompts. Call once, before other game events. */
     brief(briefs: Record<PlayerId, PlayerBrief>): Promise<void>;
     decide(playerId: PlayerId, spec: DecisionSpec): Promise<DecisionValues>;

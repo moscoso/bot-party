@@ -59,6 +59,34 @@ export const TONE_FIELD: FieldSpec = {
     default: "neutral",
 };
 
+/**
+ * The DELIVERY field the engine adds after TONE: a short actor's note ("mock outrage", "low and conspiratorial")
+ * that a voice which takes direction (Qwen3-TTS) performs. TONE stays the coarse mood for faces and MetaHumans.
+ * A missing note is fine, never a retry.
+ */
+export const DELIVERY_FIELD: FieldSpec = {
+    name: "DELIVERY",
+    type: "text",
+    label: "Delivery",
+    hint: "an actor's note for how you say it, a few words",
+    maxWords: 8,
+    default: "",
+};
+
+/** A delivery note as the voice should get it: one short line, no quotes, nothing for "-" or "none" */
+export function cleanDelivery(value: unknown): string | undefined {
+    if (typeof value !== "string") return undefined;
+    const note = value.replace(/\s+/g, " ").trim().replace(/^["'“”(\[]+|["'“”)\].]+$/g, "").trim();
+    if (!note || /^(-+|none|n\/a|neutral)$/i.test(note)) return undefined;
+    return note.split(" ").slice(0, 12).join(" ").slice(0, 80);
+}
+
+/** A spoken decision's delivery, ready to spread into its event: { tone?, delivery? } */
+export function spokenWith(values: { TONE?: string; DELIVERY?: string }): { tone?: Tone; delivery?: string } {
+    const delivery = cleanDelivery(values.DELIVERY);
+    return { ...(isTone(values.TONE) ? { tone: values.TONE } : {}), ...(delivery ? { delivery } : {}) };
+}
+
 export function isTone(value: unknown): value is Tone {
     return typeof value === "string" && (TONES as readonly string[]).includes(value);
 }

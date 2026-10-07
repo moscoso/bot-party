@@ -77,9 +77,10 @@ export class AIController implements PlayerController {
     }
 
     async decide(request: DecisionRequest, signal: AbortSignal): Promise<DecisionResult> {
-        const recap = this.news.splice(0);
+        const recap = this.news.splice(0).map(line => line.trim()).filter(Boolean);
         let prompt = [
-            recap.length ? `Since your last turn:\n${recap.map(line => `- ${line}`).join("\n")}` : "",
+            // Phase changes ("— Day —") read as headings; everything else is a bullet
+            recap.length ? `Since your last turn:\n${recap.map(line => (line.startsWith("—") ? line : `- ${line}`)).join("\n")}` : "",
             `== ${request.title} ==\n${request.prompt}`,
             formatInstructions(request),
         ].filter(Boolean).join("\n\n");

@@ -192,7 +192,7 @@ export interface VoiceManifest {
     narratorVoice: string;
     createdAt: string;
     /** One entry per spoken line, keyed by the event's seq */
-    lines: Record<number, { clipId: string; voice: string; speakerId: PlayerId | null; text: string; durationMs: number; tone?: Tone }>;
+    lines: Record<number, { clipId: string; voice: string; speakerId: PlayerId | null; text: string; durationMs: number; tone?: Tone; delivery?: string }>;
 }
 
 export interface Recap {

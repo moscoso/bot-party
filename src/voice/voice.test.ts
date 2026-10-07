@@ -163,6 +163,12 @@ describe("VoiceService with Qwen3-TTS", () => {
         await voices.line("The village wakes up.", "ryan", { narrator: true });
         expect(qwen.calls.filter(c => c.path === "/speak").at(-1)!.body.instruct).toBe(NARRATOR_DIRECTION);
 
+        // The player's own actor's note joins the tone's direction, and makes its own clip
+        const acted = await voices.line("You were awake last night!", "aiden", { tone: "anger", delivery: "mock outrage" });
+        expect(qwen.calls.filter(c => c.path === "/speak").at(-1)!.body.instruct).toBe(`${TONE_DIRECTION.anger} Delivery: mock outrage.`);
+        expect(acted).toMatchObject({ tone: "anger", delivery: "mock outrage" });
+        expect(acted.id).not.toBe(angry.id);
+
         // Cached lines play without asking the server again
         const speaks = qwen.calls.filter(c => c.path === "/speak").length;
         await voices.line("You were awake last night!", "aiden", { tone: "anger" });

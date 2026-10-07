@@ -21,21 +21,27 @@ const TONE_EMOJI = {
 	bored: "😒", fear: "😨", confused: "😕", disgust: "🤢", anger: "😠", surprise: "😲",
 };
 
-/** A line's tone, if it's one of the twelve (narration's "night" and "dramatic" aren't tones) */
-const toneOf = data => (Object.hasOwn(TONE_EMOJI, data?.tone ?? "") ? data.tone : undefined);
+/**
+ * How a line is performed: its tone, if it's one of the twelve (narration's "night" and "dramatic" aren't tones),
+ * and the player's own delivery note ("mock outrage"), which voices that take direction act out
+ */
+const voiceOf = data => ({
+	tone: Object.hasOwn(TONE_EMOJI, data?.tone ?? "") ? data.tone : undefined,
+	delivery: typeof data?.delivery === "string" && data.delivery.trim() ? data.delivery.trim() : undefined,
+});
 
 /**
- * What is said out loud, by whom (null = narrator) and in which tone. Mirrors spokenLine() in src/engine/spoken.ts,
+ * What is said out loud, by whom (null = narrator) and how. Mirrors spokenLine() in src/engine/spoken.ts,
  * so the browser and exported voice tracks use the same lines (and the same cached clips).
  */
 function spokenLine(event) {
 	if (event.visibility?.scope !== "public") return null;
 	const d = event.data;
-	const tone = toneOf(d);
+	const voice = voiceOf(d);
 	switch (event.type) {
 		case "player.spoke":
-		case "player.reacted": return d.text ? { speakerId: d.playerId, text: d.text, tone } : null;
-		case "vote.cast": return d.reason && !/^\(.*\)$/.test(d.reason) ? { speakerId: d.voterId, text: d.reason, tone } : null;
+		case "player.reacted": return d.text ? { speakerId: d.playerId, text: d.text, ...voice } : null;
+		case "vote.cast": return d.reason && !/^\(.*\)$/.test(d.reason) ? { speakerId: d.voterId, text: d.reason, ...voice } : null;
 		case "narration": return d.tone === "night" || d.tone === "dramatic" ? { speakerId: null, text: d.text } : null;
 		case "vote.tallied": return d.outcome ? { speakerId: null, text: d.outcome } : null;
 		case "game.ended": return { speakerId: null, text: event.text ?? d.reason };
@@ -217,13 +223,13 @@ export class BoardView {
 	prefetchAhead(current) {
 		if (!this.audio?.enabled) return;
 		const now = current && current.seq > this.instantUntil ? spokenLine(current) : null;
-		if (now) this.audio.prefetch(now.text, now.speakerId, now.tone);
+		if (now) this.audio.prefetch(now.text, now.speakerId, now);
 		let found = 0;
 		for (const event of this.queue) {
 			if (event.seq <= this.instantUntil) continue;
 			const line = spokenLine(event);
 			if (!line) continue;
-			this.audio.prefetch(line.text, line.speakerId, line.tone);
+			this.audio.prefetch(line.text, line.speakerId, line);
 			// Only what you actually watch gets voiced: a couple of lines ahead, more when voices are free
 			if (++found >= this.audio.prefetchLines) break;
 		}
@@ -239,12 +245,12 @@ export class BoardView {
 	 * Voice the line when voices are on; otherwise hold it on screen long enough to read. Presenters hear when
 	 * the line starts, with word timings: the voice's own, or an estimate over the time it stays up.
 	 */
-	async speakOrWait(text, playerId, instant, pace = PACE.speech, tone = undefined) {
+	async speakOrWait(text, playerId, instant, pace = PACE.speech, voice = {}) {
 		if (instant) return 0;
 		const started = words => this.presenters.forEach(p => p.line?.({ playerId, text, words, startedAt: performance.now() }));
 		if (this.audio?.enabled) {
 			const voiced = await this.audio.speak(text, playerId, {
-				tone,
+				...voice,
 				onStart: clip => started(clip.words?.length ? clip.words : estimateWords(text, clip.durationMs)),
 			});
 			if (voiced) return 300;
@@ -329,10 +335,11 @@ export class BoardView {
 				if (d.to) this.card(d.to)?.classList.add("target");
 				const verb = d.label ?? STYLE_LABELS[d.style] ?? "says";
 				const to = d.to ? ` → ${this.name(d.to)}` : "";
-				const tone = d.tone && d.tone !== "neutral" ? ` (${d.tone})` : "";
-				this.bubble(d.playerId, d.style, `${this.name(d.playerId)} ${verb}${to}${tone}`, d.text);
+				// The player's own delivery note says more than the tone ("mock outrage" vs "anger")
+				const how = d.delivery ? ` (${d.delivery})` : d.tone && d.tone !== "neutral" ? ` (${d.tone})` : "";
+				this.bubble(d.playerId, d.style, `${this.name(d.playerId)} ${verb}${to}${how}`, d.text);
 				this.setFace(d.playerId, d.tone);
-				return this.speakOrWait(d.text, d.playerId, instant, PACE.speech, toneOf(d));
+				return this.speakOrWait(d.text, d.playerId, instant, PACE.speech, voiceOf(d));
 			}
 
 			case "player.reacted": {
@@ -342,7 +349,7 @@ export class BoardView {
 				const pop = h("div", { class: "reaction-popup", style: { left: card.style.left, top: card.style.top } },
 					h("span", { class: "reaction-emoji" }, d.emoji), h("span", { class: "reaction-text" }, d.text));
 				this.container.append(pop);
-				const wait = await this.speakOrWait(d.text, d.playerId, instant, PACE.reaction, toneOf(d));
+				const wait = await this.speakOrWait(d.text, d.playerId, instant, PACE.reaction, voiceOf(d));
 				setTimeout(() => pop.remove(), instant ? 100 : Math.max(3500, wait / this.speed + 1500));
 				return wait;
 			}
@@ -358,7 +365,7 @@ export class BoardView {
 				}
 				this.bubble(d.voterId, "vote", `${this.name(d.voterId)} votes ${d.choice}`, d.reason ?? "");
 				const said = spokenLine(event);
-				return said ? this.speakOrWait(said.text, said.speakerId, instant, PACE.reaction, said.tone) : (instant ? 0 : 700);
+				return said ? this.speakOrWait(said.text, said.speakerId, instant, PACE.reaction, said) : (instant ? 0 : 700);
 			}
 
 			case "vote.tallied": {

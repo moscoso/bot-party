@@ -1,4 +1,4 @@
-import { isTone, type Tone } from "./tones";
+import { cleanDelivery, isTone, type Tone } from "./tones";
 import type { GameEvent, PlayerId } from "./types";
 
 export interface SpokenLine {
@@ -7,6 +7,8 @@ export interface SpokenLine {
     speakerId: PlayerId | null;
     text: string;
     tone?: Tone;
+    /** The player's own actor's note for the line ("mock outrage"), for voices that take direction */
+    delivery?: string;
 }
 
 /**
@@ -17,8 +19,11 @@ export function spokenLine(event: GameEvent): SpokenLine | null {
     if (event.visibility.scope !== "public") return null;
     const d = event.data as Record<string, any>;
     const tone = isTone(d.tone) ? d.tone : undefined;
+    const delivery = cleanDelivery(d.delivery);
     const line = (speakerId: PlayerId | null, text: unknown): SpokenLine | null =>
-        typeof text === "string" && text.trim() ? { seq: event.seq, speakerId, text: text.trim(), ...(tone ? { tone } : {}) } : null;
+        typeof text === "string" && text.trim()
+            ? { seq: event.seq, speakerId, text: text.trim(), ...(tone ? { tone } : {}), ...(delivery ? { delivery } : {}) }
+            : null;
 
     switch (event.type) {
         case "player.spoke": return line(d.playerId, d.text);

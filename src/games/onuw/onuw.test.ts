@@ -178,6 +178,27 @@ describe("One Night Ultimate Werewolf games", () => {
         expect(Object.keys(record!.outcome.roles)).toHaveLength(5);
     });
 
+    it("keeps statements punchy by default, can switch back to full length, and knows who a statement is aimed at", async () => {
+        // Everyone talks to someone in particular
+        const punchy = play(SEATS, { dayRounds: 1, reactionFrequency: "never" }, 3,
+            (_self, field, options) => (field === "TALKING_TO" ? options.find(o => o !== "everyone") : undefined));
+        await punchy.session.run();
+        const statementPrompt = [...punchy.providers.values()][0].prompts.find(p => p.includes("STATEMENT:"))!;
+        expect(statementPrompt).toContain("STATEMENT: <what you say out loud (max 35 words)>");
+        expect(statementPrompt).toContain("Make ONE sharp point");
+        expect(statementPrompt).toMatch(/TALKING_TO: <one of: everyone \| /);
+        const spoke = punchy.session.events.filter(e => e.type === "player.spoke");
+        expect(spoke.every(e => typeof e.data.to === "string" && e.data.to !== e.data.playerId)).toBe(true);
+
+        const full = play(SEATS, { dayRounds: 1, reactionFrequency: "never", speechLength: "full" }, 3);
+        await full.session.run();
+        const fullPrompt = [...full.providers.values()][0].prompts.find(p => p.includes("STATEMENT:"))!;
+        expect(fullPrompt).toContain("(max 60 words)");
+        expect(fullPrompt).not.toContain("Make ONE sharp point");
+        // "everyone" means no one in particular
+        expect(full.session.events.filter(e => e.type === "player.spoke").every(e => e.data.to === undefined)).toBe(true);
+    });
+
     it("calls roles whose cards are in the center, so the calls reveal nothing", async () => {
         const deck: RoleId[] = ["werewolf", "werewolf", "seer", "robber", "troublemaker", "insomniac", "villager", "villager"];
         const seed = seedWhere(SEATS, deck, (_d, center) => center.includes("insomniac"));

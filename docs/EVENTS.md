@@ -46,14 +46,14 @@ Core events mean the same thing in every game. `?` marks optional fields.
 | `phase.started` | `phase, label, round?, totalRounds?` | e.g. `night`, `day`, `discussion`, `vote`, `reveal` |
 | `narration` | `text, tone?: "info"\|"night"\|"dramatic"` | The game speaking |
 | `player.briefed` | `playerId, summary` | A seat's secret; visible to that seat only |
-| `player.spoke` | `playerId, text, style, to?, label?, tone?` | Said out loud. `style`: question, answer, statement, accusation, defense, guess, vote. `to` = who it's aimed at (look at them). |
-| `player.reacted` | `playerId, emoji, text, to?, tone?` | A quick reaction to someone else's line |
+| `player.spoke` | `playerId, text, style, to?, label?, tone?, delivery?` | Said out loud. `style`: question, answer, statement, accusation, defense, guess, vote. `to` = who it's aimed at (look at them). |
+| `player.reacted` | `playerId, emoji, text, to?, tone?, delivery?` | A quick reaction to someone else's line (at most two per line; whoever the line names reacts first) |
 | `player.thought` | `playerId, text, decision` | An AI's private plan; spectators only |
 | `player.status` | `playerId, label, team?` | Short label under a seat (role or team); may be private |
 | `player.revealed` | `playerId, role, team, detail?` | End-of-game reveal |
 | `decision.requested` | `decisionId, playerId, kind, title, prompt?, fields?` | A seat starts deciding (start a "thinking" idle); human seats get `prompt` and `fields` |
 | `decision.resolved` | `decisionId, playerId, kind, values, source: "ai"\|"human"\|"fallback", error?` | The seat finished deciding |
-| `vote.cast` | `ballot, voterId, choice, reason?, tone?` | Simultaneous votes are revealed together |
+| `vote.cast` | `ballot, voterId, choice, reason?, tone?, delivery?` | Simultaneous votes are revealed together |
 | `vote.tallied` | `ballot, title, counts, outcome, margin` | `counts` maps choice to number |
 | `board.status` | `entries: { key, label, value }[]` | Status bar; keep the latest value per key |
 | `board.grid` | `columns, cells: { text, color?, revealed? }[]` | A card grid (Codenames words). A public version plus keyed versions for some seats; keep the latest one you can see. |
@@ -114,18 +114,20 @@ Spoken lines from AI players carry a `tone`: the emotion they're delivered with.
 
 The same table is `METAHUMAN_MOOD` in `src/engine/tones.ts`, and `toneToMetaHumanMood` in exports (tone to enum entry name; in Unreal Python the entry `Happiness` is `unreal.AudioDrivenAnimationMood.HAPPINESS`). Lines without a tone (human players, narrator) are neutral. Codenames spymasters keep a poker face, so their clues carry no tone.
 
+AI lines can also carry a `delivery`: the player's own actor's note for the line, a few words like "mock outrage" or "low and conspiratorial". `tone` stays the coarse mood for faces and MetaHumans; `delivery` is the finer direction that voices which take it (Qwen3-TTS) perform. Exports include it on each spoken line.
+
 ## Voices
 
 - Two providers voice lines: **Qwen3-TTS** on your own GPU (`qwen`, through the voice server in `tts-server/`) and **ElevenLabs** (`elevenlabs`).
 - Each seat has a fixed `voice`, stored in the record: the one picked for it at setup, or else the next unused voice from the default provider's pool. If a provider doesn't have a seat's voice (the game was started with the other one), it uses that seat's voice from its own pool. The narrator's voice is in the voice manifest.
-- A clip is made on request (`POST /api/voice/line`) and cached by model, voice and text, plus the performance direction for providers that take one. Qwen3-TTS performs each line in its `tone` (see `TONE_DIRECTION` in `src/voice/qwen.ts`; the narrator has its own direction), so the same words in another tone are a different clip. ElevenLabs ignores tones.
-- `GET /api/voice/<clipId>.mp3` returns the audio; `.json` returns `{ id, provider, voice, model, text, tone?, direction?, durationMs, words: [{ text, startMs, endMs }] }`. The word timings are for lip sync or highlighting. ElevenLabs provides them through character alignment; for Qwen3-TTS they come from forced alignment (wav2vec2) of the finished audio.
+- A clip is made on request (`POST /api/voice/line`) and cached by model, voice and text, plus the performance direction for providers that take one. Qwen3-TTS performs each line in its `tone` and `delivery` (see `TONE_DIRECTION` in `src/voice/qwen.ts`; the narrator has its own direction), so the same words performed differently are a different clip. ElevenLabs ignores tones.
+- `GET /api/voice/<clipId>.mp3` returns the audio; `.json` returns `{ id, provider, voice, model, text, tone?, delivery?, direction?, durationMs, words: [{ text, startMs, endMs }] }`. The word timings are for lip sync or highlighting. ElevenLabs provides them through character alignment; for Qwen3-TTS they come from forced alignment (wav2vec2) of the finished audio.
 - **Voice track:** `POST /api/replays/:id/voice` (or `npm run export -- <id> --voice`) voices every spoken line and stores a manifest on the record:
 
 ```ts
 record.voice = {
   provider: "qwen" | "elevenlabs", model, narratorVoice, createdAt,
-  lines: { [seq]: { clipId, voice, speakerId /* null = narrator */, text, durationMs, tone? } }
+  lines: { [seq]: { clipId, voice, speakerId /* null = narrator */, text, durationMs, tone?, delivery? } }
 }
 ```
 

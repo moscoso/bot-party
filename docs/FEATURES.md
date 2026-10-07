@@ -30,7 +30,7 @@ Create your own on the **Content** page (saved to `data/content/personalities.js
 
 ### Reactions
 
-AI players who aren't involved can react out loud to what was just said (emoji plus one line). Frequency: always, frequent (75%), sometimes (50%), rare (25%), never. Reactions make games livelier and cost more. Each reactor's private read goes into their plan, never into the public reaction.
+AI players who aren't involved can react out loud to what was just said: an emoji plus a gut reaction of a few words ("oh, come ON"), or nothing if it doesn't move them. At most two react to any line, and whoever the line names gets first say. Frequency: always, frequent (75%), sometimes (50%), rare (25%), never. Reactions make games livelier and cost more. Each reactor's private read goes into their plan, never into the public reaction.
 
 ## Watching
 
@@ -40,7 +40,7 @@ AI players who aren't involved can react out loud to what was just said (emoji p
 - **Log**: grouped by phase, with an inspector for every AI prompt and reply (time, tokens, retries) and each AI's system prompt.
 - **Viewer**: *All-seeing* shows every secret and, with 💭 Plans, each AI's private plan. *Audience* shows public events only and lets you pick a suspect, who is checked at the reveal. *A seat* shows exactly what that player knows.
 - **Playback**: pause, 0.5x-3x, *Catch up* to jump to the latest event.
-- **Tones**: AI players pick the emotion each line is delivered with (MetaHuman's mood list: confident, playful, anger, fear...). The speaker's avatar shows it.
+- **Tones and delivery**: AI players pick the emotion each line is delivered with (MetaHuman's mood list: confident, playful, anger, fear...), which the speaker's avatar shows. They also write a short actor's note ("mock outrage", "slow and deadly calm") that Qwen3-TTS voices act out and the board shows next to the speaker.
 - **Voices** (🔇/🔊): **off by default** and remembered. Each player keeps one voice for the whole game, and a narrator calls the big moments. Pick who voices the lines on the Play screen before the game starts (under Players), or next to 🔊 while watching. It's one setting, and nothing is billed unless you pick ElevenLabs:
   - **🖥️ Qwen3-TTS (local)**: free, on your own NVIDIA GPU (`npm run tts:setup` once, then `npm run tts`; see [tts-server/README.md](../tts-server/README.md)). Every line is performed in its tone (angry, scared, playful...), about 2.8x faster than real time on an RTX 4070. Nine built-in voices plus your own (see Content).
   - **☁️ ElevenLabs**: no GPU needed; new lines use credits (`ELEVENLABS_API_KEY`; the default voices work on the free plan).

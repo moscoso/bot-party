@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { MockAIProvider, formatResponder, type Responder } from "../__tests__/mocks/provider.mock";
 import {
     ConfigError, GameDefinition, GameEvent, GameSession, PlayerId, SeatConfig,
-    canSee, createRng, fallbackValues, formatInstructions, matchChoice, nameSeats, only, parseReply, parseViewer,
-    readConfigFields, validateValues, SPECTATORS, spokenLines, speechText, type DecisionSpec,
+    MAX_REACTORS, canSee, cleanDelivery, collectReactions, createRng, fallbackValues, formatInstructions, matchChoice, nameSeats, only,
+    parseReply, parseViewer, readConfigFields, validateValues, SPECTATORS, spokenLines, spokenWith, speechText, type DecisionSpec,
 } from "./index";
 
 const pickSpec = (options: string[]): DecisionSpec => ({
@@ -54,6 +54,12 @@ describe("decisions", () => {
         expect(validateValues(spec, {})).toEqual({ values: { NOTE: "" }, errors: [] });
         expect(validateValues(spec, { NOTE: "-" })).toEqual({ values: { NOTE: "" }, errors: [] });
         expect(validateValues(spec, { NOTE: "hi" }).values.NOTE).toBe("hi");
+    });
+
+    it("fills a missing nice-to-have text field with its default instead of failing", () => {
+        const spec: DecisionSpec = { kind: "t", title: "t", prompt: "", fields: [{ name: "NOTE", type: "text", label: "Note", default: "" }] };
+        expect(formatInstructions(spec)).not.toContain("or - to skip");
+        expect(validateValues(spec, {})).toEqual({ values: { NOTE: "" }, errors: [] });
     });
 
     it("builds fallbacks that satisfy validation", () => {
@@ -247,7 +253,7 @@ describe("tones and spoken lines", () => {
             await ctx.brief(Object.fromEntries(ctx.players.map(p => [p.id, { prompt: "x", summary: "y" }])));
             for (const p of ctx.players) {
                 const v = await ctx.decide(p.id, { kind: "t.say", title: "Say", prompt: "Say something", tone: true, fields: [{ name: "LINE", type: "text", label: "Line" }] });
-                ctx.say(p.id, v.LINE, "statement", { tone: v.TONE });
+                ctx.say(p.id, v.LINE, "statement", spokenWith(v));
             }
             ctx.narrate("🌙 Night falls...", { tone: "night" });
             ctx.narrate("Just bookkeeping");
@@ -267,6 +273,26 @@ describe("tones and spoken lines", () => {
         const spoke = session.events.filter(e => e.type === "player.spoke").map(e => e.data.tone);
         expect(spoke).toEqual(["anger", "neutral", "neutral"]);
         expect(i).toBe(3); // no retries
+    });
+
+    it("asks AI players for an actor's note (DELIVERY) too, cleans it, and never retries over it", async () => {
+        const replies = ['LINE: hello\nTONE: anger\nDELIVERY: "mock outrage."', "LINE: hi\nTONE: playful\nDELIVERY: -", "LINE: hey\nTONE: sad"];
+        let i = 0;
+        const session = new GameSession({
+            game: toneGame,
+            seats: [{ kind: "ai", provider: "anthropic" }, { kind: "ai", provider: "openai" }, { kind: "ai", provider: "google" }],
+            createProvider: () => new MockAIProvider(prompt => {
+                expect(prompt).toContain("DELIVERY: <an actor's note");
+                return replies[i++];
+            }),
+        });
+        const record = await session.run();
+        const spoke = session.events.filter(e => e.type === "player.spoke").map(e => [e.data.tone, e.data.delivery]);
+        expect(spoke).toEqual([["anger", "mock outrage"], ["playful", undefined], ["sad", undefined]]);
+        expect(i).toBe(3);
+        expect(spokenLines(record!.events)[0]).toMatchObject({ tone: "anger", delivery: "mock outrage" });
+        expect(cleanDelivery("  (low,   conspiratorial)  ")).toBe("low, conspiratorial");
+        expect(cleanDelivery("none")).toBeUndefined();
     });
 
     it("doesn't ask humans for a tone", async () => {
@@ -298,5 +324,51 @@ describe("tones and spoken lines", () => {
         expect(lines.map(l => l.speakerId)).toEqual(["Claude", "GPT", null]);
         expect(lines[2].text).toBe("🌙 Night falls...");
         expect(speechText(lines[2].text)).toBe("Night falls...");
+    });
+});
+
+describe("reactions", () => {
+    const lines: string[] = [];
+    // One player says something naming another; everyone else may react
+    const reactGame: GameDefinition<{}> = {
+        ...tinyGame,
+        id: "react",
+        minPlayers: 2, maxPlayers: 6,
+        configFields: () => [],
+        parseConfig: () => ({}),
+        async run(ctx) {
+            await ctx.brief(Object.fromEntries(ctx.players.map(p => [p.id, { prompt: "x", summary: "y" }])));
+            ctx.phase("day", "Day");
+            const [author, , , named] = ctx.players;
+            const content = `I think ${named.name} is lying.`;
+            ctx.say(author.id, content, "statement");
+            await collectReactions(ctx, { authorId: author.id, content, what: "statement", frequency: "always" });
+            return { winningTeams: [], winners: [], reason: lines.join(" | "), roles: {} };
+        },
+    };
+    const fiveAIs: SeatConfig[] = ["anthropic", "openai", "google", "anthropic", "openai"].map(provider => ({ kind: "ai" as const, provider: provider as any }));
+
+    it("lets at most a couple of players react, whoever was named first, and lets them stay quiet", async () => {
+        for (let seed = 1; seed <= 5; seed++) {
+            const prompts = new Map<string, string>();
+            const session = new GameSession({
+                game: reactGame, seats: fiveAIs, seed,
+                createProvider: seat => new MockAIProvider(prompt => {
+                    prompts.set(seat.id, prompt);
+                    // The second seat never has anything to say
+                    return seat.id === "GPT-1" ? "EMOJI: 🙂\nREACTION: -" : "EMOJI: 😮\nREACTION: Oh, come ON.\nTONE: surprise\nDELIVERY: mock outrage";
+                }),
+            });
+            await session.run();
+            const asked = [...prompts.keys()];
+            expect(asked.length).toBe(MAX_REACTORS);
+            expect(asked).toContain("Claude-2"); // named in the line
+            const reacted = session.events.filter(e => e.type === "player.reacted");
+            expect(reacted.every(e => e.data.playerId !== "GPT-1")).toBe(true);
+            for (const e of reacted) expect(e.data).toMatchObject({ text: "Oh, come ON.", tone: "surprise", delivery: "mock outrage", to: "Claude-1" });
+            // Phase changes read as headings in the turn recap, not as an empty bullet
+            const recap = prompts.get("Claude-2")!;
+            expect(recap).toContain("Since your last turn:\n— Day —\n- Claude-1:");
+        }
     });
 });

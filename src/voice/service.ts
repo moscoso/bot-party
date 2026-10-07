@@ -15,6 +15,8 @@ export interface VoiceClip {
     /** The text as spoken (emoji removed) */
     text: string;
     tone?: Tone;
+    /** The player's own actor's note for the line */
+    delivery?: string;
     /** The performance direction it was spoken with (Qwen3-TTS) */
     direction?: string;
     durationMs: number;
@@ -23,10 +25,11 @@ export interface VoiceClip {
     createdAt: string;
 }
 
-/** How to voice a line: with which provider, in which tone, and whether the narrator says it */
+/** How to voice a line: with which provider, in which tone and delivery, and whether the narrator says it */
 export interface LineOptions {
     provider?: VoiceProviderId;
     tone?: Tone;
+    delivery?: string;
     narrator?: boolean;
 }
 
@@ -76,7 +79,7 @@ export class VoiceService {
 
     clipId(text: string, voice: string, options: LineOptions = {}): string {
         const engine = this.engine(options.provider);
-        const direction = engine.direction({ text, voice, tone: options.tone, narrator: options.narrator });
+        const direction = engine.direction({ text, voice, tone: options.tone, delivery: options.delivery, narrator: options.narrator });
         const key = `${engine.model}|${voice}|${speechText(text)}${direction ? `|${direction}` : ""}`;
         return createHash("sha256").update(key).digest("hex").slice(0, 24);
     }
@@ -105,12 +108,12 @@ export class VoiceService {
     }
 
     /** Characters a set of lines would bill (if the provider bills), and how many lines are already cached */
-    estimate(lines: Array<{ text: string; voice: string; tone?: Tone; narrator?: boolean }>, provider?: VoiceProviderId) {
+    estimate(lines: Array<{ text: string; voice: string; tone?: Tone; delivery?: string; narrator?: boolean }>, provider?: VoiceProviderId) {
         let characters = 0, cached = 0, uncachedCharacters = 0;
         for (const line of lines) {
             const n = speechText(line.text).length;
             characters += n;
-            if (this.getClip(this.clipId(line.text, line.voice, { provider, tone: line.tone, narrator: line.narrator }))) cached++;
+            if (this.getClip(this.clipId(line.text, line.voice, { provider, tone: line.tone, delivery: line.delivery, narrator: line.narrator }))) cached++;
             else uncachedCharacters += n;
         }
         return { lines: lines.length, characters, cached, uncachedCharacters };
@@ -137,12 +140,12 @@ export class VoiceService {
     private async generate(engine: VoiceEngine, id: string, text: string, voice: string, options: LineOptions): Promise<VoiceClip> {
         const status = await engine.status();
         if (!status.available) throw new VoiceUnavailableError(status.reason ?? `${engine.label} isn't available`);
-        const request = { text, voice, tone: options.tone, narrator: options.narrator };
+        const request = { text, voice, tone: options.tone, delivery: options.delivery, narrator: options.narrator };
         const speech = await engine.speak(request);
         const direction = engine.direction(request);
         const clip: VoiceClip = {
             id, provider: engine.id, voice, model: engine.model, text,
-            ...(options.tone ? { tone: options.tone } : {}), ...(direction ? { direction } : {}),
+            ...(options.tone ? { tone: options.tone } : {}), ...(options.delivery ? { delivery: options.delivery } : {}), ...(direction ? { direction } : {}),
             durationMs: speech.durationMs, words: speech.words, createdAt: new Date().toISOString(),
         };
         writeFileSync(this.file(id, "mp3"), speech.audio);
@@ -181,8 +184,8 @@ export class VoiceService {
         const queue = [...lines];
         const worker = async () => {
             for (let line = queue.shift(); line; line = queue.shift()) {
-                const clip = await this.line(line.text, line.voice, { provider: engine.id, tone: line.tone, narrator: line.narrator });
-                manifest.lines[line.seq] = { clipId: clip.id, voice: line.voice, speakerId: line.speakerId, text: clip.text, durationMs: clip.durationMs, ...(line.tone ? { tone: line.tone } : {}) };
+                const clip = await this.line(line.text, line.voice, { provider: engine.id, tone: line.tone, delivery: line.delivery, narrator: line.narrator });
+                manifest.lines[line.seq] = { clipId: clip.id, voice: line.voice, speakerId: line.speakerId, text: clip.text, durationMs: clip.durationMs, ...(line.tone ? { tone: line.tone } : {}), ...(line.delivery ? { delivery: line.delivery } : {}) };
                 options.onProgress?.(++done, lines.length);
             }
         };

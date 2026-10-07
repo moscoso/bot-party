@@ -10,7 +10,7 @@ import type { DecisionSpec, DecisionValues } from "./decisions";
 import type { EmitOptions, GameContext, GameDefinition, PlayerBrief } from "./game";
 import { Personality, applyPersonalityToPrompt, getPersonalityById } from "./personalities";
 import { Rng, createRng, randomSeed } from "./rng";
-import { TONE_FIELD, isTone } from "./tones";
+import { DELIVERY_FIELD, TONE_FIELD, cleanDelivery, isTone } from "./tones";
 import {
     EVENT_SCHEMA_VERSION, GameEvent, GameOutcome, GameRecord, PUBLIC, PlayerId, SPECTATORS, Seat, SeatConfig, SessionStatus, SpeechStyle,
     TokenUsage, Viewer, Visibility, canSee, only,
@@ -42,7 +42,9 @@ HOW THIS TABLE WORKS:
 - Each message you get starts with what happened since your last turn, then one decision to make.
 - Always reply in the exact line format requested. Your PLAN line stays private; the game says what else is shared.
 - Stay in character as a player. Keep public lines punchy and human - no corporate speak.
-- When asked for a TONE, pick the emotion your spoken line is delivered with - it sets your face and voice.`;
+- Your spoken lines are performed out loud, with your face and voice:
+  - TONE is the emotion behind the line. Match the moment instead of defaulting to confident: accused or cornered -> anger or fear; catching someone out -> surprise or disgust; bluffing -> confident or playful; teasing -> playful; things going your way -> happy or excited; losing -> sad; unimpressed -> bored; genuinely lost -> confused. Neutral is for plain facts.
+  - DELIVERY is an actor's note for your voice, a few words: "mock outrage", "low and conspiratorial", "dripping sarcasm", "nervous laugh, then defiant", "slow and deadly calm". Play what you're really doing: a bluff might sound wounded and sincere.`;
 
 /** Give seats unique, readable names: "Claude", or "Claude-1"/"Claude-2" when a provider appears twice */
 export function nameSeats(configs: SeatConfig[]): Seat[] {
@@ -339,7 +341,7 @@ export class GameSession {
         if (!controller) throw new Error(`${playerId} has no controller yet - call brief() before decide()`);
         const seat = this.seat(playerId);
         // Spoken decisions also ask AI players how the line is delivered (humans just say it)
-        const fields = spec.tone && seat.kind === "ai" ? [...spec.fields, TONE_FIELD] : spec.fields;
+        const fields = spec.tone && seat.kind === "ai" ? [...spec.fields, TONE_FIELD, DELIVERY_FIELD] : spec.fields;
         const request: DecisionRequest = { ...spec, fields, id: `d${++this.decisionCounter}`, playerId };
 
         // Register the decision before announcing it, so an immediate answer finds it waiting
@@ -388,10 +390,14 @@ export class GameSession {
             phase(phase, label, extra = {}) {
                 session.emit("phase.started", { phase, label, ...extra }, { text: `\n— ${label} —` });
             },
-            say(playerId: PlayerId, text: string, style: SpeechStyle, options: { to?: PlayerId; label?: string; text?: string; tone?: string } = {}) {
+            say(playerId: PlayerId, text: string, style: SpeechStyle, options: { to?: PlayerId; label?: string; text?: string; tone?: string; delivery?: string } = {}) {
                 const name = session.seat(playerId).name;
                 const to = options.to ? ` → ${session.seat(options.to).name}` : "";
-                session.emit("player.spoke", { playerId, text, style, to: options.to, label: options.label, ...(isTone(options.tone) ? { tone: options.tone } : {}) }, {
+                const delivery = cleanDelivery(options.delivery);
+                session.emit("player.spoke", {
+                    playerId, text, style, to: options.to, label: options.label,
+                    ...(isTone(options.tone) ? { tone: options.tone } : {}), ...(delivery ? { delivery } : {}),
+                }, {
                     text: options.text ?? `${name}${to}${options.label ? ` (${options.label})` : ""}: "${text}"`,
                 });
             },

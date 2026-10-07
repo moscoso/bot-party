@@ -12,6 +12,10 @@ export const CENTER_PAIRS = [
     option("center 2+3", ["center 2 and 3", "2 and 3", "2+3", "cards 2 and 3", "center cards 2 and 3"]),
 ];
 export const SKIP = "skip";
+/** TALKING_TO when a statement is for the whole table */
+export const EVERYONE = "everyone";
+
+export type SpeechLength = "punchy" | "full";
 
 export function systemPrompt(opts: {
     name: string;
@@ -147,17 +151,24 @@ function situation(ctx: DayContext): string {
     return `What you know privately:\n${ctx.knowledge.map(k => `- ${k}`).join("\n")}\n\n${team}\n\nRole claims so far: ${claims}.\nThis game's deck: ${describeDeck(ctx.deck)} (3 of these are in the center).`;
 }
 
-export function statementSpec(round: number, totalRounds: number, ctx: DayContext): DecisionSpec {
+export function statementSpec(round: number, totalRounds: number, ctx: DayContext, opts: { length: SpeechLength; others: string[] }): DecisionSpec {
     const claimable = [...new Set(ctx.deck)].map(r => option(roleName(r), r === "doppelganger" ? ["doppelganger"] : []));
+    const punchy = opts.length === "punchy";
+    const lastRound = round === totalRounds;
     return {
         kind: "onuw.statement",
         tone: true,
         title: `Day - discussion round ${round} of ${totalRounds}`,
         prompt: `☀️ Your turn to talk to the whole table.\n\n${situation(ctx)}\n\n` +
             `Say something that moves the game: claim a role, share (or invent) night info, poke holes in someone's claim, or push suspicion. ` +
-            (round === totalRounds ? "This is the last round before the vote - make your case count." : "Keep it punchy."),
+            (punchy ? "Make ONE sharp point in two or three short sentences, aimed at someone. " : "") +
+            (lastRound ? "This is the last round before the vote - make your case count." : punchy ? "" : "Keep it punchy."),
         fields: [
-            { name: "STATEMENT", type: "text", label: "What you say", hint: "what you say out loud to everyone", maxWords: 60 },
+            { name: "STATEMENT", type: "text", label: "What you say", hint: "what you say out loud", maxWords: punchy ? 35 : 60 },
+            {
+                name: "TALKING_TO", type: "choice", label: "Who you're talking to",
+                options: [option(EVERYONE, ["all", "the table", "table", "nobody", "no one"]), ...players(opts.others)], default: EVERYONE,
+            },
             { name: "CLAIM", type: "choice", label: "Role you claim", options: [option("no claim", ["none", "nothing", "no"]), ...claimable] },
         ],
     };

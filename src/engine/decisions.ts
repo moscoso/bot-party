@@ -10,7 +10,11 @@ export interface ChoiceOption {
 }
 
 export type FieldSpec =
-    | { name: string; type: "text"; label: string; hint?: string; maxWords?: number; optional?: boolean }
+    | {
+        name: string; type: "text"; label: string; hint?: string; maxWords?: number; optional?: boolean;
+        /** Used instead of an error when the answer is missing (a nice-to-have the reply format doesn't flag as skippable) */
+        default?: string;
+    }
     | { name: string; type: "choice"; label: string; options: ChoiceOption[]; hint?: string; /** Used instead of an error when the answer is missing or unknown */ default?: string };
 
 export type DecisionValues = Record<string, string>;
@@ -135,6 +139,8 @@ export function validateValues(spec: DecisionSpec, raw: DecisionValues): { value
             values[field.name] = input;
         } else if (field.optional) {
             values[field.name] = "";
+        } else if (field.default !== undefined) {
+            values[field.name] = field.default;
         } else {
             errors.push(`${field.name} is missing`);
         }

@@ -106,12 +106,12 @@ export class AudioManager {
 	}
 
 	/** The server's clip for a line (generated on first request, cached after) */
-	clip(text, playerId, tone) {
+	clip(text, playerId, { tone, delivery } = {}) {
 		const narrator = !playerId;
 		const { voice, seat } = narrator ? {} : this.seatOf(playerId);
-		const key = `${this.provider}|${narrator ? "narrator" : `${voice}#${seat}`}|${tone ?? ""}|${text}`;
+		const key = `${this.provider}|${narrator ? "narrator" : `${voice}#${seat}`}|${tone ?? ""}|${delivery ?? ""}|${text}`;
 		if (!this.clips.has(key)) {
-			this.clips.set(key, api.post("/api/voice/line", { text, voice, seat, narrator, tone, provider: this.provider }).catch(err => {
+			this.clips.set(key, api.post("/api/voice/line", { text, voice, seat, narrator, tone, delivery, provider: this.provider }).catch(err => {
 				this.clips.delete(key);
 				throw err;
 			}));
@@ -120,21 +120,21 @@ export class AudioManager {
 	}
 
 	/** Start generating a line that's about to be spoken, so playback doesn't stall */
-	prefetch(text, playerId, tone) {
-		if (this.enabled && text && this.info) this.clip(text, playerId, tone).catch(() => {});
+	prefetch(text, playerId, { tone, delivery } = {}) {
+		if (this.enabled && text && this.info) this.clip(text, playerId, { tone, delivery }).catch(() => {});
 	}
 
 	/**
 	 * Speak and resolve when done (or after a timeout, so playback never hangs). Resolves true if the line was
 	 * voiced; onStart(clip) fires when the audio actually starts, with the clip's word timings for lip sync.
 	 */
-	async speak(text, playerId, { onStart, tone } = {}) {
+	async speak(text, playerId, { onStart, tone, delivery } = {}) {
 		if (!this.enabled || !text) return false;
 		await this.ready;
 		let clip;
 		try {
 			if (!this.info) throw new Error(this.loadError ?? "Voices not loaded");
-			clip = await this.clip(text, playerId, tone);
+			clip = await this.clip(text, playerId, { tone, delivery });
 		} catch (err) {
 			// No key / voice server not running and not cached: say so once, then keep playing without voices
 			if (!this.warned) {

@@ -123,8 +123,10 @@ export class QwenEngine implements VoiceEngine {
         return known ? known.some(v => v.id === voice) : CUSTOM_ID.test(voice);
     }
 
-    direction({ tone, narrator }: SpeechRequest): string {
-        return narrator ? NARRATOR_DIRECTION : tone ? TONE_DIRECTION[tone] : "";
+    /** The tone's direction plus the player's own actor's note, e.g. "Speak angrily, sharp and intense. Delivery: mock outrage." */
+    direction({ tone, delivery, narrator }: SpeechRequest): string {
+        if (narrator) return NARRATOR_DIRECTION;
+        return [tone ? TONE_DIRECTION[tone] : "", delivery ? `Delivery: ${delivery}.` : ""].filter(Boolean).join(" ");
     }
 
     async speak(request: SpeechRequest): Promise<Speech> {

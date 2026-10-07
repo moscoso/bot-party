@@ -4,6 +4,13 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Livelier, cheaper table talk - October 2026
+
+- AI players now write an actor's note with every spoken line ("mock outrage", "low and conspiratorial"). Qwen3-TTS voices act it out on top of the tone, and the board shows it next to the speaker. The table's rules also explain when each tone fits, so lines stop defaulting to "confident" (half of all lines in recent games).
+- Reactions are gut reactions now: a few words, at most two per line, whoever the line names first, and a player can stay quiet. Before, a big table spent more on reactions than on the game (56% of a test game's AI cost), often with four players asking the same question.
+- ONUW has a **Speech length** rule: Punchy (about 35 words, one sharp point, the new default) or Full (up to 60, as before). Statements also say who they're aimed at, so the stages turn to them.
+- The turn recap shows phase changes as headings instead of an empty bullet.
+
 ### Free local voices (Qwen3-TTS) - October 2026
 
 - New voice provider: **Qwen3-TTS** on your own NVIDIA GPU, through a small Python server in `tts-server/` (`npm run tts:setup` once, then `npm run tts`). It's free, so it voices a few more lines ahead than ElevenLabs does. On an RTX 4070 it runs about 2.8x faster than real time with faster-qwen3-tts's CUDA graphs.

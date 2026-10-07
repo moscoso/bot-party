@@ -1,6 +1,6 @@
 import {
     ConfigField, GameContext, GameDefinition, GameOutcome, GameRecord, Moment, PlayerId, ReactionFrequency, SPECTATORS, Seat,
-    collectReactions, isTone, only, reactionFrequencyField, readConfigFields,
+    collectReactions, only, reactionFrequencyField, readConfigFields, spokenWith,
 } from "../../engine";
 import { DeckPreset, buildDeck, describeDeck } from "./deck";
 import * as P from "./prompts";
@@ -15,6 +15,8 @@ export interface OnuwConfig {
     deck: DeckPreset;
     customDeck: string;
     dayRounds: number;
+    /** How long each statement may run: punchy (about 35 words) or full (up to 60, as it used to be) */
+    speechLength: P.SpeechLength;
     reactionFrequency: ReactionFrequency;
     /** Resolved deck of players + 3 cards */
     roles: RoleId[];
@@ -39,6 +41,14 @@ const configFields = (): ConfigField[] => [
         help: "Only used with the Custom deck. Exactly players + 3 cards.",
     },
     { key: "dayRounds", label: "Discussion rounds", type: "number", default: 3, min: 1, max: 6, help: "Each player speaks once per round before the vote." },
+    {
+        key: "speechLength", label: "Speech length", type: "select", default: "punchy",
+        options: [
+            { value: "punchy", label: "Punchy (about 35 words, one sharp point)" },
+            { value: "full", label: "Full (up to 60 words)" },
+        ],
+        help: "How long each player talks per turn. Punchy keeps the day moving; full leaves room for detailed cases.",
+    },
     reactionFrequencyField("rare"),
 ];
 
@@ -364,14 +374,17 @@ class OnuwGame {
         for (let round = 1; round <= rounds; round++) {
             ctx.phase("discussion", `Discussion - round ${round}`, { round, totalRounds: rounds });
             for (const p of order) {
-                const v = await ctx.decide(p.id, P.statementSpec(round, rounds, this.dayContext(p.id)));
+                const v = await ctx.decide(p.id, P.statementSpec(round, rounds, this.dayContext(p.id), { length: ctx.config.speechLength, others: this.others(p.id) }));
                 const claim = v.CLAIM !== "no claim" ? v.CLAIM : undefined;
                 if (claim) {
                     this.claims.set(p.id, claim);
                     ctx.emit("onuw.claim", { playerId: p.id, role: claim, round });
                 }
+                // Who the statement is aimed at, so stages and cameras can turn to them
+                const to = v.TALKING_TO && v.TALKING_TO !== P.EVERYONE ? this.byName(v.TALKING_TO).id : undefined;
                 ctx.say(p.id, v.STATEMENT, "statement", {
-                    tone: v.TONE,
+                    to,
+                    ...spokenWith(v),
                     label: claim ? `claims ${claim}` : undefined,
                     text: `🗣️ ${p.name}${claim ? ` [claims ${claim}]` : ""}: "${v.STATEMENT}"`,
                 });
@@ -398,7 +411,7 @@ class OnuwGame {
         for (const [voterId, v] of ballots) {
             const target = this.byName(v.VOTE).id;
             votes.set(voterId, target);
-            ctx.emit("vote.cast", { ballot: "final", voterId, choice: v.VOTE, reason: v.REASON, ...(isTone(v.TONE) ? { tone: v.TONE } : {}) }, { text: `🗳️ ${this.name(voterId)} → ${v.VOTE}: "${v.REASON}"` });
+            ctx.emit("vote.cast", { ballot: "final", voterId, choice: v.VOTE, reason: v.REASON, ...spokenWith(v) }, { text: `🗳️ ${this.name(voterId)} → ${v.VOTE}: "${v.REASON}"` });
         }
 
         const finalRoles = new Map([...table.seats].map(([id, card]) => [id, effectiveRole(card)]));
