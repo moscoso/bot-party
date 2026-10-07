@@ -24,7 +24,7 @@ No API keys yet? `npm run demo` starts the app with fake AI players that make ra
 - Pick a game from the library, seat a table (any mix of Claude, GPT, Gemini and humans, each with a personality), or use a one-click preset like *Model showdown* or *Chaos table*.
 - Watch on a visual board, or read the log with every AI prompt and reply. Spoken lines carry a tone (shown as the speaker's expression).
 - Turn on voices when you want them. **Qwen3-TTS** runs free on your own NVIDIA GPU and performs every line in its tone (see [tts-server/README.md](tts-server/README.md)); **ElevenLabs** needs no GPU and bills new lines. Voices are off by default, each player keeps one voice (picked per seat or handed out in turn), and lines voiced once replay free.
-- Choose whose eyes you watch through: **all-seeing** (every secret and each AI's private plan), **audience** (public only, and you guess the culprit along with the bots), or **one player's seat**.
+- Choose whose eyes you watch through: **all-seeing** (every secret, and each AI's thoughts just before it acts), **audience** (public only, and you guess the culprit along with the bots), or **one player's seat**.
 - Take a seat yourself. You get forms for your decisions and see only what your seat would see.
 - A live meter shows tokens and estimated cost. Set a token budget to cap a game.
 

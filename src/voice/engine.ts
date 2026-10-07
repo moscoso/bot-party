@@ -33,6 +33,8 @@ export interface SpeechRequest {
     delivery?: string;
     /** Said by the narrator rather than a player */
     narrator?: boolean;
+    /** A player's private thought, heard only by all-seeing viewers: said quietly, to themselves */
+    aside?: boolean;
 }
 
 export interface Speech {

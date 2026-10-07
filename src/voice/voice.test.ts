@@ -10,7 +10,7 @@ import { createOnuw } from "../games/onuw";
 import { createApp } from "../server/app";
 import { DEFAULT_NARRATOR, DEFAULT_VOICES, configuredVoices, wordsFromAlignment } from "./elevenlabs";
 import { VoiceUnavailableError } from "./engine";
-import { NARRATOR_DIRECTION, QWEN_PRESETS, TONE_DIRECTION } from "./qwen";
+import { ASIDE_DIRECTION, NARRATOR_DIRECTION, QWEN_PRESETS, TONE_DIRECTION } from "./qwen";
 import { VoiceService } from "./service";
 
 const VOICE_IDS = DEFAULT_VOICES.map(v => v.id);
@@ -109,8 +109,9 @@ describe("VoiceService with ElevenLabs", () => {
         expect(readFileSync(voices.audioPath(a.id)!, "utf8")).toBe("mp3:Hello there");
         // Clips voiced before there was a second provider keep their cache keys
         expect(a.id).toBe(createHash("sha256").update(`eleven_turbo_v2_5|${VOICE_IDS[0]}|Hello there`).digest("hex").slice(0, 24));
-        // ElevenLabs doesn't take direction, so the tone doesn't change the clip
+        // ElevenLabs doesn't take direction, so neither the tone nor saying it as a thought changes the clip
         expect(voices.clipId("Hello there", VOICE_IDS[0], { tone: "anger" })).toBe(a.id);
+        expect(voices.clipId("Hello there", VOICE_IDS[0], { aside: true })).toBe(a.id);
 
         // A different voice is a different clip; a cached one is free even without a key
         await voices.line("Hello there", VOICE_IDS[1]);
@@ -168,6 +169,12 @@ describe("VoiceService with Qwen3-TTS", () => {
         expect(qwen.calls.filter(c => c.path === "/speak").at(-1)!.body.instruct).toBe(`${TONE_DIRECTION.anger} Delivery: mock outrage.`);
         expect(acted).toMatchObject({ tone: "anger", delivery: "mock outrage" });
         expect(acted.id).not.toBe(angry.id);
+
+        // A thought (an aside) is said quietly to themselves, whatever the tone, and is its own clip
+        const aside = await voices.line("You were awake last night!", "aiden", { aside: true });
+        expect(qwen.calls.filter(c => c.path === "/speak").at(-1)!.body.instruct).toBe(ASIDE_DIRECTION);
+        expect(aside).toMatchObject({ voice: "aiden", direction: ASIDE_DIRECTION });
+        expect([angry.id, calm.id, acted.id]).not.toContain(aside.id);
 
         // Cached lines play without asking the server again
         const speaks = qwen.calls.filter(c => c.path === "/speak").length;
@@ -282,6 +289,8 @@ describe("voice API", () => {
             const clip = await post("/api/voice/line", { text: "I saw you!", seat: 1, tone: "anger", provider: "qwen" });
             expect(clip).toMatchObject({ provider: "qwen", voice: pool[1].id, direction: TONE_DIRECTION.anger });
             expect(qwen.calls.at(-1)!.body.instruct).toBe(TONE_DIRECTION.anger);
+            // A player's thought, for all-seeing viewers, is voiced quietly as an aside
+            expect(await post("/api/voice/line", { text: "I saw you!", seat: 1, aside: true, provider: "qwen" })).toMatchObject({ voice: pool[1].id, direction: ASIDE_DIRECTION });
 
             // Design a voice, keep it, speak with it, delete it
             expect(await post("/api/voices/design", { description: "A gravelly sea captain" })).toMatchObject({ draft: "draft1", durationMs: 9000 });

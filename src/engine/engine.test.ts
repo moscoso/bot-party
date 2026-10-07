@@ -19,8 +19,10 @@ const pickSpec = (options: string[]): DecisionSpec => ({
 describe("decisions", () => {
     it("formats a reply block the mock and models can follow", () => {
         const block = formatInstructions(pickSpec(["Alice", "Bob"]));
-        expect(block).toContain("PLAN: <");
-        expect(block).not.toMatch(/reasoning/i);
+        // The plan comes first (it's also the thought all-seeing viewers see before the player acts), in the player's
+        // own voice; never framed as "reasoning", which trips reasoning-extraction classifiers
+        expect(block.split("\n")[1]).toMatch(/^PLAN: <your game plan .*first person, in your own voice/);
+        expect(block).not.toMatch(/reasoning|thinking|thought/i);
         expect(block).toContain("TARGET: <one of: Alice | Bob>");
         expect(block).toContain("WHY: <Why (max 10 words)>");
     });

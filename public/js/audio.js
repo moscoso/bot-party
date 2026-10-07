@@ -56,6 +56,11 @@ export class AudioManager {
 		return this.info ? !!this.details?.available : this.loadError ? false : null;
 	}
 
+	/** Thoughts are voiced only when it's free: they would add as many lines again to a bill */
+	get voicesThoughts() {
+		return this.details?.billed !== true;
+	}
+
 	/** How many upcoming lines to voice ahead of the playhead: more when it's free */
 	get prefetchLines() {
 		return this.details?.billed === false ? 4 : 2;
@@ -105,13 +110,13 @@ export class AudioManager {
 		this.element.volume = this.volume;
 	}
 
-	/** The server's clip for a line (generated on first request, cached after) */
-	clip(text, playerId, { tone, delivery } = {}) {
+	/** The server's clip for a line (generated on first request, cached after). An aside is a player's thought. */
+	clip(text, playerId, { tone, delivery, aside } = {}) {
 		const narrator = !playerId;
 		const { voice, seat } = narrator ? {} : this.seatOf(playerId);
-		const key = `${this.provider}|${narrator ? "narrator" : `${voice}#${seat}`}|${tone ?? ""}|${delivery ?? ""}|${text}`;
+		const key = `${this.provider}|${narrator ? "narrator" : `${voice}#${seat}`}|${aside ? "aside" : `${tone ?? ""}|${delivery ?? ""}`}|${text}`;
 		if (!this.clips.has(key)) {
-			this.clips.set(key, api.post("/api/voice/line", { text, voice, seat, narrator, tone, delivery, provider: this.provider }).catch(err => {
+			this.clips.set(key, api.post("/api/voice/line", { text, voice, seat, narrator, tone, delivery, aside, provider: this.provider }).catch(err => {
 				this.clips.delete(key);
 				throw err;
 			}));
@@ -120,21 +125,21 @@ export class AudioManager {
 	}
 
 	/** Start generating a line that's about to be spoken, so playback doesn't stall */
-	prefetch(text, playerId, { tone, delivery } = {}) {
-		if (this.enabled && text && this.info) this.clip(text, playerId, { tone, delivery }).catch(() => {});
+	prefetch(text, playerId, { tone, delivery, aside } = {}) {
+		if (this.enabled && text && this.info) this.clip(text, playerId, { tone, delivery, aside }).catch(() => {});
 	}
 
 	/**
 	 * Speak and resolve when done (or after a timeout, so playback never hangs). Resolves true if the line was
 	 * voiced; onStart(clip) fires when the audio actually starts, with the clip's word timings for lip sync.
 	 */
-	async speak(text, playerId, { onStart, tone, delivery } = {}) {
+	async speak(text, playerId, { onStart, tone, delivery, aside } = {}) {
 		if (!this.enabled || !text) return false;
 		await this.ready;
 		let clip;
 		try {
 			if (!this.info) throw new Error(this.loadError ?? "Voices not loaded");
-			clip = await this.clip(text, playerId, { tone, delivery });
+			clip = await this.clip(text, playerId, { tone, delivery, aside });
 		} catch (err) {
 			// No key / voice server not running and not cached: say so once, then keep playing without voices
 			if (!this.warned) {

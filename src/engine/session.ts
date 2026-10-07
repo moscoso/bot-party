@@ -40,7 +40,7 @@ const TABLE_PROTOCOL = `
 HOW THIS TABLE WORKS:
 - You're one of several players (AI models and maybe humans) at a party game table.
 - Each message you get starts with what happened since your last turn, then one decision to make.
-- Always reply in the exact line format requested. Your PLAN line stays private; the game says what else is shared.
+- Always reply in the exact line format requested. Your PLAN line stays private (write it the way you'd mutter your plan to yourself, not as notes); the game says what else is shared.
 - Stay in character as a player. Keep public lines punchy and human - no corporate speak.
 - Your spoken lines are performed out loud, with your face and voice:
   - TONE is the emotion behind the line. Match the moment instead of defaulting to confident: accused or cornered -> anger or fear; catching someone out -> surprise or disgust; bluffing -> confident or playful; teasing -> playful; things going your way -> happy or excited; losing -> sad; unimpressed -> bored; genuinely lost -> confused. Neutral is for plain facts.

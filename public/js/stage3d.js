@@ -277,15 +277,22 @@ export class Stage3D {
 
 	/**
 	 * A spoken line starting now: caption it word by word (the narrator's lines are in the banner), and lip sync
-	 * to a silent clip as long as the line (the board plays the real voice)
+	 * to a silent clip as long as the line (the board plays the real voice). An aside is a thought: no lip
+	 * movement, and the thinker looks out at the audience while the others carry on.
 	 */
-	line({ playerId, text, words, startedAt }) {
+	line({ playerId, text, words, startedAt, aside }) {
 		const player = this.players.find(p => p.id === playerId);
-		if (player) this.subtitles.speak(player.name, text, words, startedAt);
+		if (player) this.subtitles.speak(player.name, text, words, startedAt, aside ? { tag: "💭 thinks", aside: true } : {});
 		else this.subtitles.clear();
 		const head = this.head(playerId);
 		if (!head || !this.audioCtx || !this.visible || !words.length) return;
 		const durationMs = words.at(-1).endMs + 250;
+		if (aside) {
+			head.stopSpeaking();
+			head.speakTo = null;
+			head.lookAtCamera(durationMs);
+			return;
+		}
 		const silence = this.audioCtx.createBuffer(1, Math.ceil((this.audioCtx.sampleRate * durationMs) / 1000), this.audioCtx.sampleRate);
 		head.stopSpeaking();
 		head.speakAudio({

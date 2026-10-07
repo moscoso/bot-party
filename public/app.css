@@ -106,7 +106,7 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .replay-header { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .replay-header h2 { margin: 0; }
 .game-view-toggle { flex-wrap: wrap; }
-.viewer-select, .voice-provider {
+.viewer-select, .voice-provider, .thoughts-select {
 	background: var(--bg);
 	color: var(--text);
 	border: 1px solid var(--border);
@@ -292,11 +292,19 @@ label.content-item { justify-content: flex-start; cursor: pointer; }
 	.grid-cell { font-size: 0.6rem; padding: 0.45rem 0.1rem; }
 }
 
-/* Private plans: a side feed plus a marker on the planning player's card (never in the speech stack) */
+/* AI thoughts: a side feed, a marker on the thinking player's card, and a cloud by their seat (never in the speech stack) */
 .plans-feed .plans-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 22rem; overflow: auto; }
 .plan-entry { border-left: 2px dashed var(--accent-dim); padding-left: 0.5rem; font-size: 0.8rem; font-style: italic; }
 .plan-entry strong { font-style: normal; }
 .player-card.planning::after { content: "💭"; position: absolute; top: -12px; left: -10px; font-size: 1.1rem; }
+.player-ring-container > .thought-popup {
+	position: absolute; translate: -50% -118%; z-index: 7; pointer-events: none; width: max-content; max-width: min(300px, 60%);
+	padding: 0.55rem 0.8rem; border-radius: 18px; background: #241d36; border: 1px dashed var(--accent-dim);
+	font-size: 0.85rem; line-height: 1.35; font-style: italic; color: #ddd3fb; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+	animation: thoughtIn 0.35s ease;
+}
+.thought-popup .thought-label { display: block; margin-bottom: 0.15rem; font-style: normal; font-weight: 700; font-size: 0.72rem; color: var(--accent); }
+@keyframes thoughtIn { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
 
 /* ==================== 2D characters (faces.js) ==================== */
 svg.face { display: block; width: 100%; height: auto; overflow: visible; }
@@ -370,6 +378,23 @@ svg.face { display: block; width: 100%; height: auto; overflow: visible; }
 	white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 .stage-bubble.pop { animation: stagePop 0.25s ease; }
+.stage-cloud {
+	position: absolute; bottom: 92%; left: 50%; translate: -50% 0; z-index: 6; width: max-content; max-width: min(240px, 175%);
+	padding: 7px 12px; border-radius: 18px; background: #f4f0ff; color: #2b2340; font-size: 0.74rem; line-height: 1.3; font-style: italic;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.stage-cloud .cloud-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.stage-cloud::before, .stage-cloud::after { content: ""; position: absolute; border-radius: 50%; background: #f4f0ff; }
+.stage-cloud::before { width: 11px; height: 11px; bottom: -8px; left: 44%; }
+.stage-cloud::after { width: 6px; height: 6px; bottom: -16px; left: 40%; }
+.stage-cloud[data-side="left"] { left: 6%; translate: 0 0; }
+.stage-cloud[data-side="right"] { left: auto; right: 6%; translate: 0 0; }
+.stage-cloud[data-side="left"]::before { left: 22%; }
+.stage-cloud[data-side="left"]::after { left: 19%; }
+.stage-cloud[data-side="right"]::before { left: auto; right: 22%; }
+.stage-cloud[data-side="right"]::after { left: auto; right: 19%; }
+.stage-cloud.pop { animation: stagePop 0.3s ease; }
+.stage-cloud[hidden] { display: none; }
 .stage-thinking { position: absolute; top: 4%; right: 12%; z-index: 5; display: flex; gap: 4px; padding: 6px 9px; border-radius: 12px; background: rgba(255, 255, 255, 0.92); }
 .stage-thinking i { width: 6px; height: 6px; border-radius: 50%; background: #6b5b95; animation: stageThink 1s infinite; }
 .stage-thinking i:nth-child(2) { animation-delay: 0.15s; }
@@ -386,6 +411,9 @@ svg.face { display: block; width: 100%; height: auto; overflow: visible; }
 .sub-tag { font-size: 0.75rem; color: var(--muted); margin-right: 0.5rem; }
 .sub-text span { color: var(--muted); transition: color 0.12s; }
 .sub-text span.said { color: var(--text); }
+.stage-subtitle.aside .sub-text { font-style: italic; }
+.stage-subtitle.aside .sub-text span.said { color: #cdbcff; }
+.stage-subtitle.aside .sub-tag { color: var(--accent); }
 @keyframes stagePop { from { scale: 0.6; opacity: 0; } to { scale: 1; opacity: 1; } }
 @keyframes stageBanner { from { translate: -50% -8px; opacity: 0; } to { translate: -50% 0; opacity: 1; } }
 @keyframes stageThink { 0%, 100% { opacity: 0.3; translate: 0 0; } 50% { opacity: 1; translate: 0 -3px; } }
@@ -406,3 +434,4 @@ svg.face { display: block; width: 100%; height: auto; overflow: visible; }
 .item-actions { display: flex; gap: 0.25rem; flex-shrink: 0; }
 .warning-text, .help.warning-text { color: #f59e0b; }
 .voice-provider { max-width: 11rem; }
+.thoughts-select { max-width: 13rem; }

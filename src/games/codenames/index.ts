@@ -42,7 +42,7 @@ export function createCodenames(): GameDefinition<CodenamesConfig> {
     return {
         id: "codenames",
         name: "Codenames",
-        version: "2026.10.2",
+        version: "2026.10.3",
         tagline: "Two spymasters, one-word clues, and an assassin hiding in the grid.",
         description: "Two teams race to find their agents among 25 words. Each team's spymaster sees the secret key and gives one-word clues; their operatives guess. Touch the assassin and your team loses on the spot.",
         rules: [

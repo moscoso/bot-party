@@ -48,7 +48,8 @@ export class Stage2D {
 			const face = new Face(designFor(player));
 			const bubble = h("div", { class: "stage-bubble", hidden: true });
 			const thinking = h("div", { class: "stage-thinking", hidden: true }, h("i"), h("i"), h("i"));
-			const el = h("figure", { class: "stage-seat" }, bubble, thinking, face.el);
+			const cloud = h("div", { class: "stage-cloud", hidden: true });
+			const el = h("figure", { class: "stage-seat" }, bubble, thinking, cloud, face.el);
 			const role = h("div", { class: "plate-role" });
 			const plate = h("div", { class: "stage-plate" },
 				h("div", { class: "plate-name" }, player.name),
@@ -56,7 +57,7 @@ export class Stage2D {
 				role);
 			this.cast.append(el);
 			this.desk.append(plate);
-			this.seats.set(player.id, { player, face, el, plate, role, bubble, thinking });
+			this.seats.set(player.id, { player, face, el, plate, role, bubble, thinking, cloud });
 		}
 	}
 
@@ -122,6 +123,7 @@ export class Stage2D {
 				return this.reset(d.players);
 
 			case "phase.started":
+				this.hideClouds();
 				this.setNight(d.phase === "night");
 				clear(this.phase, d.label, d.round && d.totalRounds ? h("span", { class: "muted" }, ` · ${d.round}/${d.totalRounds}`) : null);
 				this.focus(null);
@@ -144,11 +146,13 @@ export class Stage2D {
 			case "decision.resolved":
 				if (!s) return;
 				s.thinking.hidden = true;
+				s.cloud.hidden = true;
 				if (this.night) { s.face.setEyesClosed(true); s.el.classList.remove("awake"); }
 				return;
 
 			case "player.spoke":
 				if (!s) return;
+				this.hideClouds();
 				s.face.setTone(d.tone ?? "neutral");
 				this.focus(d.playerId, d.to);
 				this.subtitles.show(s.player.name, d.text, d.label);
@@ -163,6 +167,7 @@ export class Stage2D {
 
 			case "vote.cast": {
 				if (!s) return;
+				this.hideClouds();
 				const target = this.byName(d.choice);
 				if (d.tone) s.face.setTone(d.tone);
 				this.focus(d.voterId);
@@ -207,12 +212,42 @@ export class Stage2D {
 		}
 	}
 
-	/** A spoken line starting now: lip sync the speaker and caption it word by word (the narrator's lines are in the banner) */
-	line({ playerId, text, words, startedAt }) {
+	/**
+	 * A spoken line starting now: lip sync the speaker and caption it word by word (the narrator's lines are in
+	 * the banner). An aside is a thought: see think().
+	 */
+	line({ playerId, text, words, startedAt, aside }) {
 		const s = this.seat(playerId);
+		this.hideClouds();
+		if (aside) return this.think(s, text, words, startedAt);
 		s?.face.speak(visemesForWords(words), startedAt);
 		if (s) this.subtitles.speak(s.player.name, text, words, startedAt);
 		else this.subtitles.clear();
+	}
+
+	/**
+	 * A thought, just before the player acts: a cloud over their head and an italic caption. Nobody else hears it,
+	 * so their lips stay still, nobody turns to look, and they gaze off, thinking.
+	 */
+	think(s, text, words, startedAt) {
+		if (!s) return;
+		s.thinking.hidden = true;
+		s.face.stopSpeaking();
+		// Seats either side of centre gaze (and grow their cloud) toward the middle, so the cloud stays on stage
+		const middle = (this.order.length - 1) / 2, i = this.index(s.player.id);
+		s.face.lookAt(i < middle ? 0.45 : i > middle ? -0.45 : 0, -0.7);
+		s.cloud.dataset.side = i < middle ? "left" : i > middle ? "right" : "middle";
+		clear(s.cloud, h("span", { class: "cloud-text" }, text));
+		s.cloud.hidden = false;
+		s.cloud.classList.remove("pop");
+		void s.cloud.offsetWidth;
+		s.cloud.classList.add("pop");
+		// It stays up (even while paused) until the decision it belongs to resolves, which comes right after it
+		this.subtitles.speak(s.player.name, text, words, startedAt, { tag: "💭 thinks", aside: true });
+	}
+
+	hideClouds() {
+		this.seats.forEach(s => { s.cloud.hidden = true; });
 	}
 
 	destroyFaces() {

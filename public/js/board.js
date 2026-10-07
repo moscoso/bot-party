@@ -12,7 +12,7 @@ const PACE = {
 	speech: [1000, 260, 12000],
 	reaction: [700, 200, 4000],
 	announce: [800, 220, 6000],
-	plan: [300, 90, 2500],
+	thought: [800, 240, 9000],
 };
 
 /** Faces for the tone a line is delivered with (same vocabulary as MetaHuman moods; see docs/EVENTS.md) */
@@ -74,7 +74,11 @@ export class BoardView {
 		this.queue = [];
 		this.speed = 1;
 		this.paused = false;
-		this.showPlans = false;
+		/**
+		 * AI thoughts (each decision's private PLAN line), for all-seeing viewers: "off", "moves" (played before the
+		 * player's own line, vote or night action; thoughts behind reactions only go to the side feed) or "all"
+		 */
+		this.thoughts = "off";
 		this.instantUntil = 0;
 		this.running = false;
 		this.build();
@@ -104,13 +108,26 @@ export class BoardView {
 		clear(this.center);
 		clear(this.narrator);
 		clear(this.grid);
+		this.clearThoughts();
 		this.grid.hidden = true;
 		this.renderStatus();
 		this.container.classList.remove("night");
 	}
 
 	setSpeed(speed) { this.speed = speed; }
-	setShowPlans(show) { this.showPlans = show; }
+	setThoughts(mode) { this.thoughts = mode; }
+
+	/** Whether a thought plays out (shown, and voiced quietly when voices are on) before the player acts */
+	performs(event) {
+		if (event.type !== "player.thought" || this.thoughts === "off") return false;
+		return this.thoughts === "all" || event.data.decision !== "core.react";
+	}
+
+	/** What gets voiced for an event: its spoken line, or a thought that plays out (an aside) */
+	lineOf(event) {
+		if (this.performs(event) && this.audio?.voicesThoughts) return { speakerId: event.data.playerId, text: event.data.text, aside: true };
+		return spokenLine(event);
+	}
 
 	setPaused(paused) {
 		this.paused = paused;
@@ -222,12 +239,12 @@ export class BoardView {
 	 */
 	prefetchAhead(current) {
 		if (!this.audio?.enabled) return;
-		const now = current && current.seq > this.instantUntil ? spokenLine(current) : null;
+		const now = current && current.seq > this.instantUntil ? this.lineOf(current) : null;
 		if (now) this.audio.prefetch(now.text, now.speakerId, now);
 		let found = 0;
 		for (const event of this.queue) {
 			if (event.seq <= this.instantUntil) continue;
-			const line = spokenLine(event);
+			const line = this.lineOf(event);
 			if (!line) continue;
 			this.audio.prefetch(line.text, line.speakerId, line);
 			// Only what you actually watch gets voiced: a couple of lines ahead, more when voices are free
@@ -238,17 +255,38 @@ export class BoardView {
 	clearTable() {
 		clear(this.bubbles);
 		clear(this.center);
+		this.clearThoughts();
 		this.cards.forEach(card => card.classList.remove("active", "target"));
 	}
 
 	/**
+	 * A thought plays out before the player acts: in a cloud by their seat, voiced quietly when voices are on.
+	 * It stays out of the speech stack, so it never pushes a line off the table, and stays up (even while paused)
+	 * until the decision it belongs to resolves, which comes right after it.
+	 */
+	think(playerId, text, instant) {
+		const card = this.card(playerId);
+		if (!card || instant) return 0;
+		this.clearThoughts();
+		this.container.append(h("div", { class: "thought-popup", style: { left: card.style.left, top: card.style.top } },
+			h("span", { class: "thought-label" }, `💭 ${this.name(playerId)} thinks`), h("span", { class: "thought-text" }, text)));
+		return this.speakOrWait(text, playerId, instant, PACE.thought, { aside: true });
+	}
+
+	clearThoughts() {
+		this.container?.querySelectorAll(".thought-popup").forEach(cloud => cloud.remove());
+	}
+
+	/**
 	 * Voice the line when voices are on; otherwise hold it on screen long enough to read. Presenters hear when
-	 * the line starts, with word timings: the voice's own, or an estimate over the time it stays up.
+	 * the line starts, with word timings: the voice's own, or an estimate over the time it stays up. An aside
+	 * (a thought) is voiced only when that's free.
 	 */
 	async speakOrWait(text, playerId, instant, pace = PACE.speech, voice = {}) {
 		if (instant) return 0;
-		const started = words => this.presenters.forEach(p => p.line?.({ playerId, text, words, startedAt: performance.now() }));
-		if (this.audio?.enabled) {
+		const aside = !!voice.aside;
+		const started = words => this.presenters.forEach(p => p.line?.({ playerId, text, words, startedAt: performance.now(), aside }));
+		if (this.audio?.enabled && (!aside || this.audio.voicesThoughts)) {
 			const voiced = await this.audio.speak(text, playerId, {
 				...voice,
 				onStart: clip => started(clip.words?.length ? clip.words : estimateWords(text, clip.durationMs)),
@@ -315,21 +353,23 @@ export class BoardView {
 
 			case "decision.resolved":
 				this.card(d.playerId)?.classList.remove("thinking");
+				this.clearThoughts();
 				return 0;
 
 			case "player.thought": {
-				// Plans are private: they go to the side feed, never into the table's speech stack
-				if (!this.showPlans) return 0;
+				// Every thought goes to the side feed; the ones that play out come just before the player acts
+				if (this.thoughts === "off") return 0;
 				const card = this.card(d.playerId);
 				if (card) {
 					card.classList.add("planning");
 					clearTimeout(card.planTimer);
 					card.planTimer = setTimeout(() => card.classList.remove("planning"), 2500);
 				}
-				return instant ? 0 : readTime(d.text, PACE.plan);
+				return this.performs(event) ? this.think(d.playerId, d.text, instant) : 0;
 			}
 
 			case "player.spoke": {
+				this.clearThoughts();
 				this.cards.forEach(card => card.classList.remove("active", "target"));
 				this.card(d.playerId)?.classList.add("active");
 				if (d.to) this.card(d.to)?.classList.add("target");

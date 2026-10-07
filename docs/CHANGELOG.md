@@ -4,6 +4,14 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Thoughts before they act - October 2026
+
+- All-seeing viewers now see each AI's thought just before it acts: a cloud by its seat and an italic 💭 caption. With Qwen3-TTS voices on, the thought is said quietly to themselves first. The stages keep the thinker's lips still and nobody turns to look, since nobody at the table hears it.
+- The thought is the private plan every AI reply already started with, now written in first person in the player's own voice (30 words at most). So it costs no extra AI calls, and it's the plan the player really acted on, not something written for show. In a test game, the wolf thought "I'll claim Troublemaker with a swap that breaks nothing", then said "Relax, I'm the Troublemaker."
+- Pick how many play next to the viewer: before each player's own move (the default), every thought (also listeners reacting or keeping quiet), or none. Every thought is listed beside the board and in the log either way. This replaces the 💭 Plans button.
+- ElevenLabs doesn't voice thoughts, which would add as many lines again to the bill; they show for their reading time instead.
+- Game versions are now 2026.10.3, because the plan's wording changed.
+
 ### Livelier, cheaper table talk - October 2026
 
 - AI players now write an actor's note with every spoken line ("mock outrage", "low and conspiratorial"). Qwen3-TTS voices act it out on top of the tone, and the board shows it next to the speaker. The table's rules also explain when each tone fits, so lines stop defaulting to "confident" (half of all lines in recent games).

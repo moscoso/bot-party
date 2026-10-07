@@ -38,7 +38,7 @@ export function mountGameView(root, opts) {
 	const stage = new Stage2D(stageEl);
 	const stage3d = new Stage3D(stage3dEl);
 	const board = new BoardView(boardEl, { audio, onShown: event => onShown(event), presenters: [stage, stage3d] });
-	const prefs = store.get("bp.view", { view: "visual", speed: 1, plans: false, volume: 0.8 });
+	const prefs = store.get("bp.view", { view: "visual", speed: 1, volume: 0.8 });
 
 	const setView = view => {
 		prefs.view = view;
@@ -130,19 +130,17 @@ export function mountGameView(root, opts) {
 	});
 	audio.setVolume(prefs.volume);
 
-	const plansBtn = viewer.kind === "omniscient" ? h("button", {
-		class: `control-btn${prefs.plans ? " active" : ""}`, title: "Show each AI's private plan",
-		onclick: () => {
-			prefs.plans = !prefs.plans;
+	// AI thoughts (each AI's private plan, written before it acts) are for all-seeing viewers only
+	const thoughtsSelect = viewer.kind === "omniscient" ? h("select", {
+		class: "thoughts-select",
+		title: "AI thoughts: each AI's private plan, played just before it acts (voiced quietly when voices are free). Every thought is listed beside the board.",
+		onchange: e => {
+			prefs.thoughts = e.target.value;
 			store.set("bp.view", prefs);
-			plansBtn.classList.toggle("active", prefs.plans);
-			board.setShowPlans(prefs.plans);
-			log.setShowPlans(prefs.plans);
-			plansFeed.hidden = !prefs.plans;
+			showThoughts(prefs.thoughts);
 		},
-	}, "💭 Plans") : null;
-	board.setShowPlans(viewer.kind === "omniscient" && prefs.plans);
-	log.setShowPlans(viewer.kind === "omniscient" && prefs.plans);
+	}, [["moves", "💭 Thoughts before moves"], ["all", "💭 Every thought"], ["off", "💭 Thoughts off"]].map(([value, label]) =>
+		h("option", { value, selected: value === (prefs.thoughts ?? "moves") }, label))) : null;
 
 	const viewerSelect = h("select", { class: "viewer-select", title: "Whose eyes to watch through", onchange: e => opts.onViewerChange(e.target.value) },
 		h("option", { value: "omniscient" }, "👁️ All-seeing"),
@@ -163,18 +161,23 @@ export function mountGameView(root, opts) {
 		pauseBtn, h("div", { class: "speed-controls" }, h("span", { class: "speed-label" }, "Speed:"), speeds),
 		h("button", { class: "control-btn", title: "Skip ahead to the latest event", onclick: () => board.flush() }, "⏭ Catch up"),
 		h("div", { class: "divider" }), h("div", { class: "audio-controls" }, voiceBtn, providerSelect, volume),
-		plansBtn, h("div", { class: "divider" }), viewerSelect, stopBtn, meter);
+		thoughtsSelect, h("div", { class: "divider" }), viewerSelect, stopBtn, meter);
 
 	clear(root, toolbar, h("div", { class: "game-layout" }, h("div", { class: "game-main" }, boardEl, stageEl, stage3dEl, logEl), side));
 	side.append(decisionEl);
 	setView(prefs.view);
 
-	// ---------------------------------------------------------------- private plans (all-seeing viewers)
+	// ---------------------------------------------------------------- AI thoughts (all-seeing viewers)
 
-	const plansList = h("div", { class: "plans-list" }, h("p", { class: "muted" }, "Each AI's private plan appears here as it decides."));
-	const plansFeed = h("div", { class: "side-card plans-feed", hidden: !(viewer.kind === "omniscient" && prefs.plans) },
-		h("h3", {}, "💭 Private plans"), plansList);
+	const plansList = h("div", { class: "plans-list" }, h("p", { class: "muted" }, "Every AI thought (its private plan) appears here as it decides."));
+	const plansFeed = h("div", { class: "side-card plans-feed" }, h("h3", {}, "💭 Thoughts"), plansList);
 	side.append(plansFeed);
+	function showThoughts(mode) {
+		board.setThoughts(mode);
+		log.setShowPlans(mode !== "off");
+		plansFeed.hidden = mode === "off";
+	}
+	showThoughts(viewer.kind === "omniscient" ? prefs.thoughts ?? "moves" : "off");
 	const names = new Map(opts.players.map(p => [p.id, p.name]));
 	function addPlan(event) {
 		plansList.querySelector("p.muted")?.remove();

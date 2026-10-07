@@ -31,6 +31,8 @@ export interface LineOptions {
     tone?: Tone;
     delivery?: string;
     narrator?: boolean;
+    /** A player’s thought, voiced quietly to themselves (only all-seeing viewers hear thoughts) */
+    aside?: boolean;
 }
 
 export interface VoiceServiceOptions {
@@ -79,7 +81,7 @@ export class VoiceService {
 
     clipId(text: string, voice: string, options: LineOptions = {}): string {
         const engine = this.engine(options.provider);
-        const direction = engine.direction({ text, voice, tone: options.tone, delivery: options.delivery, narrator: options.narrator });
+        const direction = engine.direction({ text, voice, tone: options.tone, delivery: options.delivery, narrator: options.narrator, aside: options.aside });
         const key = `${engine.model}|${voice}|${speechText(text)}${direction ? `|${direction}` : ""}`;
         return createHash("sha256").update(key).digest("hex").slice(0, 24);
     }
@@ -140,7 +142,7 @@ export class VoiceService {
     private async generate(engine: VoiceEngine, id: string, text: string, voice: string, options: LineOptions): Promise<VoiceClip> {
         const status = await engine.status();
         if (!status.available) throw new VoiceUnavailableError(status.reason ?? `${engine.label} isn't available`);
-        const request = { text, voice, tone: options.tone, delivery: options.delivery, narrator: options.narrator };
+        const request = { text, voice, tone: options.tone, delivery: options.delivery, narrator: options.narrator, aside: options.aside };
         const speech = await engine.speak(request);
         const direction = engine.direction(request);
         const clip: VoiceClip = {

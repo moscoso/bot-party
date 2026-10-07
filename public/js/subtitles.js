@@ -17,12 +17,14 @@ export class Subtitles {
 		this.frame = 0;
 	}
 
-	show(name, text, tag) {
+	/** Put a line up: `aside` styles it as a thought rather than something said out loud */
+	show(name, text, tag, aside = false) {
 		cancelAnimationFrame(this.frame);
 		this.text = text;
 		const tokens = String(text).trim().split(/\s+/);
 		this.spans = tokens.map(w => h("span", {}, w + " "));
 		this.spokenAt = tokens.flatMap((token, i) => (spoken(token) ? [i] : []));
+		this.el.classList.toggle("aside", aside);
 		clear(this.el,
 			name ? h("span", { class: "sub-name" }, name) : null,
 			tag ? h("span", { class: "sub-tag" }, tag) : null,
@@ -31,10 +33,10 @@ export class Subtitles {
 
 	/**
 	 * A line starting now (the board calls this for every spoken line): caption it if it isn't on screen yet
-	 * (reactions have no caption of their own) and light it up as it's spoken
+	 * (reactions and thoughts have no caption of their own) and light it up as it's spoken
 	 */
-	speak(name, text, words, startedAt) {
-		if (this.text !== text) this.show(name, text);
+	speak(name, text, words, startedAt, { tag, aside = false } = {}) {
+		if (this.text !== text) this.show(name, text, tag, aside);
 		this.play(words, startedAt);
 	}
 
@@ -59,6 +61,7 @@ export class Subtitles {
 		this.spans = [];
 		this.spokenAt = [];
 		this.text = null;
+		this.el.classList.remove("aside");
 		clear(this.el);
 	}
 }

@@ -36,6 +36,9 @@ export const TONE_DIRECTION: Record<Tone, string> = {
 
 export const NARRATOR_DIRECTION = "Narrate like a storyteller hosting a mystery game: dramatic, suspenseful and clear.";
 
+/** A player's thought: an inner voice, so it sounds different from what they say out loud */
+export const ASIDE_DIRECTION = "Speak softly and quietly, as if thinking to yourself: low, intimate and unhurried.";
+
 /** Custom voice IDs (the voice server's rule) */
 const CUSTOM_ID = /^[a-z][a-z0-9_]{1,31}$/;
 
@@ -124,8 +127,9 @@ export class QwenEngine implements VoiceEngine {
     }
 
     /** The tone's direction plus the player's own actor's note, e.g. "Speak angrily, sharp and intense. Delivery: mock outrage." */
-    direction({ tone, delivery, narrator }: SpeechRequest): string {
+    direction({ tone, delivery, narrator, aside }: SpeechRequest): string {
         if (narrator) return NARRATOR_DIRECTION;
+        if (aside) return ASIDE_DIRECTION;
         return [tone ? TONE_DIRECTION[tone] : "", delivery ? `Delivery: ${delivery}.` : ""].filter(Boolean).join(" ");
     }
 

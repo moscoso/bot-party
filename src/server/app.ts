@@ -274,7 +274,7 @@ export function createApp(options: AppOptions): App {
         const narrator = body.narrator === true;
         const voice = narrator ? engine.narrator.id
             : voices.resolveVoice(typeof body.voice === "string" ? body.voice : undefined, Number.isInteger(body.seat) ? body.seat : 0, engine.id);
-        const clip = await voiceCall(() => voices.line(body.text, voice, { provider: engine.id, tone: isTone(body.tone) ? body.tone : undefined, delivery: cleanDelivery(body.delivery), narrator }));
+        const clip = await voiceCall(() => voices.line(body.text, voice, { provider: engine.id, tone: isTone(body.tone) ? body.tone : undefined, delivery: cleanDelivery(body.delivery), narrator, aside: body.aside === true }));
         // Versioned, because the audio is cached as immutable: a clip made again (after its cache was cleared) gets a new URL
         return { body: { ...clip, url: `/api/voice/${clip.id}.mp3?v=${Date.parse(clip.createdAt).toString(36)}` } };
     });

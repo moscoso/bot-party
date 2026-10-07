@@ -42,8 +42,9 @@ export interface DecisionSpec {
 }
 
 /**
- * Field for the player’s private game plan. Deliberately framed as an in-character plan, not "reasoning":
- * asking a model to write out its private reasoning trips reasoning-extraction safety classifiers.
+ * Field for the player’s private game plan, which all-seeing viewers see as the player's thought before it acts.
+ * Deliberately framed as an in-character plan, not "reasoning": asking a model to write out its private
+ * reasoning trips reasoning-extraction safety classifiers.
  */
 export const PLAN_FIELD = "PLAN";
 /** Older prompts and some models still write THOUGHT; treat it as the plan */
@@ -52,7 +53,7 @@ const PLAN_ALIASES = ["THOUGHT", "THOUGHTS", "NOTE", "NOTES"];
 /** Reply-format block appended to AI prompts */
 export function formatInstructions(spec: DecisionSpec): string {
     const lines = ["Reply with exactly these lines and nothing else:"];
-    if (spec.thought !== false) lines.push(`${PLAN_FIELD}: <one or two sentences: your game plan for this move (other players never see it)>`);
+    if (spec.thought !== false) lines.push(`${PLAN_FIELD}: <your game plan for this move in one or two short sentences, first person, in your own voice (max 30 words; other players never see it)>`);
     for (const field of spec.fields) {
         if (field.type === "choice") {
             lines.push(`${field.name}: <one of: ${field.options.map(o => o.value).join(" | ")}>`);

@@ -53,7 +53,9 @@ From that one spec the engine:
 
 `ctx.decideAll` asks several players at once for simultaneous moves such as votes. Nobody sees the others' answers until the game reveals them.
 
-> The private field is called `PLAN` on purpose. Asking a model to write out its "private reasoning" trips Anthropic's reasoning-extraction classifier on current Claude models.
+> The private field is called `PLAN` on purpose. Asking a model to write out its "private reasoning" trips Anthropic's reasoning-extraction classifier on current Claude models. It asks for the player's game plan in first person, in their own voice, and no more.
+
+The plan doubles as the AI's **thought**: the session emits it as `player.thought` (all-seeing viewers only) right before the decision resolves, so viewers can play it just before the line, vote or action it leads to. Thoughts come from the same reply as the move, so they cost nothing extra, and they're the plan the player really acted on, not a line written for the audience.
 
 ### Sessions
 
@@ -125,6 +127,8 @@ Guidelines:
 - It's text-driven. Word timing is accurate, but shapes inside a word are guessed from spelling ("though" and "tough" look alike), and the browser never analyzes the audio.
 
 **3D stage** (`public/js/stage3d.js`): TalkingHead converts the same words and timings to visemes itself (its English lip-sync module drives the avatars' Oculus viseme blend shapes). It's fed a silent clip as long as the line while Bot Party plays the real voice.
+
+**Thoughts** are voiced as asides: the same voice with a quiet, to-themselves direction (`ASIDE_DIRECTION`). The stages show them in a cloud and an italic caption, and skip the lip sync: the lips stay still because nobody at the table hears it.
 
 **Exports** include the clips and their word timings, so a renderer can run its own audio-driven animation. For example, the Unreal project uses MetaHuman's audio solve.
 
