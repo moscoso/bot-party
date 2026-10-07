@@ -106,3 +106,26 @@ Guidelines:
 ## Providers
 
 `src/agent/providers/catalog.ts` holds each provider's display name, stateful support, default model and env vars. Adapters implement `AIProvider` (`chat`, optional `chatStateful`, token usage). `Agent` keeps client-side history (stateless mode) or relies on the provider's server-side history (stateful mode). `npm run check-models` checks the configured models against each provider's live model list.
+
+## Voices and lip sync
+
+`spokenLine()` in `src/engine/spoken.ts` decides what is said out loud. `src/voice/` voices those lines on demand and caches each one as an MP3 plus **word timings**. Everything that moves a mouth works from the word timings, so the board, both stages and exports stay in step. They come from one of three places:
+
+| Source | How the timings are made |
+|---|---|
+| ElevenLabs | Character timestamps come back with the audio and are grouped into words (`wordsFromAlignment`) |
+| Qwen3-TTS (`tts-server/`) | Forced alignment of the finished audio: wav2vec2-base-960h scores each 20 ms frame against the line's letters, and a Viterbi search finds where each word starts and ends (`ctc_align`) |
+| Voices off | `estimateWords()` in `public/js/lipsync.js` spreads the words over the line's reading time, giving long words and punctuation more |
+
+**2D stage** (`public/js/lipsync.js`, `faces.js`):
+- `visemesForWords()` turns each word's spelling into mouth shapes by rule: m/b/p close the lips, oo/w pucker, f/v put teeth on the lip, and so on.
+- The shapes are the nine from [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync): A to H, plus X for rest. They're the classic cartoon mouth set.
+- Within a word's time, vowels hold longer than consonants, and pauses over 110 ms rest the mouth.
+- A shape is only numbers (how open, wide and round the mouth is, and how much teeth show). Every animation frame, the code-drawn SVG face eases toward the shape due at that moment, counted from when the audio started playing, and blends it with the tone's expression.
+- It's text-driven. Word timing is accurate, but shapes inside a word are guessed from spelling ("though" and "tough" look alike), and the browser never analyzes the audio.
+
+**3D stage** (`public/js/stage3d.js`): TalkingHead converts the same words and timings to visemes itself (its English lip-sync module drives the avatars' Oculus viseme blend shapes). It's fed a silent clip as long as the line while Bot Party plays the real voice.
+
+**Exports** include the clips and their word timings, so a renderer can run its own audio-driven animation. For example, the Unreal project uses MetaHuman's audio solve.
+
+To make the 2D shapes more accurate, the voice server could run an audio-driven tool (Rhubarb itself, or NVIDIA Audio2Face) on each clip and store its mouth cues next to the word timings. The stages would then play the cues instead of guessing from spelling.

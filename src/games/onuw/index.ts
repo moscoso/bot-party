@@ -56,7 +56,7 @@ export function createOnuw(): GameDefinition<OnuwConfig> {
     return {
         id: "onuw",
         name: "One Night Ultimate Werewolf",
-        version: "2026.10.1",
+        version: "2026.10.2",
         tagline: "One night. One vote. Your card may have changed while you slept.",
         description: "Every player gets a secret role card and three more go face down in the center. During a single night, roles wake in order to peek at and swap cards. Then the table argues, claims roles, and votes once - and your team is whatever card is in front of you at dawn.",
         rules: [

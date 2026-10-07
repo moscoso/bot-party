@@ -32,7 +32,7 @@ export function createSpyfall(store: LocationStore): GameDefinition<SpyfallConfi
     return {
         id: "spyfall",
         name: "Spyfall",
-        version: "2026.10.1",
+        version: "2026.10.2",
         tagline: "Everyone knows the location - except the spy.",
         description: "Players take turns questioning each other about a secret location. Civilians try to expose the spy without giving the location away; the spy bluffs and listens for clues.",
         rules: [
