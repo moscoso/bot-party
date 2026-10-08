@@ -76,7 +76,8 @@ export class BoardView {
 		this.paused = false;
 		/**
 		 * AI thoughts (each decision's private PLAN line), for all-seeing viewers: "off", "moves" (played before the
-		 * player's own line, vote or night action; thoughts behind reactions only go to the side feed) or "all"
+		 * player's own line, vote or night action; thoughts behind reactions and other routine decisions only go to the
+		 * side feed) or "all"
 		 */
 		this.thoughts = "off";
 		this.instantUntil = 0;
@@ -120,7 +121,8 @@ export class BoardView {
 	/** Whether a thought plays out (shown, and voiced quietly when voices are on) before the player acts */
 	performs(event) {
 		if (event.type !== "player.thought" || this.thoughts === "off") return false;
-		return this.thoughts === "all" || event.data.decision !== "core.react";
+		// Replays from before the minor flag mark reactions by their decision kind
+		return this.thoughts === "all" || !(event.data.minor || event.data.decision === "core.react");
 	}
 
 	/** What gets voiced for an event: its spoken line, or a thought that plays out (an aside) */

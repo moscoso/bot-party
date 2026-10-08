@@ -48,7 +48,7 @@ Core events mean the same thing in every game. `?` marks optional fields.
 | `player.briefed` | `playerId, summary` | A seat's secret; visible to that seat only |
 | `player.spoke` | `playerId, text, style, to?, label?, tone?, delivery?` | Said out loud. `style`: question, answer, statement, accusation, defense, guess, vote. `to` = who it's aimed at (look at them). |
 | `player.reacted` | `playerId, emoji, text, to?, tone?, delivery?` | A quick reaction to someone else's line (at most two per line; whoever the line names reacts first) |
-| `player.thought` | `playerId, text, decision` | An AI's private plan, written before it acts; spectators only. Viewers show it as the player's thought, just before the line, vote or action of the same decision (the `decision.resolved` that follows it) |
+| `player.thought` | `playerId, text, decision, minor?` | An AI's private plan, written before it acts; spectators only. `minor` marks routine decisions (reactions, Secret Hitler's vote every round): viewers list those thoughts but don't play them out by default. Viewers show it as the player's thought, just before the line, vote or action of the same decision (the `decision.resolved` that follows it) |
 | `player.status` | `playerId, label, team?` | Short label under a seat (role or team); may be private |
 | `player.revealed` | `playerId, role, team, detail?` | End-of-game reveal |
 | `decision.requested` | `decisionId, playerId, kind, title, prompt?, fields?` | A seat starts deciding (start a "thinking" idle); human seats get `prompt` and `fields` |

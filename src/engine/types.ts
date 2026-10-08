@@ -130,7 +130,8 @@ export interface CoreEventData {
     /** A player's secret briefing (role card) */
     "player.briefed": { playerId: PlayerId; summary: string };
     "player.spoke": { playerId: PlayerId; text: string; style: SpeechStyle; to?: PlayerId; label?: string; tone?: Tone };
-    "player.thought": { playerId: PlayerId; text: string; decision: string };
+    /** An AI's private plan, written before it acts; minor = from a routine decision, listed but not played out */
+    "player.thought": { playerId: PlayerId; text: string; decision: string; minor?: boolean };
     "player.reacted": { playerId: PlayerId; emoji: string; text: string; to?: PlayerId; tone?: Tone };
     /** Short label under a player's seat (e.g. their current card for spectators) */
     "player.status": { playerId: PlayerId; label: string; team?: string };

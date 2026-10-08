@@ -33,6 +33,8 @@ export interface DecisionSpec {
     fields: FieldSpec[];
     /** Ask AI players for private reasoning first (default true) */
     thought?: boolean;
+    /** A routine decision (a reaction, a vote every round): viewers list its thought but don't play it before the move */
+    minorThought?: boolean;
     /** The answer is spoken out loud: AI players also pick a TONE (delivery/emotion) for it */
     tone?: boolean;
     /** Cross-field check; return an error message or null */

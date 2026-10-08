@@ -55,7 +55,7 @@ From that one spec the engine:
 
 > The private field is called `PLAN` on purpose. Asking a model to write out its "private reasoning" trips Anthropic's reasoning-extraction classifier on current Claude models. It asks for the player's game plan in first person, in their own voice, and no more.
 
-The plan doubles as the AI's **thought**: the session emits it as `player.thought` (all-seeing viewers only) right before the decision resolves, so viewers can play it just before the line, vote or action it leads to. Thoughts come from the same reply as the move, so they cost nothing extra, and they're the plan the player really acted on, not a line written for the audience.
+The plan doubles as the AI's **thought**: the session emits it as `player.thought` (all-seeing viewers only) right before the decision resolves, so viewers can play it just before the line, vote or action it leads to. A decision spec can set `minorThought` for routine decisions (reactions, a vote every round): their thoughts are listed but not played out by default. Thoughts come from the same reply as the move, so they cost nothing extra, and they're the plan the player really acted on, not a line written for the audience.
 
 ### Sessions
 

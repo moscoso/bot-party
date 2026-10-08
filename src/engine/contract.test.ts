@@ -34,7 +34,7 @@ const CORE: Record<string, Check> = {
     "narration": d => { str(d.text); opt(d.tone, oneOf(["info", "night", "dramatic"])); },
     "player.briefed": (d, e, ids) => { player(ids)(d.playerId); str(d.summary); expect(e.visibility).toEqual({ scope: "players", playerIds: [d.playerId] }); },
     "player.spoke": (d, _e, ids) => { player(ids)(d.playerId); str(d.text); oneOf(SPEECH_STYLES)(d.style); opt(d.to, player(ids)); opt(d.label, str); opt(d.tone, tone); opt(d.delivery, str); },
-    "player.thought": (d, e, ids) => { player(ids)(d.playerId); str(d.text); str(d.decision); expect(e.visibility.scope).toBe("spectators"); },
+    "player.thought": (d, e, ids) => { player(ids)(d.playerId); str(d.text); str(d.decision); opt(d.minor, v => expect(v).toBe(true)); expect(e.visibility.scope).toBe("spectators"); },
     "player.reacted": (d, _e, ids) => { player(ids)(d.playerId); str(d.emoji); str(d.text); opt(d.to, player(ids)); opt(d.tone, tone); opt(d.delivery, str); },
     "player.status": (d, _e, ids) => { player(ids)(d.playerId); str(d.label); opt(d.team, str); },
     "player.revealed": (d, _e, ids) => { player(ids)(d.playerId); str(d.role); str(d.team); opt(d.detail, str); },

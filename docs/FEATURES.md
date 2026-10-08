@@ -40,8 +40,8 @@ AI players who aren't involved can react out loud to what was just said: an emoj
 - **Log**: grouped by phase, with an inspector for every AI prompt and reply (time, tokens, retries) and each AI's system prompt.
 - **Viewer**: *All-seeing* shows every secret and each AI's thoughts. *Audience* shows public events only and lets you pick a suspect, who is checked at the reveal. *A seat* shows exactly what that player knows.
 - **Thoughts** (all-seeing only): every AI reply starts with a short private plan, written in the player's own voice before the line it says ("I'll claim Troublemaker with a swap that breaks nothing…"), so thoughts cost no extra AI calls. Just before a player acts, their thought plays out: a cloud by their seat, an italic 💭 caption, and on the stages a look into the middle distance (2D) or at the audience (3D) with their lips still, since nobody at the table hears it. With voices on, Qwen3-TTS says it quietly to themselves; ElevenLabs doesn't voice thoughts, which would add as many lines again to the bill. Pick how many play next to the viewer:
-  - **💭 Thoughts before moves** (default): the thought behind each player's own line, vote and night action.
-  - **💭 Every thought**: also what listeners think when they react or stay quiet.
+  - **💭 Thoughts before moves** (default): the thought behind each player's own line, vote and night action, except routine ones (Secret Hitler's vote every round).
+  - **💭 Every thought**: also those, and what listeners think when they react or stay quiet.
   - **💭 Thoughts off**.
   
   Every thought is listed beside the board and in the log either way.

@@ -106,6 +106,8 @@ export function voteSpec(state: string, opts: { president: string; chancellor: s
     return {
         kind: "secret-hitler.vote",
         tone: true,
+        // Everyone votes every round: playing every voter's thought before each reveal would drag
+        minorThought: true,
         title: `Vote: ${opts.president} and ${opts.chancellor}`,
         prompt: `🗳️ ${opts.president} (President) has nominated ${opts.chancellor} (Chancellor). Everyone votes at the same time: ${JA} to elect this government, ${NEIN} to reject it.` +
             `${warnings.length ? `\n${warnings.join("\n")}` : ""}\n\n${state}`,

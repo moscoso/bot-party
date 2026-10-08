@@ -78,6 +78,7 @@ export async function collectReactions(
     const requests: Array<[PlayerId, DecisionSpec]> = reactors.map(p => [p.id, {
         kind: "core.react",
         tone: true,
+        minorThought: true,
         title: "React",
         prompt: `${author} just said this ${options.what}: "${options.content}"\n\n` +
             `React out loud like a player at the table: a gut reaction in a few words (a gasp, a laugh, a jab, an "oh, come ON"), ` +

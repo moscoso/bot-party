@@ -358,7 +358,7 @@ export class GameSession {
         this.throwIfCancelled();
 
         if (result.thought) {
-            this.emit("player.thought", { playerId, text: result.thought, decision: spec.kind }, {
+            this.emit("player.thought", { playerId, text: result.thought, decision: spec.kind, ...(spec.minorThought ? { minor: true } : {}) }, {
                 visibility: SPECTATORS,
                 text: `💭 ${seat.name}: ${result.thought}`,
             });

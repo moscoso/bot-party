@@ -121,6 +121,10 @@ describe("Secret Hitler games", () => {
         const sessions = events(session, "secret-hitler.legislation").length;
         expect(events(session, "secret-hitler.claim").filter(e => e.data.office !== "investigation").length).toBeLessThanOrEqual(2 * sessions);
         expect(record!.outcome.tags).toEqual({ players: "7" });
+        // Everyone votes every round, so vote thoughts are routine: listed, not played out before each reveal
+        const thoughts = events(session, "player.thought");
+        expect(thoughts.filter(t => t.data.decision === "secret-hitler.vote").every(t => t.data.minor === true)).toBe(true);
+        expect(thoughts.filter(t => t.data.decision === "secret-hitler.nominate").every(t => t.data.minor === undefined)).toBe(true);
     });
 
     it("the Liberals win by enacting five Liberal policies", async () => {
