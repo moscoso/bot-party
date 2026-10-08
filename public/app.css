@@ -106,7 +106,7 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .replay-header { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .replay-header h2 { margin: 0; }
 .game-view-toggle { flex-wrap: wrap; }
-.viewer-select, .voice-provider, .thoughts-select {
+.viewer-select, .voice-provider, .thoughts-select, .jump-select {
 	background: var(--bg);
 	color: var(--text);
 	border: 1px solid var(--border);
@@ -197,6 +197,33 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .log-line.secret { color: #93c5fd; }
 .log-line.player-thought { color: var(--muted); font-style: italic; }
 .hide-plans .log-line.plan { display: none; }
+/* The whole game is in the log: what playback hasn't reached is dimmed, the current entry is marked, ▶ plays from a line */
+.game-log .ahead { opacity: 0.4; }
+.game-log .now { box-shadow: inset 3px 0 0 var(--accent); background: rgba(167, 139, 250, 0.08); }
+.log-jump {
+	visibility: hidden; margin-right: 0.35rem; padding: 0 0.3rem; border: 0; border-radius: 4px; background: transparent;
+	color: var(--accent); cursor: pointer; font-size: 0.7rem; line-height: 1.5; vertical-align: 1px;
+}
+.log-section summary .log-jump { margin: 0 0 0 auto; }
+.log-line:hover .log-jump, .log-section summary:hover .log-jump, .log-jump:focus-visible { visibility: visible; }
+.log-jump:hover { background: var(--accent-dim); color: #fff; }
+
+/* Timeline under the toolbar: drag anywhere, or click a phase tick */
+.timeline { display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 1rem 0.5rem; border-bottom: 1px solid var(--border); }
+.timeline-track { position: relative; flex: 1; min-width: 160px; height: 28px; }
+.timeline-range { position: absolute; left: 0; right: 0; top: 0; width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.timeline-ticks { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 8px; }
+.timeline-tick {
+	position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; padding: 0; border: 0; border-radius: 2px;
+	background: var(--accent-dim); opacity: 0.6; cursor: pointer;
+}
+.timeline-tick:hover { opacity: 1; background: var(--accent); transform: scaleY(1.4); }
+.timeline-where { flex: 0 1 16rem; font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jump-select { max-width: 14rem; }
+@media (max-width: 700px) {
+	.timeline { flex-wrap: wrap; }
+	.timeline-where { order: 3; flex-basis: 100%; }
+}
 .log-line.narration { color: #fbbf24; }
 .log-line.error { color: var(--red); }
 
@@ -435,3 +462,25 @@ svg.face { display: block; width: 100%; height: auto; overflow: visible; }
 .warning-text, .help.warning-text { color: #f59e0b; }
 .voice-provider { max-width: 11rem; }
 .thoughts-select { max-width: 13rem; }
+
+/* Audio details (🎛️): the line playing now, its voice and the exact direction the voice model got */
+.audio-inspector .now-speaker { display: flex; align-items: center; gap: 0.5rem; }
+.audio-inspector .now-speaker button { margin-left: auto; }
+.audio-inspector .now-text { margin: 0.35rem 0 0.6rem; font-style: italic; }
+.now-details { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; margin: 0; font-size: 0.82rem; }
+.now-details dt { color: var(--muted); }
+.now-details dd { margin: 0; word-break: break-word; }
+.now-details code { font-size: 0.72rem; color: var(--muted); }
+.now-details .direction { display: inline-block; padding: 0.2rem 0.45rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.word-timings { margin-top: 0.6rem; font-size: 0.78rem; }
+.word-timings summary { cursor: pointer; color: var(--muted); }
+.word-timings .timings { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; margin-top: 0.35rem; }
+.word-timings small { color: var(--muted); }
+.recent-lines { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.75rem; }
+.recent-line {
+	padding: 0.2rem 0.4rem; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text);
+	font: inherit; font-size: 0.78rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.recent-line:hover { border-color: var(--border); }
+.recent-line.on { border-color: var(--accent-dim); background: rgba(167, 139, 250, 0.08); }
+.link-btn { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.8rem; cursor: pointer; }

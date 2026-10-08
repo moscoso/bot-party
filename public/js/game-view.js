@@ -2,6 +2,7 @@
 // Same board, log and controls either way.
 
 import { api } from "./api.js";
+import { AudioInspector } from "./audio-inspector.js";
 import { AudioManager } from "./audio.js";
 import { BoardView } from "./board.js";
 import { renderDecision } from "./decision.js";
@@ -22,6 +23,9 @@ export function mountGameView(root, opts) {
 	let source = null;
 	let lastSeq = 0;
 	let ended = false;
+	/** Every event this viewer may see, in order: a replay's whole game, or a live game so far (seeking back replays them) */
+	const received = [];
+	const seek = seq => board.seek(seq, received);
 
 	// ---------------------------------------------------------------- layout
 
@@ -32,13 +36,18 @@ export function mountGameView(root, opts) {
 	const side = h("aside", { class: "game-side" });
 	const decisionEl = h("div", { class: "decision-panel", hidden: true });
 	const meter = h("span", { class: "cost-meter" }, "");
+	const prefs = store.get("bp.view", { view: "visual", speed: 1, volume: 0.8 });
 
-	const log = new LogView(logEl);
+	const log = new LogView(logEl, { onJump: seek });
 	// The stages follow the board's playback, so they keep up (hidden) whichever view is showing
 	const stage = new Stage2D(stageEl);
 	const stage3d = new Stage3D(stage3dEl);
-	const board = new BoardView(boardEl, { audio, onShown: event => onShown(event), presenters: [stage, stage3d] });
-	const prefs = store.get("bp.view", { view: "visual", speed: 1, volume: 0.8 });
+	const inspectorCard = h("div", { class: "side-card audio-inspector" });
+	const inspector = new AudioInspector(inspectorCard, audio);
+	inspector.show(!!prefs.audioInfo);
+	const board = new BoardView(boardEl, {
+		audio, onShown: event => onShown(event), onRewind: () => onRewind(), presenters: [stage, stage3d, inspector],
+	});
 
 	const setView = view => {
 		prefs.view = view;
@@ -54,6 +63,7 @@ export function mountGameView(root, opts) {
 		// The 3D stage loads on first use and only renders while it's showing
 		if (view === "stage3d") stage3d.activate();
 		else stage3d.deactivate();
+		if (view === "log") log.focusNow();
 	};
 	const visualBtn = h("button", { class: "view-btn", onclick: () => setView("visual") }, "🎭 Visual");
 	const stageBtn = h("button", { class: "view-btn", onclick: () => setView("stage") }, "🧑‍🤝‍🧑 Stage");
@@ -129,6 +139,16 @@ export function mountGameView(root, opts) {
 		oninput: e => { audio.setVolume(e.target.value / 100); prefs.volume = audio.volume; store.set("bp.view", prefs); },
 	});
 	audio.setVolume(prefs.volume);
+	const audioInfoBtn = h("button", {
+		class: `control-btn${prefs.audioInfo ? " active" : ""}`,
+		title: "Audio details: who's speaking, with which voice, tone and delivery, and the exact direction the voice model got",
+		onclick: () => {
+			prefs.audioInfo = !prefs.audioInfo;
+			store.set("bp.view", prefs);
+			audioInfoBtn.classList.toggle("active", prefs.audioInfo);
+			inspector.show(prefs.audioInfo);
+		},
+	}, "🎛️");
 
 	// AI thoughts (each AI's private plan, written before it acts) are for all-seeing viewers only
 	const thoughtsSelect = viewer.kind === "omniscient" ? h("select", {
@@ -160,16 +180,83 @@ export function mountGameView(root, opts) {
 		visualBtn, stageBtn, stage3dBtn, logBtn, h("div", { class: "divider" }),
 		pauseBtn, h("div", { class: "speed-controls" }, h("span", { class: "speed-label" }, "Speed:"), speeds),
 		h("button", { class: "control-btn", title: "Skip ahead to the latest event", onclick: () => board.flush() }, "⏭ Catch up"),
-		h("div", { class: "divider" }), h("div", { class: "audio-controls" }, voiceBtn, providerSelect, volume),
+		h("div", { class: "divider" }), h("div", { class: "audio-controls" }, voiceBtn, providerSelect, volume, audioInfoBtn),
 		thoughtsSelect, h("div", { class: "divider" }), viewerSelect, stopBtn, meter);
 
-	clear(root, toolbar, h("div", { class: "game-layout" }, h("div", { class: "game-main" }, boardEl, stageEl, stage3dEl, logEl), side));
-	side.append(decisionEl);
+	// ---------------------------------------------------------------- timeline: jump anywhere in the game
+
+	/** Phase starts (index into `received`), for the timeline's ticks and the jump list */
+	const chapters = [];
+	let dragging = false;
+	const scrub = h("input", {
+		type: "range", class: "timeline-range", min: 0, max: 0, value: 0, step: 1, title: "Drag to jump anywhere in the game",
+		onpointerdown: () => { dragging = true; },
+		oninput: e => { where.textContent = chapterAt(Number(e.target.value))?.label ?? "Setup"; },
+		onchange: e => {
+			dragging = false;
+			const event = received[Number(e.target.value)];
+			if (event) seek(event.seq);
+		},
+	});
+	const ticks = h("div", { class: "timeline-ticks" });
+	const where = h("span", { class: "timeline-where", title: "Where playback is" });
+	const jumpSelect = h("select", {
+		class: "jump-select", title: "Jump to a phase",
+		onchange: e => {
+			if (e.target.value) seek(Number(e.target.value));
+			e.target.value = "";
+		},
+	});
+	const timeline = h("div", { class: "timeline" }, h("div", { class: "timeline-track" }, ticks, scrub), where, jumpSelect);
+
+	/** The last event at or before a seq, as an index into `received` */
+	const indexOf = seq => {
+		let lo = 0, hi = received.length - 1, found = 0;
+		while (lo <= hi) {
+			const mid = (lo + hi) >> 1;
+			if (received[mid].seq <= seq) { found = mid; lo = mid + 1; } else hi = mid - 1;
+		}
+		return found;
+	};
+	const chapterAt = index => chapters.findLast(c => c.index <= index);
+
+	// Redrawn once per batch of events (a replay delivers its whole game at once); the jump list only when a phase is added
+	let drawPending = false;
+	let listed = -1;
+	const drawTimeline = () => {
+		if (drawPending) return;
+		drawPending = true;
+		queueMicrotask(() => {
+			drawPending = false;
+			const max = Math.max(1, received.length - 1);
+			scrub.max = String(received.length - 1);
+			clear(ticks, chapters.map(c => h("button", {
+				class: "timeline-tick", style: { left: `${(c.index / max) * 100}%` }, title: c.label, tabindex: -1,
+				onclick: () => seek(c.seq),
+			})));
+			if (listed === chapters.length) return;
+			listed = chapters.length;
+			clear(jumpSelect,
+				h("option", { value: "" }, "⏩ Jump to…"),
+				received[0] ? h("option", { value: received[0].seq }, "⏮ The start") : null,
+				chapters.map(c => h("option", { value: c.seq }, c.label)));
+		});
+	};
+	const showPosition = seq => {
+		const index = indexOf(seq);
+		if (!dragging) scrub.value = String(index);
+		where.textContent = chapterAt(index)?.label ?? "Setup";
+	};
+
+	clear(root, toolbar, timeline, h("div", { class: "game-layout" }, h("div", { class: "game-main" }, boardEl, stageEl, stage3dEl, logEl), side));
+	side.append(decisionEl, inspectorCard);
 	setView(prefs.view);
 
 	// ---------------------------------------------------------------- AI thoughts (all-seeing viewers)
 
-	const plansList = h("div", { class: "plans-list" }, h("p", { class: "muted" }, "Every AI thought (its private plan) appears here as it decides."));
+	const plansList = h("div", { class: "plans-list" });
+	const emptyPlans = () => clear(plansList, h("p", { class: "muted" }, "Every AI thought (its private plan) appears here as it decides."));
+	emptyPlans();
 	const plansFeed = h("div", { class: "side-card plans-feed" }, h("h3", {}, "💭 Thoughts"), plansList);
 	side.append(plansFeed);
 	function showThoughts(mode) {
@@ -192,28 +279,29 @@ export function mountGameView(root, opts) {
 
 	const revealed = new Map();
 	let suspect = null;
+	let guessOver = false;
 	const guessBox = viewer.kind === "audience" ? h("div", { class: "side-card" }) : null;
+	const renderGuess = () => clear(guessBox,
+		h("h3", {}, "🍿 Play along"),
+		h("p", { class: "muted" }, "Who's hiding something? Pick your suspect before the reveal."),
+		h("div", { class: "choice-grid" }, opts.players.map(p => h("button", {
+			class: `choice-btn${suspect === p.id ? " selected" : ""}`,
+			disabled: guessOver,
+			onclick: () => { suspect = p.id; renderGuess(); },
+		}, p.name))));
 	if (guessBox) {
-		const renderGuess = () => clear(guessBox,
-			h("h3", {}, "🍿 Play along"),
-			h("p", { class: "muted" }, "Who's hiding something? Pick your suspect before the reveal."),
-			h("div", { class: "choice-grid" }, opts.players.map(p => h("button", {
-				class: `choice-btn${suspect === p.id ? " selected" : ""}`,
-				disabled: ended,
-				onclick: () => { suspect = p.id; renderGuess(); },
-			}, p.name))));
 		renderGuess();
 		side.append(guessBox);
-		guessBox.renderGuess = renderGuess;
 	}
 
 	function onShown(event) {
-		log.add(event);
+		log.setPlayhead(event.seq);
+		showPosition(event.seq);
 		if (event.type === "player.thought") addPlan(event);
 		if (event.type === "player.revealed") revealed.set(event.data.playerId, event.data);
 		if (event.type === "game.ended" && guessBox) {
-			ended = true;
-			guessBox.renderGuess();
+			guessOver = true;
+			renderGuess();
 			const name = opts.players.find(p => p.id === suspect)?.name;
 			const role = revealed.get(suspect);
 			guessBox.append(h("div", { class: "guess-result" }, suspect
@@ -222,11 +310,25 @@ export function mountGameView(root, opts) {
 		}
 	}
 
+	/** A seek went back: the board replays from the start, so forget what it had shown */
+	function onRewind() {
+		emptyPlans();
+		revealed.clear();
+		if (guessBox && guessOver) {
+			guessOver = false;
+			renderGuess();
+		}
+	}
+
 	// ---------------------------------------------------------------- feeding events
 
 	function handle(event) {
 		if (event.seq <= lastSeq) return;
 		lastSeq = event.seq;
+		received.push(event);
+		log.add(event);
+		if (event.type === "phase.started") chapters.push({ seq: event.seq, index: received.length - 1, label: event.data.label });
+		drawTimeline();
 		board.enqueue(event);
 
 		if (viewer.kind === "player" && event.data.playerId === viewer.playerId) {
@@ -271,6 +373,8 @@ export function mountGameView(root, opts) {
 	return {
 		board,
 		side,
+		/** Play from this event (earlier or later than where playback is) */
+		seek,
 		destroy() {
 			source?.close();
 			timers.forEach(clearTimeout);

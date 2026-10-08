@@ -94,7 +94,7 @@ export async function mountReplay(root, { id, viewerKey, navigate }) {
 		moments.length ? moments.slice(0, 6).map(m => h("div", { class: "moment" },
 			h("div", {}, h("strong", {}, m.title), h("span", { class: "muted" }, ` +${m.weight}`)),
 			m.detail ? h("div", { class: "muted small" }, m.detail) : null,
-			h("button", { class: "secondary-btn small", onclick: () => view.board.skipTo(m.seq) }, "Jump here"))) : h("p", { class: "muted" }, "A quiet game - no standout moments.")));
+			h("button", { class: "secondary-btn small", onclick: () => view.seek(m.seq) }, "Jump here"))) : h("p", { class: "muted" }, "A quiet game - no standout moments.")));
 
 	// Recap
 	const recapBox = h("div", { class: "side-card" });

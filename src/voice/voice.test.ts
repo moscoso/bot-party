@@ -253,6 +253,9 @@ describe("voice API", () => {
 
             const clip = await post("/api/voice/line", { text: "Nice try, wolf.", voice: info.providers.elevenlabs.pool[0].id });
             expect(clip.url).toMatch(/^\/api\/voice\/[a-f0-9]{24}\.mp3\?v=\w+$/);
+            // Made now the first time, from the cache after that
+            expect(clip.cached).toBe(false);
+            expect((await post("/api/voice/line", { text: "Nice try, wolf.", voice: info.providers.elevenlabs.pool[0].id })).cached).toBe(true);
             expect(await fetch(base + clip.url).then(r => r.text())).toBe("mp3:Nice try, wolf.");
             expect((await fetch(base + clip.url.replace(".mp3", ".json")).then(r => r.json())).words).toHaveLength(3);
             // A seat's voice from the other provider falls back to its seat in this pool; the narrator has its own voice

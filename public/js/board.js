@@ -1,11 +1,9 @@
 // Visual board: a ring of players, speech bubbles, a status bar and announcements.
 // Driven purely by game events, so it works for any game. Events play back with pacing
-// (and voices, when enabled); `flush`/`skipTo` jump ahead instantly.
+// (and voices, when enabled); `seek` jumps anywhere (`flush`/`skipTo` jump ahead).
 
 import { estimateWords } from "./lipsync.js";
 import { h, clear, providerDot } from "./util.js";
-
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /** How long text stays up at 1x: [minimum ms, ms per word, maximum ms]. ~260ms/word is a comfortable reading pace. */
 const PACE = {
@@ -16,7 +14,7 @@ const PACE = {
 };
 
 /** Faces for the tone a line is delivered with (same vocabulary as MetaHuman moods; see docs/EVENTS.md) */
-const TONE_EMOJI = {
+export const TONE_EMOJI = {
 	neutral: "🙂", happy: "😊", confident: "😏", excited: "🤩", playful: "😜", sad: "😢",
 	bored: "😒", fear: "😨", confused: "😕", disgust: "🤢", anger: "😠", surprise: "😲",
 };
@@ -65,13 +63,23 @@ const STYLE_LABELS = {
 };
 
 export class BoardView {
-	/** presenters: other views of the same playback (e.g. the 2D stage) that get each event and each spoken line */
-	constructor(root, { audio, onShown, presenters = [] } = {}) {
+	/**
+	 * presenters: other views of the same playback (e.g. the 2D stage) that get each event and each spoken line.
+	 * onRewind: called when a seek goes back, before the table is rebuilt from the first event.
+	 */
+	constructor(root, { audio, onShown, onRewind, presenters = [] } = {}) {
 		this.root = root;
 		this.audio = audio;
 		this.onShown = onShown ?? (() => {});
+		this.onRewind = onRewind ?? (() => {});
 		this.presenters = presenters;
 		this.queue = [];
+		/** Seq of the last event shown */
+		this.position = 0;
+		/** Bumped by every rewind, so a playback step that was under way when it happened is dropped */
+		this.epoch = 0;
+		/** Ends the current pacing wait early (a skip shouldn't sit out the rest of a line's reading time) */
+		this.wake = null;
 		this.speed = 1;
 		this.paused = false;
 		/**
@@ -97,13 +105,12 @@ export class BoardView {
 		this.reset();
 	}
 
+	/** Clear the table (session.started does this; the queue and any skip in progress are left alone) */
 	reset() {
-		this.queue = [];
 		this.cards = new Map();
 		this.players = [];
 		this.status = new Map();
 		this.votes = new Map();
-		this.instantUntil = 0;
 		clear(this.ring);
 		clear(this.bubbles);
 		clear(this.center);
@@ -152,6 +159,23 @@ export class BoardView {
 	skipTo(seq) {
 		this.instantUntil = Math.max(this.instantUntil, seq);
 		this.audio?.stop();
+		this.wakeUp();
+		this.process();
+	}
+
+	/**
+	 * Play from any event: everything before it appears at once, then playback carries on from it (or waits there
+	 * while paused). Going back rebuilds the table from the first event; `events` is every event so far, in order.
+	 */
+	seek(seq, events) {
+		if (seq > this.position) return this.skipTo(seq - 1);
+		this.epoch++;
+		this.audio?.stop();
+		this.queue = [...events];
+		this.instantUntil = seq - 1;
+		this.position = 0;
+		this.onRewind();
+		this.wakeUp();
 		this.process();
 	}
 
@@ -159,17 +183,38 @@ export class BoardView {
 		if (this.running) return;
 		this.running = true;
 		try {
-			while (this.queue.length && !this.paused) {
+			// Events being skipped over still apply while paused, so a jump shows the new spot right away
+			while (this.queue.length && (!this.paused || this.queue[0].seq <= this.instantUntil)) {
+				const epoch = this.epoch;
 				const event = this.queue.shift();
 				this.prefetchAhead(event);
-				const instant = event.seq <= this.instantUntil;
-				const wait = await this.apply(event, instant);
+				const wait = await this.apply(event, event.seq <= this.instantUntil);
+				// A rewind happened meanwhile: this step belongs to the old playback
+				if (epoch !== this.epoch) continue;
+				this.position = event.seq;
 				this.onShown(event);
-				if (!instant && wait > 0) await sleep(wait / this.speed);
+				// (checked again: a skip ahead during this event means there's no reading time left to wait)
+				if (event.seq > this.instantUntil && wait > 0) await this.sleep(wait / this.speed);
 			}
 		} finally {
 			this.running = false;
 		}
+	}
+
+	sleep(ms) {
+		return new Promise(resolve => {
+			const done = () => {
+				clearTimeout(timer);
+				if (this.wake === done) this.wake = null;
+				resolve();
+			};
+			const timer = setTimeout(done, ms);
+			this.wake = done;
+		});
+	}
+
+	wakeUp() {
+		this.wake?.();
 	}
 
 	// ---------------------------------------------------------------- rendering helpers
@@ -285,22 +330,26 @@ export class BoardView {
 
 	/**
 	 * Voice the line when voices are on; otherwise hold it on screen long enough to read. Presenters hear when
-	 * the line starts, with word timings: the voice's own, or an estimate over the time it stays up. An aside
-	 * (a thought) is voiced only when that's free.
+	 * the line starts, with word timings: the voice's own, or an estimate over the time it stays up, plus how it
+	 * was performed (the clip, or why it wasn't voiced). An aside (a thought) is voiced only when that's free.
 	 */
 	async speakOrWait(text, playerId, instant, pace = PACE.speech, voice = {}) {
 		if (instant) return 0;
 		const aside = !!voice.aside;
-		const started = words => this.presenters.forEach(p => p.line?.({ playerId, text, words, startedAt: performance.now(), aside }));
-		if (this.audio?.enabled && (!aside || this.audio.voicesThoughts)) {
+		const started = (words, how) => this.presenters.forEach(p => p.line?.({
+			playerId, text, words, startedAt: performance.now(), aside, tone: voice.tone, delivery: voice.delivery, ...how,
+		}));
+		let unvoiced = !this.audio?.enabled ? "off" : aside && !this.audio.voicesThoughts ? "billed-thought" : null;
+		if (!unvoiced) {
 			const voiced = await this.audio.speak(text, playerId, {
 				...voice,
-				onStart: clip => started(clip.words?.length ? clip.words : estimateWords(text, clip.durationMs)),
+				onStart: clip => started(clip.words?.length ? clip.words : estimateWords(text, clip.durationMs), { clip }),
 			});
 			if (voiced) return 300;
+			unvoiced = "failed";
 		}
 		const wait = readTime(text, pace);
-		started(estimateWords(text, (wait / this.speed) * 0.9));
+		started(estimateWords(text, (wait / this.speed) * 0.9), { unvoiced });
 		return wait;
 	}
 

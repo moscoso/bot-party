@@ -4,6 +4,13 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Jump anywhere; see how each line was voiced - October 2026
+
+- A timeline under the game controls jumps to any point: drag it, click a phase tick, or pick a phase from *Jump to…*. Going back rebuilds the table instantly up to that point, so it works in both directions, in replays and live games, and while paused. Highlights' *Jump here* uses it too, so they now work backwards as well.
+- The log holds the whole game as soon as a replay opens, instead of filling in at playback speed. What playback hasn't reached is dimmed, the current line is marked and followed, and ▶ on any line or phase plays from there.
+- New audio details card (🎛️ next to the volume): the line playing now with its voice and model, tone, delivery note, the exact direction sent to the voice model, the clip's length, words and whether it came from the cache, links to the audio and word timings, and ▶ *Again*. The last few lines stay listed, including ones that weren't voiced and why.
+- `POST /api/voice/line` says whether the clip came from the cache.
+
 ### Secret Hitler - October 2026
 
 - New game for 5-10 players, following the official rules of Secret Hitler by Goat, Wolf & Cabbage (CC BY-NC-SA 4.0):
