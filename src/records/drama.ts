@@ -1,16 +1,22 @@
 import type { DramaReport, GameDefinition, GameRecord, Moment } from "../engine";
 
+/** At most this many close votes count, so a game with a vote every round (Secret Hitler) doesn't max out on them alone */
+const MAX_CLOSE_VOTES = 3;
+
 /** Moments any game can produce: close votes, underdog wins, a lively table */
 function genericMoments(record: GameRecord): Moment[] {
     const moments: Moment[] = [];
+    const close: Moment[] = [];
     for (const e of record.events) {
         if (e.type !== "vote.tallied") continue;
         const counts = Object.values(e.data.counts as Record<string, number>);
         const total = counts.reduce((a, b) => a + b, 0);
         if (total >= 3 && e.data.margin <= 1) {
-            moments.push({ seq: e.seq, weight: e.data.margin === 0 ? 15 : 10, title: e.data.margin === 0 ? "Deadlocked vote" : "Knife-edge vote", detail: `${e.data.title} ${e.data.outcome}`.trim() });
+            close.push({ seq: e.seq, weight: e.data.margin === 0 ? 15 : 10, title: e.data.margin === 0 ? "Deadlocked vote" : "Knife-edge vote", detail: `${e.data.title} ${e.data.outcome}`.trim() });
         }
     }
+    // Deadlocks first, then the earliest
+    moments.push(...close.sort((a, b) => b.weight - a.weight || a.seq - b.seq).slice(0, MAX_CLOSE_VOTES));
 
     const { winners, winningTeams } = record.outcome;
     const ended = record.events.find(e => e.type === "game.ended");

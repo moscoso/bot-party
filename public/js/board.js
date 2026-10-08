@@ -256,7 +256,11 @@ export class BoardView {
 		clear(this.bubbles);
 		clear(this.center);
 		this.clearThoughts();
-		this.cards.forEach(card => card.classList.remove("active", "target"));
+		this.cards.forEach(card => {
+			card.classList.remove("active", "target");
+			// Ballots from the last vote (games with a vote every round, like Secret Hitler, start each round clean)
+			card.querySelector(".vote-badge")?.remove();
+		});
 	}
 
 	/**

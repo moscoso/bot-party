@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { DemoProvider } from "../agent/providers/demo.provider";
 import { createCodenames } from "../games/codenames";
 import { createOnuw } from "../games/onuw";
+import { createSecretHitler } from "../games/secret-hitler";
 import { LocationStore, createSpyfall } from "../games/spyfall";
 import { EVENT_SCHEMA_VERSION, GameDefinition, GameEvent, GameSession, TONES, spokenLines } from "./index";
 
@@ -53,6 +54,7 @@ const games: Array<[GameDefinition<any>, Record<string, unknown>, number]> = [
     [createSpyfall(new LocationStore()), { rounds: 8, reactionFrequency: "always" }, 4],
     [createOnuw(), { deck: "chaos", dayRounds: 2, reactionFrequency: "always" }, 6],
     [createCodenames(), { reactionFrequency: "always" }, 6],
+    [createSecretHitler(), { reactionFrequency: "always" }, 7],
 ];
 
 describe("event contract", () => {

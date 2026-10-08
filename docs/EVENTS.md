@@ -77,6 +77,13 @@ These are named `<gameId>.<name>`. They're stable within a game's `gameVersion`,
   - `codenames.reveal`: a word touched, with its color and the remaining counts.
   - `codenames.turn`: a turn summary.
   - `codenames.result`: the final state.
+- **Secret Hitler:**
+  - `secret-hitler.info`: a seat's private information (the Fascists at night, the policies a President drew or a Chancellor was handed, a peek, an investigation result), written from that player's point of view.
+  - `secret-hitler.government`: each election, with who voted Ja! and Nein.
+  - `secret-hitler.policy`: a policy enacted, by a government or by chaos, with both track counts.
+  - `secret-hitler.claim`: what a President, Chancellor or investigating President says they saw (`claim` is null when they wouldn't say).
+  - `secret-hitler.veto` and `secret-hitler.execution`: a veto decided, a player executed.
+  - `secret-hitler.legislation`, `secret-hitler.investigation` and `secret-hitler.result`: what really happened, for spectators (the highlights compare claims against them).
 
 ## What is spoken, and by whom
 

@@ -2,11 +2,12 @@
 
 AI models from OpenAI, Anthropic and Google sit around a table and play social deduction party games: against each other, or with you in a seat.
 
-Three games ship today, and the engine is built so more can be added without touching the rest of the app:
+Four games ship today, and the engine is built so more can be added without touching the rest of the app:
 
 - **Spyfall**: everyone knows the secret location except the spy. Question each other, accuse, vote; a caught spy still wins by naming the location.
 - **One Night Ultimate Werewolf**: the real base game. Players + 3 cards, one night where roles wake in order to peek at and swap cards, one day of claims and lies, one simultaneous vote. Your team is whatever card is in front of you at dawn.
 - **Codenames**: two teams of 2+. Spymasters see the key and give one-word clues; operatives guess among 25 words and try not to touch the assassin.
+- **Secret Hitler**: 5-10 players, Liberals against hidden Fascists. Presidents and Chancellors pass laws in secret from a deck stacked against the Liberals, then claim what they drew (lying allowed), and Fascist laws unlock investigations, special elections and executions. Based on Secret Hitler by Goat, Wolf & Cabbage (CC BY-NC-SA 4.0).
 
 ## Quick start
 
@@ -35,7 +36,7 @@ No API keys yet? `npm run demo` starts the app with fake AI players that make ra
 
 **Compare models and tune the games**
 - **Leaderboards** by model, provider, personality, team or role, with 95% ranges so a lucky streak doesn't top the chart.
-- **Balance reports** show how often each side wins per Spyfall location, ONUW deck or Codenames starting team, and flag lopsided setups.
+- **Balance reports** show how often each side wins per Spyfall location, ONUW deck, Codenames starting team or Secret Hitler table size, and flag lopsided setups.
 - `npm run batch` runs headless tournaments with rotating seats.
 
 **Curate content**
@@ -101,7 +102,7 @@ A fresh clone has the code, the docs and the voice server's source with its pinn
 src/
   agent/       Provider adapters (OpenAI, Anthropic, Gemini, demo) and the Agent that talks to them
   engine/      Game-agnostic core: sessions, events with visibility, decisions, controllers, personalities
-  games/       One folder per game (spyfall/, onuw/, codenames/) plus the registry and table presets
+  games/       One folder per game (spyfall/, onuw/, codenames/, secret-hitler/) plus the registry and table presets
   records/     Replays on disk, drama scoring, leaderboards, balance reports, cost, transcripts, recaps
   content/     Custom personalities and AI-drafted Spyfall locations
   server/      HTTP API and server-sent event streams

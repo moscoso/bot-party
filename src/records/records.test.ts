@@ -93,6 +93,12 @@ describe("drama", () => {
         expect(report.moments.some(m => m.title === "Lively table")).toBe(true);
     });
 
+    it("counts at most three close votes, deadlocks first", () => {
+        const tally = (seq: number, margin: number) => ({ seq, at: seq, type: "vote.tallied", visibility: { scope: "public" }, data: { ballot: `b${seq}`, title: "Elect?", counts: { "Ja!": 3, Nein: 3 - margin }, outcome: "", margin } });
+        const record: any = { seats: [], outcome: { winningTeams: [], winners: [], reason: "", roles: {} }, events: [1, 0, 1, 0, 1].map((margin, i) => tally(i + 1, margin)) };
+        expect(scoreDrama(record).moments.filter(m => / vote$/.test(m.title)).map(m => m.seq)).toEqual([2, 4, 1]);
+    });
+
     it("never fails because a game's highlight finder throws", async () => {
         const record = await playRecord(spyfall, 3);
         expect(() => scoreDrama(record, { ...spyfall, findMoments: () => { throw new Error("boom"); } })).not.toThrow();

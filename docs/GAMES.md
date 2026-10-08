@@ -80,3 +80,44 @@ Two teams race to find their agents among 25 words.
 
 **Settings**: teams (alternate or random), words (Bot Party's own list of 439 words, or your own list of 25+), AI reactions (operatives only).
 **Balance tags**: `firstTeam` (does going first with 9 words win more often?), `words`. **Highlights**: assassin hits, big connections (3+ words from one clue), photo finishes, comebacks from 3+ behind, handing the other team the win.
+
+## Secret Hitler
+
+Liberals against a hidden cabal of Fascists and their leader, Hitler. Based on [Secret Hitler](https://www.secrethitler.com/) by Goat, Wolf & Cabbage, released under CC BY-NC-SA 4.0. Bot Party follows the official rules; the prompts are its own words.
+
+**Teams**: 5-10 players.
+
+| Players | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|
+| Liberals | 3 | 4 | 4 | 5 | 5 | 6 |
+| Fascists + Hitler | 1 + 1 | 1 + 1 | 2 + 1 | 2 + 1 | 3 + 1 | 3 + 1 |
+
+The Fascists know each other and who Hitler is. With 5-6 players Hitler knows the Fascist too; at bigger tables Hitler doesn't know who the Fascists are.
+
+**A round**
+1. **Nomination**: the Presidential candidate (clockwise from a random seat) nominates a Chancellor and says why. The last elected President and Chancellor can't be nominated; with 5 or fewer players alive, only the last Chancellor.
+2. **Election**: everyone alive votes Ja! or Nein at once, with an optional short reason. More Ja! than Nein elects the government; a tie fails. A failed election moves the election tracker; at 3 the top policy is enacted automatically (no power), the tracker resets and term limits are forgotten.
+3. **Legislative session**: the President draws 3 policies from a deck of 6 Liberal and 11 Fascist, discards 1 and passes 2; the Chancellor enacts 1. Nobody talks during the session. Then the President claims what they drew and passed (written like `FFL→FL`), the Chancellor claims what they got, and the table can react. Either can lie, and when the two stories don't match the game points it out. When fewer than 3 policies are left, the discards are shuffled back in.
+4. **Presidential power**, on some Fascist policies:
+
+| Players | 1st | 2nd | 3rd | 4th | 5th |
+|---|---|---|---|---|---|
+| 5-6 | - | - | Policy Peek | Execution | Execution |
+| 7-8 | - | Investigate Loyalty | Special Election | Execution | Execution |
+| 9-10 | Investigate Loyalty | Investigate Loyalty | Special Election | Execution | Execution |
+
+- **Investigate Loyalty**: the President secretly sees a player's party (Hitler shows as Fascist), then tells the table what they saw, or doesn't. Nobody is investigated twice.
+- **Special Election**: the President picks the next Presidential candidate; afterwards the order carries on from the President's left.
+- **Policy Peek**: the President secretly sees the top 3 policies, and may say something about them.
+- **Execution**: the President kills a player, who is out of the game. If it was Hitler, the Liberals win; otherwise the table only learns they weren't Hitler.
+
+After 3 Fascist policies, every elected Chancellor who isn't Hitler is confirmed as not Hitler. After 5, the Chancellor may propose a veto; if the President agrees, both policies are discarded and the election tracker moves.
+
+**Winning**
+- **Liberals**: 5 Liberal policies, or execute Hitler.
+- **Fascists**: 6 Fascist policies, or Hitler elected Chancellor once 3 Fascist policies are down.
+
+**Who sees what**: each seat sees only its own role, the Fascists' night reveal (if it has one), and what it drew, was handed, peeked at or investigated. All-seeing viewers also see every role under the seats and what really happened in each session. Every prompt carries the public record of every round (governments, votes, policies, claims, powers), so the AIs can check stories against each other.
+
+**Settings**: AI reactions. **Presets**: Small table (5), Classic (7), Lively (7 with more reactions). A 5-player game with Claude and GPT seats took about 4 minutes and $0.80 in testing.
+**Balance tag**: `players`. **Highlights**: Hitler elected Chancellor, Hitler executed, photo finishes (the losers one policy away), stories that don't match (and who lied), lies about the cards, lies about an investigation, friendly fire (executing a teammate), vetoes, chaos.

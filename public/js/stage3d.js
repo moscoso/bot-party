@@ -3,6 +3,7 @@
 // spoken line with its word timings. TalkingHead lip syncs to a silent clip of the line's length while Bot
 // Party's own audio plays the real voice.
 
+import { ballotEmoji } from "./stage2d.js";
 import { Subtitles } from "./subtitles.js";
 import { clear, h, providerDot } from "./util.js";
 
@@ -240,7 +241,9 @@ export class Stage3D {
 				const target = [...this.heads.entries()].find(([pid]) => this.players.find(p => p.id === pid)?.name === d.choice)?.[1];
 				head.speakTo = target ?? null;
 				head.lookAtCamera(3000);
-				head.playGesture("index", 3, Math.random() < 0.5);
+				// Thumbs up or down for a yes-or-no ballot, otherwise point at whoever they vote for
+				const thumb = { "👍": "thumbup", "👎": "thumbdown" }[ballotEmoji(d.choice)];
+				head.playGesture(thumb ?? "index", 3, Math.random() < 0.5);
 				if (d.reason && !/^\(.*\)$/.test(d.reason)) {
 					const name = this.players.find(p => p.id === id)?.name ?? id;
 					this.subtitles.show(name, d.reason, `votes ${d.choice}`);

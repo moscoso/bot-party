@@ -4,6 +4,17 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Secret Hitler - October 2026
+
+- New game for 5-10 players, following the official rules of Secret Hitler by Goat, Wolf & Cabbage (CC BY-NC-SA 4.0):
+  - nominations and simultaneous Ja!/Nein elections, with term limits and the election tracker;
+  - secret legislative sessions from a 6 Liberal / 11 Fascist deck, followed by claims (lying allowed);
+  - the official power boards for each table size (investigate, special election, peek, execution);
+  - the Hitler zone after 3 Fascist policies (with "not Hitler" confirmations), the veto after 5, and chaos after 3 failed elections.
+- Every prompt carries the public record of every round, so the AIs can check claims against each other. In the first real game, Hitler built trust for eight rounds, buried a Liberal policy while claiming three Fascists, and was elected Chancellor with the Liberals one policy from winning.
+- The board shows both policy tracks (upcoming powers on the Fascist one), the election tracker and the government; all-seeing viewers see every role under the seats. Ja!/Nein ballots get a 👍 or 👎 on the stages, and ballots clear at each new round.
+- At most three close votes now count towards a game's drama score, so a game with an election every round doesn't max out on them alone.
+
 ### Thoughts before they act - October 2026
 
 - All-seeing viewers now see each AI's thought just before it acts: a cloud by its seat and an italic 💭 caption. With Qwen3-TTS voices on, the thought is said quietly to themselves first. The stages keep the thinker's lips still and nobody turns to look, since nobody at the table hears it.

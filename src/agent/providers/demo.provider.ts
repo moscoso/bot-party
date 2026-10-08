@@ -16,6 +16,7 @@ const LINES: Record<string, string[]> = {
     CLUE: ["Zephyr", "Quibble", "Nostalgia", "Velvet", "Gravity", "Rumble", "Sparkle", "Mystery"],
     INTENDED: ["-"],
     COMMENT: ["Feels right to me.", "Risky, but let's go.", "That one screams the clue.", "I trust it."],
+    SPEECH: ["Trust me, this is the safe government.", "I drew garbage, I passed what I could.", "Don't look at me, look at the deck.", "You'll thank me in two rounds.", "Something about that story smells."],
 };
 
 /** Choices that mean "don't act" */

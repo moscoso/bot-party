@@ -139,8 +139,8 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 .player-card.team-werewolf, .player-card.team-spy { border-color: var(--red); }
 .player-card.team-tanner { border-color: #a16207; }
 .player-card.team-village, .player-card.team-civilians { border-color: #3b82f6; }
-.player-card.team-red { border-color: #ef4444; }
-.player-card.team-blue { border-color: #3b82f6; }
+.player-card.team-red, .player-card.team-fascist { border-color: #ef4444; }
+.player-card.team-blue, .player-card.team-liberal { border-color: #3b82f6; }
 
 /* Word grid (Codenames): public cards, revealed colors, and the key for spymasters/spectators */
 .word-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 680px; }

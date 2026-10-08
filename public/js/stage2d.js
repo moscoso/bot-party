@@ -7,9 +7,12 @@ import { Subtitles } from "./subtitles.js";
 import { clear, h, providerDot } from "./util.js";
 
 const TEAM_COLORS = {
-	village: "#4ade80", civilians: "#4ade80", blue: "#60a5fa",
-	werewolf: "#f87171", spy: "#f87171", red: "#f87171", tanner: "#c084fc",
+	village: "#4ade80", civilians: "#4ade80", blue: "#60a5fa", liberal: "#60a5fa",
+	werewolf: "#f87171", spy: "#f87171", red: "#f87171", fascist: "#f87171", tanner: "#c084fc",
 };
+
+/** 👍 or 👎 for yes-or-no ballots (Ja!/Nein, YES/NO), a ballot box for votes for a player */
+export const ballotEmoji = choice => (/^(ja|yes)\b/i.test(choice) ? "👍" : /^(nein|no)\b/i.test(choice) ? "👎" : "🗳️");
 
 /** Where one seat should look to see another: -1 (far left) .. 1 (far right) */
 const gaze = (from, to) => (from < 0 || to < 0 || from === to ? 0 : Math.sign(to - from) * Math.min(1, 0.45 + 0.25 * Math.abs(to - from)));
@@ -172,7 +175,7 @@ export class Stage2D {
 				if (d.tone) s.face.setTone(d.tone);
 				this.focus(d.voterId);
 				if (target) s.face.lookAt(gaze(this.index(d.voterId), this.index(target.player.id)));
-				this.pop(s, `🗳️ ${d.choice}`, 6000);
+				this.pop(s, `${ballotEmoji(d.choice)} ${d.choice}`, 6000);
 				if (d.reason && !/^\(.*\)$/.test(d.reason)) this.subtitles.show(s.player.name, d.reason, `votes ${d.choice}`);
 				return;
 			}

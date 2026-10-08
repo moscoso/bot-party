@@ -8,7 +8,7 @@ Bot Party is a game-agnostic engine with games plugged into it. Everything above
  Web UI (public/)          board, log, forms, replays, stats - renders events, no game-specific code
  HTTP API (src/server)     sessions, SSE streams per viewer, replays, stats, content
  Records (src/records)     replay store, drama score, leaderboards, balance, cost, transcripts, recaps
- Games (src/games)         spyfall/, onuw/, codenames/ - rules, prompts, decision specs, highlight moments
+ Games (src/games)         spyfall/, onuw/, codenames/, secret-hitler/ - rules, prompts, decision specs, highlight moments
  Engine (src/engine)       GameSession, events + visibility, decisions, controllers, personalities, RNG
  Agent (src/agent)         Agent (history, usage) and provider adapters (OpenAI, Anthropic, Gemini, demo)
 ```
