@@ -6,7 +6,7 @@ import { PROVIDERS, getAvailableProviders, getProviderCapabilities, isProviderTy
 import { DemoProvider } from "../agent/providers/demo.provider";
 import { draftLocations } from "../content/drafts";
 import { PersonalityStore } from "../content/personalities";
-import { Seat, cleanDelivery, isTone, parseViewer } from "../engine";
+import { Seat, cleanDelivery, isTone, parseViewer, speechText } from "../engine";
 import { GameRegistry, createRegistry } from "../games/registry";
 import { LocationStore } from "../games/spyfall/locations";
 import { TABLE_PRESETS } from "../games/table-presets";
@@ -267,19 +267,40 @@ export function createApp(options: AppOptions): App {
 
     router.get("/api/voices", async () => ({ body: await voices.summary() }));
     // A line for a seat (its voice from the game, and its seat number for older replays) or the narrator, with its tone and delivery
+    /** A line as the browser asks for it ({ text, voice?, seat?, narrator?, tone?, delivery?, aside? }): its voice and how it's performed */
+    const lineRequest = (line: any, provider: unknown) => {
+        const engine = voices.engine(provider);
+        const narrator = line.narrator === true;
+        const voice = narrator ? engine.narrator.id
+            : voices.resolveVoice(typeof line.voice === "string" ? line.voice : undefined, Number.isInteger(line.seat) ? line.seat : 0, engine.id);
+        const options = { provider: engine.id, tone: isTone(line.tone) ? line.tone : undefined, delivery: cleanDelivery(line.delivery), narrator, aside: line.aside === true };
+        return { engine, voice, options };
+    };
     router.post("/api/voice/line", async req => {
         const body = await req.json();
         if (typeof body.text !== "string" || !body.text.trim()) throw new HttpError(400, "Missing text");
-        const engine = voices.engine(body.provider);
-        const narrator = body.narrator === true;
-        const voice = narrator ? engine.narrator.id
-            : voices.resolveVoice(typeof body.voice === "string" ? body.voice : undefined, Number.isInteger(body.seat) ? body.seat : 0, engine.id);
-        const options = { provider: engine.id, tone: isTone(body.tone) ? body.tone : undefined, delivery: cleanDelivery(body.delivery), narrator, aside: body.aside === true };
+        const { voice, options } = lineRequest(body, body.provider);
         // Whether this line was voiced before (the audio details panel shows it)
         const cached = !!voices.getClip(voices.clipId(body.text, voice, options));
         const clip = await voiceCall(() => voices.line(body.text, voice, options));
         // Versioned, because the audio is cached as immutable: a clip made again (after its cache was cleared) gets a new URL
         return { body: { ...clip, cached, url: `/api/voice/${clip.id}.mp3?v=${Date.parse(clip.createdAt).toString(36)}` } };
+    });
+    // Which of a game's lines are voiced already (only the cache is checked, nothing is made), for preloading a replay
+    router.post("/api/voice/status", async req => {
+        const body = await req.json();
+        if (!Array.isArray(body.lines)) throw new HttpError(400, "Missing lines");
+        if (body.lines.length > 5000) throw new HttpError(400, "Too many lines (5000 at most)");
+        const engine = voices.engine(body.provider);
+        const status = await engine.status();
+        return { body: {
+            provider: engine.id, label: engine.label, billed: engine.billed, ...status,
+            lines: body.lines.map((line: any) => {
+                if (typeof line?.text !== "string" || !line.text.trim()) return { cached: false, characters: 0 };
+                const { voice, options } = lineRequest(line, engine.id);
+                return { cached: !!voices.getClip(voices.clipId(line.text, voice, options)), characters: speechText(line.text).length };
+            }),
+        } };
     });
     router.get("/api/voice/:file", req => {
         const [id, ext] = req.params.file.split(".");

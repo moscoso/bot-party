@@ -110,18 +110,37 @@ export class AudioManager {
 		this.element.volume = this.volume;
 	}
 
-	/** The server's clip for a line (generated on first request, cached after). An aside is a player's thought. */
-	clip(text, playerId, { tone, delivery, aside } = {}) {
+	/** How a line is asked for, and its key in this browser's clip cache. An aside is a player's thought. */
+	request(text, playerId, { tone, delivery, aside } = {}) {
 		const narrator = !playerId;
 		const { voice, seat } = narrator ? {} : this.seatOf(playerId);
-		const key = `${this.provider}|${narrator ? "narrator" : `${voice}#${seat}`}|${aside ? "aside" : `${tone ?? ""}|${delivery ?? ""}`}|${text}`;
+		return {
+			key: `${this.provider}|${narrator ? "narrator" : `${voice}#${seat}`}|${aside ? "aside" : `${tone ?? ""}|${delivery ?? ""}`}|${text}`,
+			body: { text, voice, seat, narrator, tone, delivery, aside },
+		};
+	}
+
+	/** The server's clip for a line (generated on first request, cached after) */
+	clip(text, playerId, options = {}) {
+		const { key, body } = this.request(text, playerId, options);
 		if (!this.clips.has(key)) {
-			this.clips.set(key, api.post("/api/voice/line", { text, voice, seat, narrator, tone, delivery, aside, provider: this.provider }).catch(err => {
+			this.clips.set(key, api.post("/api/voice/line", { ...body, provider: this.provider }).then(clip => {
+				this.onClip?.(key);
+				return clip;
+			}, err => {
 				this.clips.delete(key);
 				throw err;
 			}));
 		}
 		return this.clips.get(key);
+	}
+
+	/** Which of these lines ([{ text, speakerId, tone, delivery, aside }]) the server has voiced already; makes nothing */
+	status(lines) {
+		return api.post("/api/voice/status", {
+			provider: this.provider,
+			lines: lines.map(line => this.request(line.text, line.speakerId, line).body),
+		});
 	}
 
 	/** Start generating a line that's about to be spoken, so playback doesn't stall */

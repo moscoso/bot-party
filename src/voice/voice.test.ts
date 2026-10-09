@@ -295,6 +295,16 @@ describe("voice API", () => {
             // A player's thought, for all-seeing viewers, is voiced quietly as an aside
             expect(await post("/api/voice/line", { text: "I saw you!", seat: 1, aside: true, provider: "qwen" })).toMatchObject({ voice: pool[1].id, direction: ASIDE_DIRECTION });
 
+            // Preloading asks which lines are voiced already, without making any
+            const speaks = qwen.calls.filter(c => c.path === "/speak").length;
+            const status = await post("/api/voice/status", { provider: "qwen", lines: [
+                { text: "I saw you!", seat: 1, tone: "anger" }, { text: "I saw you!", seat: 1, tone: "fear" }, { text: "🌙 Night falls.", narrator: true },
+            ] });
+            expect(status).toMatchObject({ provider: "qwen", billed: false, available: true });
+            expect(status.lines).toEqual([{ cached: true, characters: 10 }, { cached: false, characters: 10 }, { cached: false, characters: 12 }]);
+            expect(qwen.calls.filter(c => c.path === "/speak").length).toBe(speaks);
+            expect((await call("POST", "/api/voice/status", { lines: "nope" })).status).toBe(400);
+
             // Design a voice, keep it, speak with it, delete it
             expect(await post("/api/voices/design", { description: "A gravelly sea captain" })).toMatchObject({ draft: "draft1", durationMs: 9000 });
             expect(await post("/api/voices/custom", { id: "captain", name: "Captain", draft: "draft1" })).toEqual({ id: "captain", name: "Captain" });

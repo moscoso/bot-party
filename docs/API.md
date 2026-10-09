@@ -82,6 +82,7 @@ Voices are generated only when requested and cached on disk, so a line voiced on
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/voices` | `{ provider, providers: { qwen, elevenlabs } }`, each `{ label, available, reason?, billed, model, pool, narrator, voices }`. A provider that can't make new clips (no key, or the voice server isn't running) has `available: false` and a `reason`; cached clips still play. |
+| POST | `/api/voice/status` | `{ provider?, lines: [{ text, voice?, seat?, narrator?, tone?, delivery?, aside? }] }` (up to 5000) → `{ provider, label, billed, available, reason?, lines: [{ cached, characters }] }`: which lines are voiced already. Only checks the cache, so it's free and quick; replays use it to show and preload voices. |
 | POST | `/api/voice/line` | `{ text, voice?, seat?, tone?, delivery?, narrator?, aside?, provider? }` → clip `{ id, url, voice, durationMs, words: [{ text, startMs, endMs }], direction?, cached }` (`cached`: it was voiced before). `voice` is the seat's stored voice and `seat` its index; a voice from the other provider maps to that seat's voice in this provider's pool. `narrator: true` uses the narrator's voice; `aside: true` voices a player's thought, quietly. Returns 503 when the provider can't make new clips. |
 | GET | `/api/voice/:clipId.mp3` / `.json` | The audio, or its timing data |
 | GET | `/api/replays/:id/voice?provider=` | `{ provider, label, billed, available, reason?, manifest, estimate: { lines, characters, cached, uncachedCharacters } }` |

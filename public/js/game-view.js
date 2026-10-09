@@ -7,9 +7,10 @@ import { AudioManager } from "./audio.js";
 import { BoardView } from "./board.js";
 import { renderDecision } from "./decision.js";
 import { LogView } from "./log.js";
+import { VoicePreloader } from "./preload.js";
 import { Stage2D } from "./stage2d.js";
 import { Stage3D } from "./stage3d.js";
-import { canSee, clear, formatCost, formatTokens, h, store, toast, viewerKey } from "./util.js";
+import { canSee, clear, formatCost, formatDuration, formatTokens, h, store, toast, viewerKey } from "./util.js";
 
 const audio = new AudioManager();
 
@@ -25,7 +26,10 @@ export function mountGameView(root, opts) {
 	let ended = false;
 	/** Every event this viewer may see, in order: a replay's whole game, or a live game so far (seeking back replays them) */
 	const received = [];
-	const seek = seq => board.seek(seq, received);
+	const seek = seq => {
+		board.seek(seq, received);
+		preloader?.refocus(seq);
+	};
 
 	// ---------------------------------------------------------------- layout
 
@@ -48,6 +52,8 @@ export function mountGameView(root, opts) {
 	const board = new BoardView(boardEl, {
 		audio, onShown: event => onShown(event), onRewind: () => onRewind(), presenters: [stage, stage3d, inspector],
 	});
+	// Replays can voice every line ahead of time
+	const preloader = opts.mode === "replay" ? new VoicePreloader({ audio, board, events: () => received, onChange: () => renderPreload() }) : null;
 
 	const setView = view => {
 		prefs.view = view;
@@ -108,6 +114,7 @@ export function mountGameView(root, opts) {
 			// Re-check, in case the local voice server was started since the page loaded
 			await audio.refresh();
 			renderProviders();
+			preloader?.refresh();
 			if (audio.enabled) warnIfUnavailable();
 		},
 	}, "🔇");
@@ -116,6 +123,7 @@ export function mountGameView(root, opts) {
 		onchange: e => {
 			audio.setProvider(e.target.value);
 			if (audio.enabled) warnIfUnavailable();
+			preloader?.refresh();
 		},
 	});
 	const renderProviders = () => {
@@ -199,6 +207,23 @@ export function mountGameView(root, opts) {
 		},
 	});
 	const ticks = h("div", { class: "timeline-ticks" });
+	/** Which parts of the game have their voices ready, like a video's buffer bar */
+	const buffer = h("div", { class: "timeline-buffer" });
+	const preloadFill = h("div", { class: "preload-fill" });
+	const preloadText = h("span", { class: "preload-status" });
+	const preloadBtn = h("button", {
+		class: "control-btn preload-btn",
+		onclick: () => {
+			if (preloader.running) return preloader.stop();
+			const { missing, provider } = preloader;
+			if (provider?.billed) {
+				const characters = missing.reduce((n, line) => n + line.characters, 0);
+				if (!confirm(`Voicing the rest of this replay with ${provider.label} bills about ${characters.toLocaleString()} characters (${missing.length} lines). Go ahead?`)) return;
+			}
+			preloader.start(board.position + 1);
+		},
+	});
+	const preloadBox = h("div", { class: "preload", hidden: true }, preloadBtn, h("div", { class: "preload-bar" }, preloadFill), preloadText);
 	const where = h("span", { class: "timeline-where", title: "Where playback is" });
 	const jumpSelect = h("select", {
 		class: "jump-select", title: "Jump to a phase",
@@ -207,7 +232,7 @@ export function mountGameView(root, opts) {
 			e.target.value = "";
 		},
 	});
-	const timeline = h("div", { class: "timeline" }, h("div", { class: "timeline-track" }, ticks, scrub), where, jumpSelect);
+	const timeline = h("div", { class: "timeline" }, h("div", { class: "timeline-track" }, buffer, ticks, scrub), where, preloadBox, jumpSelect);
 
 	/** The last event at or before a seq, as an index into `received` */
 	const indexOf = seq => {
@@ -242,6 +267,36 @@ export function mountGameView(root, opts) {
 				chapters.map(c => h("option", { value: c.seq }, c.label)));
 		});
 	};
+	function renderPreload() {
+		const { lines, provider } = preloader;
+		const total = lines.length, ready = preloader.ready;
+		preloadBox.hidden = !total || !provider;
+		if (preloadBox.hidden) return clear(buffer);
+		preloadFill.style.width = `${(ready / total) * 100}%`;
+		const left = preloader.secondsLeft;
+		preloadText.textContent = preloader.running
+			? `Voicing ${ready}/${total}${left !== null ? ` · about ${formatDuration(left * 1000)} left` : ""}`
+			: ready === total ? `✓ All ${total} lines voiced` : `${ready}/${total} lines voiced`;
+		if (preloader.error) preloadText.textContent += ` · stopped: ${preloader.error}`;
+		preloadBtn.hidden = !preloader.running && ready === total;
+		preloadBtn.textContent = preloader.running ? "⏸ Stop" : "⬇ Preload voices";
+		preloadBtn.disabled = !preloader.running && !provider.available;
+		preloadBtn.title = provider.available
+			? `Voice every line of this replay now with ${provider.label}, so playback never waits${provider.billed ? " (billed: you'll see the cost first)" : ""}`
+			: provider.reason ?? "Voices aren't available";
+		// Ready lines as runs along the timeline: a line covers the events from it to the next line
+		const max = Math.max(1, received.length - 1);
+		const runs = [];
+		lines.forEach((line, i) => {
+			if (!line.ready) return;
+			const end = lines[i + 1]?.index ?? received.length - 1;
+			const last = runs.at(-1);
+			if (last && last.end === line.index) last.end = end;
+			else runs.push({ start: line.index, end });
+		});
+		clear(buffer, runs.map(r => h("div", { class: "buffer-run", style: { left: `${(r.start / max) * 100}%`, width: `${Math.max(0.4, ((r.end - r.start) / max) * 100)}%` } })));
+	}
+
 	const showPosition = seq => {
 		const index = indexOf(seq);
 		if (!dragging) scrub.value = String(index);
@@ -263,6 +318,8 @@ export function mountGameView(root, opts) {
 		board.setThoughts(mode);
 		log.setShowPlans(mode !== "off");
 		plansFeed.hidden = mode === "off";
+		// Which thoughts get voiced changed
+		if (received.length) preloader?.refresh();
 	}
 	showThoughts(viewer.kind === "omniscient" ? prefs.thoughts ?? "moves" : "off");
 	const names = new Map(opts.players.map(p => [p.id, p.name]));
@@ -365,6 +422,7 @@ export function mountGameView(root, opts) {
 		poll();
 	} else {
 		for (const event of opts.record.events) if (canSee(viewer, event.visibility)) handle(event);
+		preloader.refresh();
 		const usage = opts.record.usage.total;
 		const cost = formatCost(opts.cost?.usd ?? 0, opts.cost?.unpriced);
 		meter.textContent = `🪙 ${formatTokens(usage.inputTokens + usage.outputTokens)} tokens${cost ? ` · ${cost}` : ""}`;
@@ -378,6 +436,7 @@ export function mountGameView(root, opts) {
 		destroy() {
 			source?.close();
 			timers.forEach(clearTimeout);
+			preloader?.dispose();
 			board.setPaused(true);
 			stage.destroy();
 			stage3d.destroy();

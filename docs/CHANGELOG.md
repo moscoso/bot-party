@@ -4,6 +4,13 @@ All notable changes to the Bot Party project are documented in this file.
 
 ## [Unreleased] - Current Development
 
+### Preload a replay's voices - October 2026
+
+- **⬇ Preload voices** next to a replay's timeline voices every line ahead of time, so playback never waits for the voice server. It voices exactly what playback will play (thoughts included, with the current 💭 setting), from where playback is to the end first, a couple of lines at a time so the line about to play still goes first. Jumping moves it to the new spot.
+- A progress bar shows how many lines are ready and roughly how long is left; green runs under the timeline show which parts are ready, like a video's buffer bar. Lines voiced by earlier playback or preloading count, since they're cached on disk.
+- With ElevenLabs it shows how many characters it would bill and asks first.
+- New `POST /api/voice/status`: which of a list of lines are voiced already, without making any.
+
 ### Jump anywhere; see how each line was voiced - October 2026
 
 - A timeline under the game controls jumps to any point: drag it, click a phase tick, or pick a phase from *Jump to…*. Going back rebuilds the table instantly up to that point, so it works in both directions, in replays and live games, and while paused. Highlights' *Jump here* uses it too, so they now work backwards as well.

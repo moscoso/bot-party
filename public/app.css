@@ -210,7 +210,15 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 
 /* Timeline under the toolbar: drag anywhere, or click a phase tick */
 .timeline { display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 1rem 0.5rem; border-bottom: 1px solid var(--border); }
-.timeline-track { position: relative; flex: 1; min-width: 160px; height: 28px; }
+.timeline-track { position: relative; flex: 1; min-width: 160px; height: 30px; }
+.timeline-buffer { position: absolute; left: 8px; right: 8px; top: 18px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); }
+.buffer-run { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: #4ade80; opacity: 0.75; }
+.preload { display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; }
+.preload[hidden], .preload-btn[hidden] { display: none; }
+.preload-btn { padding: 0.25rem 0.6rem; font-size: 0.8rem; }
+.preload-bar { width: 70px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.preload-fill { width: 0; height: 100%; background: #4ade80; transition: width 0.3s; }
+.preload-status { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
 .timeline-range { position: absolute; left: 0; right: 0; top: 0; width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .timeline-ticks { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 8px; }
 .timeline-tick {
@@ -218,7 +226,7 @@ a.secondary-btn { text-decoration: none; display: inline-block; }
 	background: var(--accent-dim); opacity: 0.6; cursor: pointer;
 }
 .timeline-tick:hover { opacity: 1; background: var(--accent); transform: scaleY(1.4); }
-.timeline-where { flex: 0 1 16rem; font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.timeline-where { flex: 0 1 12rem; font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jump-select { max-width: 14rem; }
 @media (max-width: 700px) {
 	.timeline { flex-wrap: wrap; }
