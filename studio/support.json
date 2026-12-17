@@ -1,0 +1,121 @@
+{
+  "title": "Thank You for Winning",
+  "mode": "Fully scripted comedy inspired by the public result of 41f6cde4, events 213–217 and 223. All dialogue is invented and voiced with local presets.",
+  "source": "41f6cde4-acc9-4134-ab14-4b1ad542711f",
+  "refs": [
+    213,
+    214,
+    216,
+    217,
+    223
+  ],
+  "seed": 74011,
+  "voices": {
+    "desk": [
+      "aiden",
+      "A friendly American customer service representative. Professional, conversational, absurdly sincere."
+    ],
+    "seer": [
+      "serena",
+      "An adult woman speaking clear conversational English, dry, incredulous and progressively more irritated."
+    ]
+  },
+  "lines": [
+    [
+      "desk",
+      "Village support. Congratulations on your victory!",
+      0.14,
+      "Bright and welcoming."
+    ],
+    [
+      "seer",
+      "Hi. I’m the Seer. You buried me.",
+      0.42,
+      "Calm and completely deadpan."
+    ],
+    [
+      "desk",
+      "I’m seeing a win on my end.",
+      0.18,
+      "Politely puzzled."
+    ],
+    [
+      "seer",
+      "Scroll down.",
+      0.65,
+      "Very dry. Two clipped words."
+    ],
+    [
+      "desk",
+      "Oh.",
+      0.6,
+      "Quiet realization, falling pitch."
+    ],
+    [
+      "desk",
+      "My condolences on your victory.",
+      0.32,
+      "Lower your voice, solemn and apologetic."
+    ],
+    [
+      "seer",
+      "I found the wolf. I told everyone. Why did they vote for me?",
+      0.12,
+      "Furious but trying to stay polite."
+    ],
+    [
+      "desk",
+      "There was a tie. We buried you both.",
+      0.23,
+      "Matter of fact."
+    ],
+    [
+      "seer",
+      "I want to appeal.",
+      0.25,
+      "Firm, very clear."
+    ],
+    [
+      "desk",
+      "Absolutely. We just need a second opinion.",
+      0.26,
+      "Bright and reassuring."
+    ],
+    [
+      "seer",
+      "From who?",
+      0.48,
+      "Suspicious."
+    ],
+    [
+      "desk",
+      "Well, there’s another Seer on the line.",
+      0.45,
+      "Helpful and pleased."
+    ],
+    [
+      "seer",
+      "That’s the wolf.",
+      0.45,
+      "Exhausted and flat."
+    ],
+    [
+      "desk",
+      "Funny. He said the same thing about you.",
+      0.66,
+      "Amused and mildly surprised."
+    ],
+    [
+      "desk",
+      "Shall we put it to a vote?",
+      0.06,
+      "Cheerfully oblivious."
+    ],
+    [
+      "seer",
+      "No!",
+      0.75,
+      "Shout a single emphatic, panicked NO."
+    ]
+  ]
+}

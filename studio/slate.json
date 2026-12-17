@@ -1,0 +1,90 @@
+[
+  {
+    "id": "quiz-recap",
+    "asset": "quiz/recap",
+    "impact": 9,
+    "hypothesis": "Repeated misses build a comic pattern. Check if viewers have something to do before the third miss."
+  },
+  {
+    "id": "read-his-mind",
+    "asset": "quiz/predict",
+    "impact": 10,
+    "after": "quiz-recap",
+    "trigger": "predictable-misses",
+    "hypothesis": "Make the question which wrong word, not whether Blue misses. Preserve the real guesses and result."
+  },
+  {
+    "id": "speed-round",
+    "asset": "quiz/sprint",
+    "impact": 8,
+    "after": "read-his-mind",
+    "trigger": "slow-quiz",
+    "hypothesis": "Trim the heckle and shorten response windows. Check whether reading is too rushed."
+  },
+  {
+    "id": "promise",
+    "asset": "duel/promise",
+    "impact": 9,
+    "hypothesis": "Reframe the Seer fight as a broken promise."
+  },
+  {
+    "id": "fourth-seat",
+    "asset": "duel/fourth",
+    "impact": 9,
+    "after": "promise",
+    "trigger": "no-viewer-vote",
+    "hypothesis": "Put the viewer in the fourth seat before the reveal. Preserve the sacrifice."
+  },
+  {
+    "id": "support-call",
+    "asset": "support/appeal",
+    "impact": 10,
+    "hypothesis": "Script the dead Seer calling customer support. Does the original conflict survive without a game explanation?"
+  },
+  {
+    "id": "deadpan",
+    "asset": "support/callback",
+    "impact": 10,
+    "after": "support-call",
+    "hypothesis": "Preserve the dry accusation as the ending after fixing case file alignment."
+  },
+  {
+    "id": "revote",
+    "asset": "support/vote",
+    "impact": 10,
+    "after": "deadpan",
+    "trigger": "test-button",
+    "hypothesis": "A second ballot as a punchline gives the caller the last word. Test for an overlong ending."
+  },
+  {
+    "id": "solve",
+    "asset": "casebook/solve",
+    "impact": 10,
+    "hypothesis": "Can the audience spot a physically impossible claim before the jury?"
+  },
+  {
+    "id": "irony",
+    "asset": "casebook/irony",
+    "impact": 9,
+    "hypothesis": "Reveal the trick first and let viewers anticipate the jury mistake."
+  },
+  {
+    "id": "solve-v2",
+    "asset": "casebook/solve",
+    "impact": 10,
+    "hypothesis": "Can the audience spot a physically impossible claim before the jury?"
+  },
+  {
+    "id": "irony-v2",
+    "asset": "casebook/irony",
+    "impact": 9,
+    "hypothesis": "Reveal the trick first and let viewers anticipate the jury mistake."
+  },
+  {
+    "id": "jury-cut",
+    "asset": "casebook/tight",
+    "impact": 10,
+    "after": "solve-v2",
+    "hypothesis": "Cut the second explanation of the same logic, tighten long host lines and go directly from the misplaced compliment to the verdict."
+  }
+]

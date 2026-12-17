@@ -1,0 +1,139 @@
+<style>
+#feature {display:grid;grid-template-columns:1fr 2fr;gap:28px;align-items:center}
+#feature h1 {letter-spacing:-2px}
+#feature select {width:100%;margin-top:16px}
+#feature label {display:block;padding-top:14px}
+#feature video {aspect-ratio:16/9;object-fit:contain}
+#decision:empty,#after:empty {display:none}
+#decision {background:#212232;padding:16px;border-radius:12px;margin-top:8px}
+#decision span {display:block;margin-bottom:12px}
+#decision button {margin:5px}
+#after {margin-top:12px;color:#ffdaa2}
+.movies {display:grid;grid-template-columns:repeat(auto-fit,minmax(192px,1fr));gap:18px}
+.movies button {background:#1d1c29;color:#faf1db;padding:0;overflow:hidden;text-align:left;border:1px solid #434056}
+.movies img {width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.movies span {display:block;padding:12px}
+.movies button:hover {border-color:#91deca}
+@media(max-width:800px){#feature{grid-template-columns:1fr}.movies{grid-template-columns:1fr 1fr;gap:9px}}
+</style>
+<section id="feature">
+ <div>
+  <small id="format"></small>
+  <h1 id="title"></h1>
+  <p id="synopsis"></p>
+  <strong id="edition"></strong>
+  <select id="versions" aria-label="Choose an edit"></select>
+  <label id="playAlong"><input type="checkbox" id="pause" checked> Pause for my choice</label>
+ </div>
+ <div>
+  <video id="film" controls playsinline preload="metadata"></video>
+  <div id="decision" aria-live="polite"></div>
+  <div id="after" aria-live="polite"></div>
+ </div>
+</section>
+<section><div class="row"><h2>Now screening</h2><a href="#daily">Production log ↓</a></div>
+ <div class="movies" id="movies"></div>
+ <details><summary>How these shows were made</summary>
+ <p>The thriller reorders recorded speech and repeats one line as a callback. Portraits, music, projections and title cards are editorial. The quiz adds invented decoys. Your guesses are local to this player and never change a result. Thank You for Winning is a fictional sketch inspired by the tie. All its dialogue and performances were created for the show.</p>
+ </details>
+</section>
+<script type="module">
+const get = id => document.getElementById(id)
+const films = [
+ {title:'Don’t Split', format:'01   /   ILLUSTRATED THRILLER', poster:'duel/fourth', copy:'Two people claim to be the Seer. Each says the other is a wolf. You promised to vote with your partner. Will you keep your word?',
+  edits:[['duel/fourth','The fourth seat · 0:57'],['duel/promise','First thriller cut · 0:54'],['duel/table','At the table · 1:41']]},
+ {title:'Read His Mind',format:'02   /   PLAY ALONG',poster:'quiz/sprint',copy:'A bear, a log and a pond. Guess what GPT-2 will pick, even if you think he’s wrong.',
+  edits:[['quiz/sprint','Speed round · 0:52'],['quiz/predict','With the heckler · 0:59'],['quiz/recap','Straight recap · 0:49']]},
+ {title:'The Counterfeit Thief',format:'03   /   TABLE COMEDY',poster:'pilot/still',copy:'A farmer changes his story. A thief tells one lie too many. Watch who gets away with it.',
+  edits:[['pilot/thief','Extended cut · 2:40']]},
+ {title:'Thank You for Winning',format:'04   /   SCRIPTED COMEDY',poster:'support/vote',copy:'The village won. The Seer would like to speak to a manager. A fictional call with two new voice performances.',
+  edits:[['support/vote','The new ballot · 0:41'],['support/callback','Deadpan ending · 0:38']]},
+ {title:'The Impossible Alibi',format:'05   /   HOSTED MYSTERY',poster:'casebook/solve',copy:'Eight players. One Seer card. Can you spot the mistake before the village votes? Recorded excerpts with an original narrator.',
+  edits:[['casebook/tight','Jury cut · 0:47'],['casebook/solve','Solve it first · 0:58'],['casebook/irony','Spoiler opening · 0:59']]},
+ {title:'Two Seers, One Liar',format:'06   /   ORIGINAL TABLE CUT',poster:'duel/table',copy:'See the full arguments behind the short thriller. Nine selected turns, followed by the recorded vote and reveal.',
+  edits:[['duel/table','At the table · 1:41'],['duel/fourth','The fourth seat · 0:57']]}
+]
+const video=get('film'), decision=get('decision'), response=get('after')
+let current, asset, prompts=[], answered=new Map()
+function change(){
+ const [path,label]=current.edits[get('versions').selectedIndex]
+ asset=path
+ video.pause()
+ video.poster='/'+(path==='pilot/thief'?current.poster:path)+'.jpg'
+ video.src='/'+path+'.mp4'
+ get('edition').textContent=movieLabel()
+ decision.replaceChildren()
+ response.textContent=''
+ answered=new Map()
+ prompts=[]
+ if(path==='duel/fourth') prompts=[{time:37.5,resume:40.43,choices:['Vote GPT-1 · force a tie','Vote Claude-1 · stay together'],text:'Your partner chose Claude-1. A tie eliminates both suspects. What would you do?'}]
+ if(['quiz/predict','quiz/sprint'].includes(path)){
+  const fast=path.endsWith('sprint')
+  const times=fast?[6.679,17.38,34.872]:[10.276,22.077,40.669]
+  const choices=[['CAVE','RABBIT','SALMON'],['NOTE','FIRE','WOOD'],['LILY','DUCK','ROUND']]
+  prompts=times.map((time,i)=>({time:time+.7,resume:time+(fast?2.1:3.2),choices:choices[i],answer:[1,0,2][i],text:'Which word does GPT-2 pick?'}))
+ }
+ get('playAlong').hidden=!prompts.length
+ get('playAlong').style.display=prompts.length?'block':'none'
+}
+function movieLabel(){
+ if(asset.startsWith('casebook/'))return 'Recorded excerpts · original commentary'
+ if(asset.startsWith('support/'))return 'Original script · local synthetic cast'
+ return asset.startsWith('quiz/')?'Word association · recorded play':'One Night Werewolf · recorded play'
+}
+function playSelection(){
+ video.play().catch(error=>{
+  if(error.name!=='AbortError')response.textContent='Playback could not start. Use the video controls to resume.'
+ })
+}
+function select(movie){
+ current=movie
+ for(const [id,key] of [['title','title'],['format','format'],['synopsis','copy']]) get(id).textContent=movie[key]
+ get('versions').replaceChildren(...movie.edits.map(([path,label])=>new Option(label,path)))
+ change()
+}
+for(const movie of films){
+ const button=document.createElement('button'), img=document.createElement('img'), label=document.createElement('span')
+ img.src='/'+movie.poster+'.jpg'
+ img.alt=''
+ label.textContent=movie.title
+ button.append(img,label)
+ button.onclick=()=>{select(movie);get('feature').scrollIntoView({behavior:'smooth'})}
+ get('movies').append(button)
+}
+video.ontimeupdate=()=>{
+ const time=video.currentTime
+ if(time<.2){answered.clear();response.textContent=''}
+ if(!get('pause').checked)return
+ const p=prompts.find(p=>time>=p.time&&time<p.resume&&!answered.has(p))
+ if(!p){decision.replaceChildren();return}
+ video.pause()
+ if(decision.childElementCount)return
+ const title=document.createElement('span')
+ title.textContent=p.text
+ decision.append(title)
+ for(const [index,label] of [...p.choices,'Skip'].entries()){
+  const button=document.createElement('button')
+  button.textContent=label
+  button.onclick=()=>{
+   answered.set(p,index)
+   decision.replaceChildren()
+   response.textContent=index===p.choices.length?'':'Your pick · '+label
+   video.currentTime=p.resume
+   playSelection()
+  }
+  decision.append(button)
+ }
+}
+video.onended=()=>{
+ if(asset.startsWith('quiz/')&&answered.size){
+  const correct=prompts.filter(p=>answered.get(p)===p.answer).length
+  response.textContent='You predicted '+correct+' of 3 guesses.'
+ }else if(asset==='duel/fourth'&&answered.get(prompts[0])<2){
+  response.textContent=(answered.get(prompts[0])===0?'You chose the same tie as Claude-2. ':'You would have kept the real Seer alive. ')+'With the other votes unchanged, a 3–1 vote against Claude-1 would also have caught the wolf.'
+ }
+}
+get('pause').onchange=()=>{decision.replaceChildren();if(!get('pause').checked)playSelection()}
+get('versions').onchange=change
+select(films[0])
+</script>

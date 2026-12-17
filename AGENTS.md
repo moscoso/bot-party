@@ -68,3 +68,13 @@ Provide a documented one-shot nightly entry point, dry run and resumable queue. 
 Respect configured per-run, daily and monthly spending and compute limits. Batch token limits may apply per game. Account for model critics, generation, voice and retries across workers. Default to local and no additional paid calls until spending is authorized. Do not enable recurring jobs, external publication, uploads to new services or destructive changes without authorization. Keep credentials out of logs and artifacts. Continue independent local work when a dependency is unavailable.
 
 Run relevant tests and builds, verify actual outputs, record exact reproduction steps and distinguish implemented, tested, scheduled and proposed capabilities. Never report a week of unattended operation without observing it.
+
+## Engineering philosophy
+
+Preserve rapid creative experimentation while keeping the codebase readable and accessible to the user and future AI agents. Follow the established TypeScript style in src, where the user is comfortable contributing.
+
+Prefer TypeScript for new functionality, including experiments, renderers, tools, critics and production infrastructure when practical. Use descriptive variable names, consistent formatting, clear function boundaries, meaningful types and comments explaining non-obvious decisions. Avoid compressed, minified or unnecessarily terse source code.
+
+Use Python where specialized libraries or capabilities offer a meaningful advantage. Isolate it behind clear interfaces that TypeScript callers can use where practical.
+
+Keep disposable prototypes lightweight. Avoid premature abstractions and architectural work that delays creative exploration. When an experiment earns a lasting role in production, refactor it into the established project architecture and coding conventions and test it. Improve existing scripts incrementally as they are revisited or promoted. Preserve the user's ability to understand, contribute to and maintain the software even when AI performs most development.

@@ -1,0 +1,151 @@
+import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { read, ff } from "./capture.mjs";
+import { produce } from "./quiz.mjs";
+import { encode } from "./encode.mjs";
+import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
+import { scoreCall, drawCall } from "../src/scripts/studio-support.ts";
+import assert from "node:assert/strict";
+const root = "exports/studio/",
+    dir = root + "cycles/";
+fs.mkdirSync(dir, { recursive: true });
+const exists = fs.existsSync;
+const key = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const save = (f, x) => {
+    fs.writeFileSync(f + ".tmp", JSON.stringify(x, null, 2));
+    fs.renameSync(f + ".tmp", f);
+};
+import { pending } from "../src/scripts/studio-queue.ts";
+function evaluate(task) {
+    const file = root + task.asset;
+    const edl = read(file + ".json");
+    ff("-xerror", "-i", file + ".mp4", "-f", "null", "-");
+    const pcm = ff("-i", file + ".mp4", "-ac", "1", "-ar", "8000", "-f", "s16le", "-");
+    const samples = new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2);
+    const seconds = samples.length / 8000;
+    assert(Math.abs(seconds - edl.clock) < 0.18 && samples.some((x) => Math.abs(x) > 200));
+    const game = read("data/games/" + edl.source + ".json");
+    const spoken = edl.timeline.filter((e) => e.seq);
+    for (const shot of spoken) {
+        const e = game.events.find((e) => e.seq === shot.seq && e.visibility.scope === "public");
+        assert(e && /^[a-f0-9]{24}$/.test(shot.id));
+        const text = read("data/voice/" + shot.id + ".json").text;
+        assert(e.data.text === text || e.data.reason === text || e.text.endsWith(text));
+    }
+    const choices = edl.timeline.filter((e) => e.kind === "predict" || e.shot === "ballots");
+    const flags = [];
+    if (task.asset.startsWith("support/")) {
+        const script = read("studio/support.json");
+        assert(edl.mode.startsWith("Fully scripted") && edl.source === script.source);
+        assert(edl.refs.every((n) => game.events.some((e) => e.seq === n && e.visibility.scope === "public")));
+        for (const cue of edl.timeline) assert.equal(cue.text, script.lines[cue.index][1]);
+        if (edl.variant !== "vote") flags.push("test-button");
+    }
+    if (task.asset.startsWith("quiz/")) {
+        const misses = edl.timeline.filter((e) => e.kind === "reveal" && !e.correct);
+        for (const r of edl.timeline.filter((e) => e.kind === "reveal")) {
+            const original = game.events.find((e) => e.seq === r.result && e.visibility.scope === "public");
+            assert(original.data.word === r.answer && (original.data.outcome === "correct") === r.correct);
+        }
+        if (misses.length >= 2 && !choices.length) flags.push("predictable-misses");
+        if (choices.length && seconds > 54) flags.push("slow-quiz");
+        for (const c of choices) {
+            assert(c.choices.includes(c.answer) && new Set(c.choices).size === 3);
+            assert(edl.timeline.find((e) => e.kind === "reveal" && e.result === c.result).t > c.t + c.duration / 1000);
+        }
+    }
+    if (task.asset.startsWith("duel/") && !edl.interactive) flags.push("no-viewer-vote");
+    const check = {
+        probe: "structure-v1",
+        seconds,
+        choices: choices.length,
+        voiceLines: spoken.length || edl.timeline.length,
+        flags,
+        source: edl.source,
+        sha256: createHash("sha256")
+            .update(fs.readFileSync(file + ".mp4"))
+            .digest("hex"),
+        status: "Decoded and source-checked. Creative review pending.",
+        limitations: "Pacing flags propose trials only. They cannot measure enjoyment.",
+    };
+    return check;
+}
+async function work(task) {
+    const start = Date.now(),
+        folder = dir + task.id + "/";
+    fs.mkdirSync(folder, { recursive: true });
+    const record = {
+        ...task,
+        started: new Date(),
+        revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+        costUSD: 0,
+        configHash: key(task),
+    };
+    if (!exists(folder + "intent.json")) save(folder + "intent.json", record);
+    try {
+        if (!exists(root + task.asset + ".mp4")) {
+            for (let attempt = 0; attempt < 2; attempt++) {
+                if (exists(root + "STOP")) throw Error("Cancelled");
+                try {
+                    if (task.asset.startsWith("quiz/")) await produce(task.asset.split("/")[1]);
+                    else if (task.asset.startsWith("casebook/"))
+                        await encode(root + task.asset, stageCase(task.asset.split("/")[1]), drawCase);
+                    else if (task.asset.startsWith("support/"))
+                        await encode(root + task.asset, scoreCall(task.asset.split("/")[1]), drawCall);
+                    else
+                        execFileSync(process.execPath, ["studio/noir.mjs", task.asset.split("/")[1]], {
+                            timeout: 540000,
+                        });
+                    break;
+                } catch (error) {
+                    if (attempt) throw error;
+                }
+            }
+        }
+        const result = evaluate(task);
+        save(folder + "report.json", {
+            ...record,
+            ...result,
+            finished: new Date(),
+            workerSeconds: (Date.now() - start) / 1000,
+        });
+        console.log(task.id, result.flags, result.seconds);
+    } catch (error) {
+        if (!exists(root + "STOP"))
+            save(folder + "failed.json", { ...record, reason: error.message.split("\n")[0].slice(0, 240) });
+        console.error(task.id, error.message.slice(0, 140));
+    }
+}
+export async function drain() {
+    const lock = root + "worker.lock";
+    if (exists(lock)) {
+        const pid = Number(fs.readFileSync(lock, "utf8"));
+        try {
+            process.kill(pid, 0);
+            return;
+        } catch (e) {
+            if (e.code !== "ESRCH") return;
+        }
+        fs.unlinkSync(lock);
+    }
+    fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
+    try {
+        while (!exists(root + "STOP")) {
+            const task = pending()[0];
+            if (!task) break;
+            const watchdog = setTimeout(() => process.exit(124), 600000);
+            try {
+                await work(task);
+            } finally {
+                clearTimeout(watchdog);
+            }
+        }
+    } finally {
+        fs.unlinkSync(lock);
+    }
+}
+if (process.argv[1]?.endsWith("loop.mjs")) {
+    if (process.argv.includes("--dry")) console.log(pending());
+    else await drain();
+}

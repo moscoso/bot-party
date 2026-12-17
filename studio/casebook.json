@@ -1,0 +1,72 @@
+{
+  "seed": 45113,
+  "mode": "Original host commentary and public dialogue excerpts. Evidence graphics are editorial reconstructions.",
+  "voices": {
+    "host": [
+      "ryan",
+      "English. Thoughtful documentary narrator. Intimate close microphone. Restrained, wry, let the audience do the thinking."
+    ]
+  },
+  "lines": [
+    [
+      "host",
+      "Eight players. One Seer card. Listen for the impossible sentence.",
+      0.22,
+      "Quiet invitation, stress ONE."
+    ],
+    [
+      "host",
+      "Did you catch it?",
+      0.85,
+      "Curious whisper."
+    ],
+    [
+      "host",
+      "To see those cards, you have to be holding the Seer.",
+      0.08,
+      "Patient explanation, emphasize holding."
+    ],
+    [
+      "host",
+      "So how can you see it on the table?",
+      0.35,
+      "Astonished but dry."
+    ],
+    [
+      "host",
+      "Now listen to the jury.",
+      0.18,
+      "Pause slightly, suppressing a laugh."
+    ],
+    [
+      "host",
+      "Five votes to three. They buried the player who told the truth.",
+      0.3,
+      "Sober, a little stunned."
+    ],
+    [
+      "host",
+      "The liar was the Minion. Both wolves walked.",
+      0.45,
+      "Firm, definitive, then silence."
+    ],
+    [
+      "host",
+      "He even told them how to catch him.",
+      0.18,
+      "A note of disbelief."
+    ],
+    [
+      "host",
+      "A Seer just claimed to see his own card on the table.",
+      0.15,
+      "Incredulous and amused."
+    ],
+    [
+      "host",
+      "There is only one. Watch him get away with it.",
+      0.38,
+      "Quietly delighted."
+    ]
+  ]
+}

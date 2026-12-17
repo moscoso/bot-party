@@ -1,0 +1,160 @@
+{
+  "mode": "Editorial thriller. Cached public speech excerpts, reordered opening, repeated line, original illustrations and music. Vote order dramatized after simultaneous ballot. Interactive edition pauses before the fourth vote. Original outcome unchanged.",
+  "hypothesis": "Let viewers take the fourth seat. Make the cost of a tie legible before the click.",
+  "pass": "Identify the pact, show the two targets, reveal the deciding ballot before roles. Check cuts for clipped words.",
+  "shots": [
+    [
+      "cold",
+      135,
+      16580,
+      18715,
+      220,
+      "We vote together. Don’t split."
+    ],
+    [
+      "title",
+      0,
+      0,
+      2100,
+      0,
+      "DON’T SPLIT"
+    ],
+    [
+      "claim",
+      73,
+      0,
+      2940,
+      150,
+      "I’m Seer. I saw Claude-1 as a Werewolf."
+    ],
+    [
+      "claim",
+      79,
+      0,
+      2240,
+      50,
+      "Interesting, because I’M the Seer."
+    ],
+    [
+      "reverse",
+      79,
+      2290,
+      5180,
+      260,
+      "I looked at GPT-1 and saw a Werewolf."
+    ],
+    [
+      "two",
+      79,
+      12420,
+      15480,
+      300,
+      "Two Seer claims means one of us is lying."
+    ],
+    [
+      "pact",
+      135,
+      15460,
+      18715,
+      150,
+      "GPT-2, we vote together. Don’t split."
+    ],
+    [
+      "yes",
+      144,
+      0,
+      1610,
+      120,
+      "Agreed, vote together."
+    ],
+    [
+      "vote",
+      152,
+      0,
+      1530,
+      280,
+      "I’m voting Claude-1."
+    ],
+    [
+      "warning",
+      164,
+      12430,
+      15400,
+      80,
+      "If you vote me and you’re wrong, the wolf walks free."
+    ],
+    [
+      "pressure",
+      164,
+      15500,
+      18060,
+      380,
+      "Claude-2, you said vote together."
+    ],
+    [
+      "decision",
+      180,
+      6760,
+      9567,
+      320,
+      "I’ve heard enough. I’ll make my call at the vote."
+    ],
+    [
+      "smile",
+      190,
+      2710,
+      4644,
+      600,
+      "Trust your gut, Claude-2."
+    ],
+    [
+      "ballots",
+      0,
+      0,
+      5600,
+      0,
+      ""
+    ],
+    [
+      "fourth",
+      211,
+      0,
+      3669,
+      250,
+      "Two Seers, one liar. Covering the side nobody else is covering."
+    ],
+    [
+      "tie",
+      214,
+      0,
+      2972,
+      230,
+      "Claude-1 and GPT-1 are voted out!"
+    ],
+    [
+      "wolf",
+      223,
+      0,
+      2926,
+      350,
+      "The village wins! A werewolf was killed."
+    ],
+    [
+      "price",
+      0,
+      0,
+      3100,
+      0,
+      "The wolf died. So did the real Seer."
+    ],
+    [
+      "echo",
+      144,
+      0,
+      1610,
+      900,
+      "Agreed, vote together."
+    ]
+  ],
+  "interactive": true
+}

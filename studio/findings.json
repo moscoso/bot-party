@@ -1,5 +1,35 @@
 [
   {
+    "id": "Critic calibration",
+    "verdict": "do not promote",
+    "evidence": "The small language model failed five of six open comparisons. Reversing order flipped every forced choice for the pilot and the second game. Wav2vec2 treated peek and peak as different. No audience preference has been recorded.",
+    "queue": []
+  },
+  {
+    "id": "The Impossible Alibi",
+    "verdict": "prefer puzzle",
+    "evidence": "196 claims to hold and see the only Seer. 211 calls that strong. Revealing the contradiction up front dulls the surprise. At 33s the second explanation costs momentum. The public reveal confirms a Minion and two surviving wolves. Cached voices differ between excerpts.",
+    "queue": []
+  },
+  {
+    "id": "Thank You for Winning",
+    "verdict": "prefer second ballot",
+    "evidence": "The strongest contrast is VICTORY and DECEASED at 11s. The 41s cut gives the caller a final refusal. The first 38s render clipped the case file. Both released versions fix alignment. All speech is invented.",
+    "queue": []
+  },
+  {
+    "id": "Read His Mind",
+    "verdict": "keep pause option",
+    "evidence": "The bear joke at event 118 and the leap from pond to ROUND at 320 work as a prediction game. The 52s cut improves entry speed but 2.1s to read three choices is tight. Dashboard pauses remove that pressure.",
+    "queue": []
+  },
+  {
+    "id": "Fourth seat",
+    "verdict": "producer pick",
+    "evidence": "The 101s table cut omits the pact. Events 135 and 144 make the split mean something. At 35s viewers can weigh the cost of killing both suspects. An independent reviewer flagged that 3–1 would have won too. Ballots were simultaneous.",
+    "queue": []
+  },
+  {
     "id": "phrases",
     "evidence": "84 at 0s hides crowbar until 1.509s. 106 at 1.67s strands still on a line. Static shoulders and fixed gaze even as Claude turns his argument to Gemini at 4.70s.",
     "verdict": "hold",
