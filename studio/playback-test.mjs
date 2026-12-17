@@ -63,7 +63,7 @@ try {
         }
         console.log("Linear matches loaded and sought to match point", editions);
     }
-    for (const title of ["The Alibi", "Last Bid"]) {
+    for (const title of ["The Pact", "The Alibi", "Last Bid"]) {
         const bids = page.locator("#movies button").filter({hasText:title});
         if (await bids.count()) {
             await bids.click();

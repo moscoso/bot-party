@@ -121,6 +121,19 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
         const directory = join(root, 'cycles', parent.id);
         const probe = join(directory, 'articulation.json');
         const report = join(directory, 'report.json');
+        const holds = join(directory, 'holds.json');
+        if (parent.asset === 'duel/fourth' && existsSync(report) && existsSync(holds)) {
+            const measurement = JSON.parse(readFileSync(holds, 'utf8'));
+            const source = JSON.parse(readFileSync(report, 'utf8'));
+            if (measurement.probe === 'quiet-hold-v1' && measurement.hash === source.sha256 &&
+                source.asset === parent.asset && source.choices === 1 &&
+                measurement.windows.some((window: { seconds: number }) => window.seconds >= 3)) {
+                slate.push({
+                    id: 'pact-linear', asset: 'duel/pact', after: parent.id, impact: 20,
+                    hypothesis: 'Replace the quiet choice interval with the tie rule. Preserve the pact, simultaneous ballots and price of victory.',
+                });
+            }
+        }
         if (['match/orbit-reveal','match/orbit-theatre-short'].includes(parent.asset)
             && existsSync(probe) && existsSync(report)) {
             const measured = JSON.parse(readFileSync(probe, 'utf8'));

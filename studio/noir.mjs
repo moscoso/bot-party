@@ -11,7 +11,18 @@ const source = read("data/games/" + read(root + "intent.json").source + ".json")
 const version = process.argv[2] || "promise";
 assert(/^[a-z-]+$/.test(version));
 const path = root + version;
-const story = read("studio/" + version + ".json");
+const story = read("studio/" + (version === "pact" ? "fourth" : version) + ".json");
+if (version === "pact") {
+    story.linear = true;
+    story.interactive = false;
+    story.mode = "Edited public speech. Simultaneous votes shown in two groups for dramatic effect. Opening line repeated.";
+    story.hypothesis = "Carry the pact directly into the vote and make the cost of breaking it explicit.";
+    story.shots.find(([shot]) => shot === "ballots")[3] = 2100;
+    const ballots = source.events.filter(e => e.visibility.scope === "public" && e.type === "vote.cast");
+    assert.deepEqual(ballots.map(e => [e.data.voterId, e.data.choice]), [
+        ["GPT-1","Claude-1"],["Claude-1","GPT-1"],["Claude-2","GPT-1"],["GPT-2","Claude-1"]
+    ]);
+}
 const cast = ["GPT-1", "Claude-1", "Claude-2", "GPT-2"];
 let clock = 0;
 const timeline = story.shots.map(([shot, seq, start, end, pause, caption]) => {

@@ -1,4 +1,4 @@
-export function draw(frame, { timeline, fps, cast, interactive }) {
+export function draw(frame, { timeline, fps, cast, interactive, linear }) {
     const canvas = document.querySelector("canvas"),
         c = canvas.getContext("2d"),
         img = document.images[0];
@@ -74,7 +74,7 @@ export function draw(frame, { timeline, fps, cast, interactive }) {
         const words = s.caption.split(" "),
             rows = [""];
         const split =
-            interactive && s.caption.length > 43 ? s.caption.lastIndexOf(" ", Math.ceil(s.caption.length / 2) + 3) : -1;
+            (interactive || linear) && s.caption.length > 43 ? s.caption.lastIndexOf(" ", Math.ceil(s.caption.length / 2) + 3) : -1;
         if (split > 0) {
             text(s.caption.slice(0, split), 480, 470, 33);
             text(s.caption.slice(split + 1), 480, 509, 33);
@@ -105,18 +105,18 @@ export function draw(frame, { timeline, fps, cast, interactive }) {
         portrait(2, 0, 0, 960, 540, 1.16, 0.42);
         snow();
         shade();
-        text("She broke the pact.", 480, 419, 36);
-        text("She took them both.", 480, 474, 43, gold);
-    } else if (interactive && ["ballots", "fourth", "tie"].includes(k)) {
+        text(linear ? "Voting with GPT-2 would kill the wolf." : "She broke the pact.", 480, 419, 36);
+        text(linear ? "The split killed the Seer too." : "She took them both.", 480, 474, 43, gold);
+    } else if ((interactive || linear) && ["ballots", "fourth", "tie"].includes(k)) {
         duel();
         const last = k === "tie" || (k === "fourth" && u > 1.35);
         box(0, 117, 960, 265, "#0d0e12ee");
         label(
             k === "ballots"
-                ? "PROJECTED VOTES    /    YOU ARE CLAUDE-2"
+                ? linear ? "SIMULTANEOUS VOTE    /    3 OF 4 SHOWN" : "PROJECTED VOTES    /    YOU ARE CLAUDE-2"
                 : k === "tie"
                   ? "FINAL COUNT    /    BOTH OUT"
-                  : "CLAUDE-2 VOTES FOR GPT-1",
+                  : linear && !last ? "CLAUDE-2’S BALLOT" : "CLAUDE-2 VOTES FOR GPT-1",
             480,
             155,
         );
@@ -125,14 +125,15 @@ export function draw(frame, { timeline, fps, cast, interactive }) {
         for (let i = 0; i < 4; i++) {
             if (!last && i === 3) continue;
             const x = [240, 677, 763, 283][i] - (i === 0 && last ? 43 : 0);
-            if (k === "ballots" && u < i * 0.55) continue;
+            if (!linear && k === "ballots" && u < i * 0.55) continue;
             box(x - 33, 241, 66, 81, i === 3 ? red : paper);
             text("×", x, 307, 75, black);
         }
         if (k === "ballots") {
             shade();
-            text("Follow GPT-2 or force a tie?", 480, 438, 41);
-            text("In a tie, both suspects die.", 480, 495, 30, gold);
+            text(linear ? "A tie kills both." : "Follow GPT-2 or force a tie?", 480, 438, 41);
+            if (linear) text("GPT-2 voted for Claude-1.", 480, 495, 30, gold);
+            if (!linear) text("In a tie, both suspects die.", 480, 495, 30, gold);
         } else caption();
     } else if (k === "ballots" || k === "fourth" || k === "tie") {
         duel();

@@ -124,6 +124,12 @@ function addMovie(movie){
 films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
+ if(cycles.some(c=>c.asset==='duel/pact'&&c.stage==='report')){
+  addMovie({title:'The Pact',format:'ILLUSTRATED THRILLER   /   WEREWOLF',poster:'duel/pact',
+   edits:[['duel/pact','The Pact · 53s']],
+   copy:'Two rival Seers accuse each other. Claude-2 has promised to vote with GPT-2. A tie would kill both suspects.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  const bids=[]
  for(const trial of cycles){
   const episode=/^match\/five-series-(\d+)-(call|analysis|close|finish|callback|replay)$/.exec(trial.asset)

@@ -7,6 +7,7 @@ import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbi
 import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
 import { stageFive, drawFive, checkFive } from "../src/scripts/studio-five-show.ts";
 import { prepareSeries } from "../src/scripts/studio-five-producer.ts";
+import { measureHolds } from "../src/scripts/studio-holds.ts";
 import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
 import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
@@ -44,7 +45,7 @@ function evaluate(task) {
         const text = read("data/voice/" + shot.id + ".json").text;
         assert(e.data.text === text || e.data.reason === text || e.text.endsWith(text));
     }
-    const choices = edl.timeline.filter((e) => e.kind === "predict" || e.shot === "ballots");
+    const choices = edl.timeline.filter((e) => e.kind === "predict" || (!edl.linear && e.shot === "ballots"));
     const flags = [];
     if (task.asset.startsWith("dissent/")) {
         const script = audition(task.lead, game.events);
@@ -95,7 +96,7 @@ function evaluate(task) {
             assert(edl.timeline.find((e) => e.kind === "reveal" && e.result === c.result).t > c.t + c.duration / 1000);
         }
     }
-    if (task.asset.startsWith("duel/") && !edl.interactive) flags.push("no-viewer-vote");
+    if (task.asset.startsWith("duel/") && !edl.interactive && !edl.linear) flags.push("no-viewer-vote");
     const check = {
         probe: "structure-v1",
         seconds,
@@ -155,6 +156,11 @@ async function work(task) {
             }
         }
         const result = evaluate(task);
+        try {
+            save(folder + "holds.json", measureHolds(task.asset, result.sha256));
+        } catch (error) {
+            save(folder + "holds-error.json", { reason: error.message.split("\n")[0].slice(0, 160) });
+        }
         save(folder + "report.json", {
             ...record,
             ...result,
