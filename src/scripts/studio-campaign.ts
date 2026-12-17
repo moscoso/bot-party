@@ -84,6 +84,7 @@ interface Beat extends Take {
     index: number;
 }
 interface Cut {
+    exchange: boolean;
     timeline: Beat[];
     fps: number;
     clock: number;
@@ -111,6 +112,7 @@ export function prepare(teaser: boolean) {
     if (event(140).role !== 'Werewolf') throw Error('Reveal changed');
     const ballots = [130, 131, 132, 133].map((id) => event(id).choice);
     const film: Cut = {
+        exchange: process.argv.includes('--exchange'),
         timeline,
         clock,
         fps: 18,
@@ -142,7 +144,8 @@ export function prepare(teaser: boolean) {
             });
         }
     }
-    const path = folder + (short ? 'alibi' : teaser ? 'plea' : 'chain');
+    if (film.exchange && !short) throw Error('Exchange compares against the short cut');
+    const path = folder + (film.exchange ? 'exchange' : short ? 'alibi' : teaser ? 'plea' : 'chain');
     writeFileSync(path + '.f32', Buffer.from(sound.map((x) => Math.tanh(x)).buffer));
     writeFileSync(path + '.json', JSON.stringify(film, null, 2));
     return { path, film };
@@ -196,6 +199,13 @@ export function draw(frame: number, film: Cut) {
         'Three to one.',
         'LATER THAT MORNING',
     ];
+    const diagram = film.exchange && [4, 6, 7, 8].includes(index);
+    if (diagram) {
+        headlines[4] = age < 2 ? 'GPT-2’s story • Before' : 'GPT-2’s story • First swap';
+        headlines[6] = 'Three stories fit. One unknown.';
+        headlines[7] = age < 6.7 ? 'Claude-2 claims a second swap' : 'But who checked Claude-2?';
+        headlines[8] = 'Claude-2 is still unconfirmed.';
+    }
     label(reveal ? 'The village wins.' : headlines[index], 480, 101, 46);
     seats.forEach((name, i) => {
         const active = beat.role === name;
@@ -207,6 +217,11 @@ export function draw(frame: number, film: Cut) {
         box(x - 98, y + 4, 196, 181, 21, active ? color : ink);
         label(name, x, y + 36, 25, active ? ink : color);
         const face = active ? ink : color;
+        ctx.save();
+        if (diagram) {
+            ctx.translate(x * 0.35, y + 59 - (y + 88) * 0.49);
+            ctx.scale(0.65, 0.49);
+        }
         box(x - 57, y + 53, 114, 70, [32, 16, 8, 35][i], face);
         const gaze = Math.sign(seats.indexOf(beat.role) - i) * 5;
         for (const side of [-1, 1]) {
@@ -214,6 +229,8 @@ export function draw(frame: number, film: Cut) {
             const height = blink ? 3 : (index === 8 || index === 9) && i !== 3 ? 8 : 22;
             box(x + side * 20 + gaze - 6, y + 88 - height / 2, 12, height, 6, active ? color : ink);
         }
+        ctx.restore();
+        if (diagram) return;
         let status = '';
         if (index !== 14) {
             if (index >= 1) status = ['Says ROBBER', '?', '?', '?'][i];
@@ -225,6 +242,30 @@ export function draw(frame: number, film: Cut) {
         if (reveal) status = ['ROBBER', 'SEER', 'INSOMNIAC', 'WEREWOLF'][i];
         label(status, x, y + 164, 21, active ? ink : color, 181);
     });
+    if (diagram) {
+        // Move pairs in separate lanes so even the stationary middle card stays legible.
+        function fraction(start: number) {
+            const phase = Math.max(0, Math.min(1, (age - start) / 2.1));
+            return (1 - Math.cos(Math.PI * phase)) / 2;
+        }
+        const first = index === 4 ? fraction(2) : 1;
+        const second = index === 7 ? fraction(2.7) : index === 8 ? 1 : 0;
+        const cards = [
+            { name: 'INSOMNIAC', seat: 2 * first - second, lift: first + second, fill: '#ffd58e' },
+            { name: 'SEER', seat: 1 + second, lift: second, fill: '#91f1de' },
+            { name: 'ROBBER', seat: 2 - 2 * first, lift: -first, fill: '#c1ceff' },
+            { name: '?', seat: 3, lift: 0, fill: '#ff96b7' },
+        ];
+        for (const card of cards) {
+            const x = 150 + card.seat * 220;
+            // Clear the middle seat vertically before moving across its label.
+            const rise = Math.sin(Math.PI * card.lift);
+            const y = 289 - 44 * Math.max(-1, Math.min(1, 4 * rise));
+            box(x - 87, y - 20, 174, 40, 10, ink);
+            box(x - 85, y - 18, 170, 36, 9, card.fill);
+            label(card.name, x, y + 8, 22, ink, 160);
+        }
+    }
     const footer =
         index === 0
             ? 'No wolves in play? Then spare everyone.'
