@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { stageMidway, drawMidway, verifyMidway } from "../src/scripts/studio-midway.ts";
 import { stageBeach, drawBeach, verifyBeach } from "../src/scripts/studio-beach.ts";
 import { checkSpeech } from "../src/scripts/studio-clarity.ts";
+import { stageDiscard, drawDiscard, verifyDiscard } from "../src/scripts/studio-discard.ts";
 import { stageShowdown, drawShowdown, verifyShowdown } from "../src/scripts/studio-showdown.ts";
 import { stageSecondChance, drawSecondChance, verifySecondChance } from "../src/scripts/studio-second-chance.ts";
 const root = "exports/studio/",
@@ -43,6 +44,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("match/discard-")) verifyDiscard(edl,game);
     else if(task.asset.startsWith("match/showdown-")) verifyShowdown(edl,game);
     else if(task.asset.startsWith("match/beach-")) verifyBeach(edl,game,task.asset);
     else if(task.asset.startsWith("match/midway-")) verifyMidway(edl,game,task.asset);
@@ -179,7 +181,9 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("match/showdown-")) {
+                    if (task.asset.startsWith("match/discard-")) {
+                        await encode(root + task.asset, stageDiscard(task.asset, line), drawDiscard);
+                    } else if (task.asset.startsWith("match/showdown-")) {
                         await encode(root + task.asset, stageShowdown(task.asset, line), drawShowdown);
                     } else if (task.asset.startsWith("match/beach-")) {
                         await encode(root + task.asset, stageBeach(task.asset), drawBeach);

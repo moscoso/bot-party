@@ -1,5 +1,26 @@
 [
   {
+    "id": "discard-cover",
+    "asset": "match/discard-cover",
+    "after": "discard-table",
+    "impact": 69,
+    "hypothesis": "Pay off both pieces of evidence with public reveal 777. Stage GPT-4's hesitation and keep the discarded card visibly separate. Same five performances. One local edit."
+  },
+  {
+    "id": "discard-table",
+    "asset": "match/discard-table",
+    "after": "discard-record",
+    "impact": 68,
+    "hypothesis": "Give the blue card a path from discard to expired coupon to incriminating evidence. Try reacting counters with the same recording. One local render."
+  },
+  {
+    "id": "discard-record",
+    "asset": "match/discard-record",
+    "after": "showdown-listener",
+    "impact": 67,
+    "hypothesis": "Test a single discarded card as the thread from accusation to victory four rounds later. Full public speeches and score changes on felt. One local baseline."
+  },
+  {
     "id": "showdown-listener",
     "asset": "match/showdown-listener",
     "after": "showdown-reaction",

@@ -322,3 +322,13 @@ Producer screening of the call at 86.95–96.94s and reaction at 89.6–96.94s u
 The next eligible cycle after showdown-reaction is showdown-listener. Use the same local cache and loop commands. For a synchronized nine-second review, open exports/studio/match/showdown-listener-pair.mp4 with the previous version above the new one. Both soundtrack hashes match the hosted cut.
 
 Producer watched baseline samples at 14–21s, candidate samples at 15–20.5s at 2 fps and listened across the reveal at 17–22s. Claude drops the point by 16.5s. Gemini jolts at 18s, dips toward the cards at 18.5s and sinks on “group activity” by 20.5s. Prefer the silence before the joke. The incoming card is briefly obscured behind Claude at 17s before settling by 17.5s. This is a single-scene staging test. Independent pair judgment and transfer to a different matchup are pending.
+
+### Claude vs GPT · Nobody Bins Blue
+
+Game c84d2380-b8a2-4ff1-a974-b665eec4f996. Five intact public speeches 361, 367, 386, 407 and 766. The initial hand illustrates a claim. Public board states 353, 460 and 735 frame the round jumps. The elimination and win use 767 and 785. The extra role reveal uses 777. The expressions, movement and EXPIRED stamp are editorial. The host is absent.
+
+With original local speech cache, run node studio/loop.mjs --dry then node studio/loop.mjs for eligible discard-record, discard-table and discard-cover. Completed IDs stay closed. Revert in the player by selecting the public record. Local discard-pair.mp4 stacks record above cover from 10 to 24.9 seconds.
+
+Producer listened to both initial cuts in full with pictures sampled at 0.16 and 0.36 fps. Inspected the third cut at 2–8 and 49.5–66.25s with sound and 0.5–0.95 fps frames. All decoded audio through 58.6s matched. The 18s listener recoil transfers to a different game. The 41s expired coupon is a visual callback. The last choice sounded anxious but the second cut looked cheerful. The third cut fixes this at 51–58s and pays off the investigation at 64s. Prefer it provisionally. Hands still float, the 25–35s defense has too little interaction and the ending requires reading. Independent comparison pending.
+
+Next acting benchmark from the user’s local botpartyconcept2.mp4, screened with sound at 3.3–7.6s and 1.5 fps. At 3.97s the speaker lowers both hands. The middle seat looks toward the challenger by 4.63s. The challenger leans in at 5.3s. A foreground shoulder frames the approaching token at 5.97s. The receiver looks down before the 7.3s close-up. Test that sequence on public exchange 361–367 with the discarded blue as the focus. Preserve seat positions and invent no quotes. Keep reference footage out of the release.

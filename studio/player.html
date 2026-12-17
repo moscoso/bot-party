@@ -260,6 +260,16 @@ async function loadHearings(){
    copy:'One Villager card. Two claims. Claude Opus 5 challenges Gemini 3.8 Flash while two GPT-6 Luna seats argue over the vote. Public game excerpts with synthetic voices and staged reactions.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
+ const discard=[
+   ['match/discard-cover','Who did GPT-2 clear? · 66s'],
+   ['match/discard-table','The expired coupon · 63s'],
+   ['match/discard-record','The public record · 63s']
+ ].filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
+ if(discard.length){
+  addMovie({title:'Claude vs GPT · Nobody Bins Blue',format:'SECRET HITLER   /   SEVEN SEATS',poster:discard[0][0],edits:discard,
+   copy:'GPT-2 says the red policy was forced. Claude-1 has one question about the blue card. Five public speeches from a recorded match with synthetic voices and staged reactions.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  if(cycles.some(c=>c.stage==='report'&&c.asset==='coaster/clean-odds'))pub.push(['coaster/clean-odds','The deduction · 35s'])
  for(const [path,label] of [['coaster/wager','Double or nothing'],['coaster/tab','Final tab'],['coaster/house','Bartender’s story'],['coaster/odds','The wager']]){
   const episode=cycles.find(trial=>trial.asset===path&&trial.stage==='report')
