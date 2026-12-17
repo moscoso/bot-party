@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { read, ff, line } from "./capture.mjs";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
 import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
+import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
 import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
 import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
@@ -151,6 +152,27 @@ async function work(task) {
             finished: new Date(),
             workerSeconds: (Date.now() - start) / 1000,
         });
+        if (task.asset.startsWith("match/orbit-")) {
+            try {
+                const measured = inspectArchiveFilm(root, task.id);
+                if (task.asset.endsWith("-sync")) {
+                    const baseline = read(dir + task.after + "/articulation.json");
+                    const cues = asset => read(root + asset + ".json").timeline.map(({speechLevel, ...cue}) => cue);
+                    assert.deepEqual(cues(task.asset), cues(task.asset.replace(/-sync$/, "")));
+                    assert.equal(measured.pcmHash, baseline.pcmHash);
+                    save(folder + "comparison.json", {
+                        baseline: task.after, matchedAudioAndCues: true,
+                        quietOpen: [baseline.quietOpen, measured.quietOpen],
+                        loudOpen: [baseline.loudOpen, measured.loudOpen],
+                        improved: measured.quietOpen !== null && measured.loudOpen !== null &&
+                            measured.quietOpen < baseline.quietOpen && measured.loudOpen >= baseline.loudOpen,
+                        scope: "Mouth movement only. Independent creative review required."
+                    });
+                }
+            } catch (error) {
+                save(folder + "measurement-error.json", {reason: error.message.slice(0,240)});
+            }
+        }
         console.log(task.id, result.flags, result.seconds);
     } catch (error) {
         if (!exists(root + "STOP"))

@@ -117,6 +117,21 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     slate.push(...discoveries);
     for (const parent of [...slate]) {
         if (!/^[a-z0-9-]+$/.test(parent.id)) throw new Error('Invalid trial identifier');
+        const directory = join(root, 'cycles', parent.id);
+        const probe = join(directory, 'articulation.json');
+        const report = join(directory, 'report.json');
+        if (['match/orbit-reveal','match/orbit-theatre-short'].includes(parent.asset)
+            && existsSync(probe) && existsSync(report)) {
+            const measured = JSON.parse(readFileSync(probe, 'utf8'));
+            const source = JSON.parse(readFileSync(report, 'utf8'));
+            if (measured.critic === 'portrait-pauses-v1' && measured.needsTrial === true &&
+                measured.hash === source.sha256 && source.asset === parent.asset) {
+                slate.push({
+                    id: parent.id + '-sync', asset: parent.asset + '-sync', after: parent.id, impact: 14,
+                    hypothesis: 'Change only mouth height to follow speech. Require identical audio and cues, fewer open mouths during quiet frames and no loss of loud speech movement.',
+                });
+            }
+        }
         const review = join(root, 'cycles', parent.id, 'independent.json');
         if (!existsSync(review)) continue;
         try {

@@ -59,6 +59,8 @@ compareShows('Word Race · complete match','match/rally','match/broadcast')
 compareShows('Define Drop · full game','match/orbit-hidden','match/orbit-open')
 compareShows('The Lighting Test · three rounds','match/orbit-theatre-short','match/orbit-theatre')
 compareShows('The Lighting Test · quick cuts','match/orbit-theatre-short','match/orbit-theatre-cards')
+compareShows('The Lighting Test · delivery','match/orbit-theatre-short-sync','match/orbit-theatre-short',11)
+compareShows('Define Drop · delivery','match/orbit-reveal-sync','match/orbit-reveal',5)
 compareShows('Define Drop · last chance','match/orbit-open','match/orbit-reveal',44)
 compareShows('Word Race · meet the players','match/cast','match/callback',6)
 compareShows('Word Race · match point reactions','match/cast','match/callback',123)
@@ -83,6 +85,11 @@ for(const item of cycles){
  add(panel,'b',item.id.toUpperCase())
  add(panel,'p',item.hypothesis)
  add(panel,'small',item.reason||(item.review?'Independent review received':item.status)||'Intent recorded')
+ if(item.movement){
+  const percent=values=>values.map(value=>(value*100).toFixed(1)+'%').join(' → ')
+  add(panel,'p','Open mouth during quiet frames '+percent(item.movement.quiet)+
+    ' · During loud frames '+percent(item.movement.loud)+'. Same audio and timing. Measures movement only.')
+ }
  if(item.stage==='report'){
   const watch=add(panel,'a','Watch this cut')
   watch.href='/'+item.asset+'.mp4'

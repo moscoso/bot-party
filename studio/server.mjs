@@ -121,6 +121,14 @@ function cycleReports() {
                 };
                 trial.choices = 1;
             }
+            const measurement = directory + id + "/comparison.json";
+            if (filename === "report" && id.endsWith("-sync") && fs.existsSync(measurement)) {
+                const pair = read(measurement);
+                if (pair.matchedAudioAndCues && [pair.quietOpen, pair.loudOpen].every(values =>
+                    Array.isArray(values) && values.length === 2 && values.every(Number.isFinite))) {
+                    trial.movement = { quiet: pair.quietOpen, loud: pair.loudOpen };
+                }
+            }
             const reviewFile = directory + id + "/independent.json";
             if (filename === "report" && fs.existsSync(reviewFile)) {
                 try {

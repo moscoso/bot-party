@@ -1,5 +1,11 @@
 [
   {
+    "id": "Speech pauses · two archived matches",
+    "verdict": "Measured improvement in quiet-frame behaviour on both games. Acting quality ungraded.",
+    "evidence": "Theatre Spotlight open mouth on quiet frames fell from 82.4% to 0.7% across 142 samples, Define Drop from 81.1% to 1.1% across 185. Loud-frame opening increased in both. Audio hashes and all cues matched per pair. At 7.5s Gemini now closes her mouth in the breath after real talk. Creator inspected 6.5–8.5 in Define Drop and 12–14 in Spotlight as side-by-side crops with audio. This detector uses fixed portrait positions and amplitude, not phonemes. These frames are correlated and are not independent viewer judgments.",
+    "queue": []
+  },
+  {
     "id": "The Lighting Test · legacy game-1771823966391",
     "verdict": "Prefer Cards for the joke and Spotlight for the competitive journey. Provisional creator assessment.",
     "evidence": "Full sampled with sound at 0–9, 28–38, 52–62 and 83.2–93.1. Turn 3 takes nine seconds to ask about the crowd. Turn 5 is the best test of the spy, but starts at 52s. The caption gives away the 2–1 vote. Spotlight sampled at 0–9, 30–40 and 50.9–60.75. The light change on craft the mood adds a joke and the vote unfolds with speech. Cards sampled across 0–42.37 with continuous audio. Turn 5 arrives at 11.6s. Opening cards explain what GPT lacks. The shorter cut loses GPT fishing for clues in turn 3. Vote totals are recorded, voter identities and motives are unknown. No independent taste or retention evidence.",

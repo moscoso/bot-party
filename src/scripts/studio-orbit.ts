@@ -69,7 +69,7 @@ export function validateOrbit(film: Film, game: RecordGame) {
     );
     assert.deepEqual(
         film.timeline.slice(-2).map((c) => c.index),
-        theatre ? [15, 16] : [7, film.edition === 'orbit-reveal' ? 11 : 8],
+        theatre ? [15, 16] : [7, film.edition.replace(/-sync$/, '') === 'orbit-reveal' ? 11 : 8],
     );
 }
 
@@ -86,7 +86,7 @@ export function stageOrbit(edition: string) {
         fps: 24,
         mode: 'Legacy Spyfall record. All three exchanges performed again verbatim. Original host commentary and editorial acting. No ballots or final guess text recorded.',
     };
-    const finalLine = theatre ? 16 : edition === 'orbit-reveal' ? 11 : 8;
+    const finalLine = theatre ? 16 : edition.replace(/-sync$/, '') === 'orbit-reveal' ? 11 : 8;
     let order = edition === 'orbit-hidden' ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [9, 1, 2, 3, 4, 10, 5, 6, 7, finalLine];
     if (theatre) {
         const full = edition === 'orbit-theatre';
@@ -142,7 +142,7 @@ export function stageOrbit(edition: string) {
         const start = Math.round(cue.t * rate);
         const voice = voices[i];
         const peak = voice.reduce((max, v) => Math.max(max, Math.abs(v)), 0.01);
-        if (edition === 'orbit-theatre-cards' && cue.turn) {
+        if ((edition === 'orbit-theatre-cards' || edition.endsWith('-sync')) && cue.turn) {
             // Follow the local voice envelope so a held pause actually closes the mouth.
             const stride = rate / film.fps;
             cue.speechLevel = Array.from({ length: Math.ceil(voice.length / stride) }, (_, frame) => {
@@ -173,7 +173,7 @@ export function drawOrbit(frame: number, film: Film) {
     const theatre = film.edition.startsWith('orbit-theatre');
     const open = !theatre && film.edition !== 'orbit-hidden';
     const cards = film.edition === 'orbit-theatre-cards';
-    const spotlight = film.edition === 'orbit-theatre-short' || cards;
+    const spotlight = film.edition.replace(/-sync$/, '') === 'orbit-theatre-short' || cards;
     const ending = cue.index === 8 || cue.index === 11;
     const caught = cue.index === 7 || ending;
     const missing = cue.index === 11 && age < 1.3;
@@ -344,7 +344,7 @@ export function drawOrbit(frame: number, film: Film) {
                 );
         }
         const level = cue.speechLevel?.[Math.floor(age * film.fps)] ?? 0;
-        const mouth = cards ? 3 + 0.2 * level : active ? 5 + Math.abs(Math.sin(age * 17)) * 15 : 4;
+        const mouth = cue.speechLevel ? 3 + 0.2 * level : active ? 5 + Math.abs(Math.sin(age * 17)) * 15 : 4;
         if (theatre ? cue.index === 16 && !spy : caught && i === 2)
             stroke(
                 [
