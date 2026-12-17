@@ -89,6 +89,7 @@ compareShows('Second Chance · when to explain the rule','match/second-late','ma
 for(const trial of cycles.filter(c=>c.stage==='report'&&/^match\/midway-\d+$/.test(c.asset))){
  compareShows('Under Cover · audience knowledge',trial.asset,trial.asset+'-inside')
  compareShows('Under Cover · clue pacing',trial.asset,trial.asset+'-rush')
+ compareShows('Under Cover · last exchange',trial.asset+'-rush',trial.asset+'-open',24)
 }
 for(const game of [1,2]){
  const base='match/five-series-'+game

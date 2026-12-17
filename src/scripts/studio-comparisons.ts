@@ -107,7 +107,13 @@ export function comparisons(base = root) {
         duration: 10,
         question: 'Which opening makes the spy’s task clearer and creates more interest in the first answer?',
     }));
-    for (const pair of [...screenings, ...pairs]) {
+    const faster = discovered.map((id): Pair => ({
+        ids: [id + '-rush', id + '-open'],
+        start: 24,
+        duration: 10,
+        question: 'Which presentation makes the last exchange more interesting? What do you expect from the spy?',
+    }));
+    for (const pair of [...screenings, ...pairs, ...faster]) {
         try {
             const match = manifest(pair, base);
             if (!match) continue;

@@ -164,6 +164,7 @@ async function loadHearings(){
  for(const trial of cycles.filter(c=>c.stage==='report'&&/^match\/midway-\d+$/.test(c.asset))){
   const edits=[[trial.asset,'Hidden location']]
   if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-rush'))edits.unshift([trial.asset+'-rush','Fast clues'])
+  if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-open'))edits.push([trial.asset+'-open','Fast clues · audience knows'])
   if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-inside'))edits.push([trial.asset+'-inside','Audience knows'])
   addMovie({title:'Under Cover',format:'SPYFALL   /   THREE QUESTIONS',poster:trial.asset,edits,
    copy:'Two players know the location. One has to bluff. All three exchanges from a saved game, with new voices and commentary.'})

@@ -4,6 +4,27 @@ import { join } from 'node:path';
 interface Production {
     asset: string;
     sha256: string;
+    seconds: number;
+}
+
+// Coverage is a claim by the reviewer. Check its arithmetic without treating it as proof of listening.
+export function coversMovie(windows: unknown, seconds: number) {
+    if (!Array.isArray(windows) || !Number.isFinite(seconds) || seconds <= 0) return false;
+    const ranges: [number, number][] = [];
+    for (const window of windows) {
+        if (typeof window !== 'string') continue;
+        const match = /^\s*(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)\s*s?\s*$/.exec(window);
+        if (!match) continue;
+        const start = Number(match[1]);
+        const end = Number(match[2]);
+        if (end > start && end <= seconds + 0.1) ranges.push([start, end]);
+    }
+    let covered = 0;
+    for (const [start, end] of ranges.sort((a, b) => a[0] - b[0])) {
+        if (start > covered + 0.01) return false;
+        covered = Math.max(covered, end);
+    }
+    return covered > 0 && covered >= seconds - 0.1;
 }
 
 export function screeningEvidence(directory: string, production: Production, root = 'exports/studio') {
@@ -15,6 +36,7 @@ export function screeningEvidence(directory: string, production: Production, roo
             if (record?.productionPath !== root + '/' + production.asset + '.mp4') return;
             const legacy = name === 'independent.json' && !record.hash && record.scores?.performances === null;
             if (!legacy && (!production.sha256 || record.hash !== production.sha256)) return;
+            if (!legacy && !coversMovie(record.windows, production.seconds)) return;
             if (!record.windows?.length || !record.verdict || !record.limitations || !record.scores) return;
             const visual = legacy || name === 'visual-only.json';
             if (visual && ['performances', 'sound', 'sync'].some((key) => record.scores[key] != null)) return;

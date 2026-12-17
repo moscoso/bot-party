@@ -124,7 +124,8 @@ export function eligibleTrials(
 export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     const slate: Trial[] = JSON.parse(readFileSync('studio/slate.json', 'utf8'));
     slate.push(...discoveries);
-    const suggestion = comparisons(root).find(row =>
+    const screenings = comparisons(root);
+    const suggestion = screenings.find(row =>
         row.ids.includes('side-stack') && row.votes.some(vote =>
             vote.selected === 'side-stack' && /preview/i.test(vote.recommendation)));
     for (const parent of [...slate]) {
@@ -133,6 +134,17 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
         const probe = join(directory, 'articulation.json');
         const report = join(directory, 'report.json');
         const holds = join(directory, 'holds.json');
+        if (/^midway-\d+-rush$/.test(parent.id) && existsSync(report)) {
+            const id = parent.id.slice(0, -5);
+            const original = screenings.find(row => row.ids[0] === id && row.ids[1] === id + '-inside');
+            if (original?.votes.some(vote => !vote.priorExposure && vote.selected === id + '-inside')) {
+                slate.push({
+                    id: id + '-open', asset: 'match/' + id + '-open', after: parent.id, impact: 46,
+                    hypothesis: 'Test the revealed location preference from ' + original.key +
+                        ' with the faster dialogue and onscreen clues. Check whether context outweighs the lost mystery.',
+                });
+            }
+        }
         if (suggestion && /^match\/five-series-[1-9]\d{0,2}-rivals$/.test(parent.asset) && existsSync(report)) {
             const file = join(root, parent.asset + '.json');
             const completed = JSON.parse(readFileSync(report, 'utf8'));

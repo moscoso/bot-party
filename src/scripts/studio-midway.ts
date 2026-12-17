@@ -133,7 +133,8 @@ interface Film {
 export function verifyMidway(film: Film, game: Archive, asset: string) {
     const script = midwayScript(film.source, game);
     assert(script);
-    assert.equal(asset, 'match/midway-' + film.source.slice(5) + (film.inside ? '-inside' : film.rush ? '-rush' : ''));
+    const suffix = film.rush ? (film.inside ? '-open' : '-rush') : film.inside ? '-inside' : '';
+    assert.equal(asset, 'match/midway-' + film.source.slice(5) + suffix);
     assert.equal(film.location, script.location);
     assert.equal(film.spy, script.spy);
     assert.deepEqual(
@@ -143,7 +144,7 @@ export function verifyMidway(film: Film, game: Archive, asset: string) {
 }
 
 export function stageMidway(asset: string) {
-    const match = asset.match(/^match\/(midway-(\d+))(-inside|-rush)?$/);
+    const match = asset.match(/^match\/(midway-(\d+))(-inside|-rush|-open)?$/);
     assert(match);
     const source = 'game-' + match[2];
     const game = read('data/games/' + source + '.json');
@@ -160,7 +161,7 @@ export function stageMidway(asset: string) {
         });
     }
     const takes: Cue[] = read(directory + 'takes.json').takes;
-    const rush = match[3] === '-rush';
+    const rush = match[3] === '-rush' || match[3] === '-open';
     let clock = 0.15;
     const timeline = takes.map(({ role, text, file, duration }, i) => {
         const start = clock;
@@ -173,7 +174,7 @@ export function stageMidway(asset: string) {
         source,
         spy: script.spy,
         location: script.location,
-        inside: match[3] === '-inside',
+        inside: match[3] === '-inside' || match[3] === '-open',
         rush,
         timeline,
         clock,

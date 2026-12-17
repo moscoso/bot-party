@@ -4,6 +4,16 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
+import { coversMovie } from './studio-reviews';
+
+it('requires full coverage even with overlapping transitions and rounded encoder tails', () => {
+    expect(coversMovie(['8–16', '0-8', '15.8-20.1', '5-6 transition'], 20.13)).toBe(true);
+    expect(coversMovie(['0-8', '9-15'], 15)).toBe(false);
+    expect(coversMovie(['0-8', '0-8'], 16)).toBe(false);
+    expect(coversMovie(['4-12'], 12)).toBe(false);
+    expect(coversMovie(['0-999'], 12)).toBe(false);
+    expect(coversMovie(['0-8', '8-12'], 13)).toBe(false);
+});
 
 it('hides editions, separates identical files, skips unfinished reviews and verifies media on reveal', () => {
     const cwd = mkdtempSync(join(tmpdir(), 'bot-party-ticket-'));
