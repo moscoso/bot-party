@@ -1,5 +1,19 @@
 [
   {
+    "id": "showdown-pressure",
+    "asset": "match/showdown-pressure",
+    "after": "showdown-counterplay",
+    "impact": 63,
+    "hypothesis": "Stage GPT versus GPT and Gemini defending the sequence of claims. Preserve audio, distinguish intentions from ballots and check listening reactions in one local render."
+  },
+  {
+    "id":"showdown-counterplay",
+    "asset":"match/showdown-counterplay",
+    "after":"showdown-challenge",
+    "impact":62,
+    "hypothesis":"Restore the GPT dispute and intervening Claude and Gemini challenges before the Seer commits. Does the last defense justify the extra time? Same voices, source, simultaneous vote and outcome."
+  },
+  {
     "id":"showdown-challenge",
     "asset":"match/showdown-challenge",
     "after":"showdown-duel",

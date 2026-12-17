@@ -97,6 +97,12 @@ const pairs: Pair[] = [
         question: 'Which version makes the spy’s first answer more entertaining? What did the picture add or give away?',
     },
     {
+        ids: ['showdown-counterplay', 'showdown-pressure'],
+        start: 49,
+        duration: 10,
+        question: 'Which reaction makes the risk of sparing everyone easier to understand? What did the listener do?',
+    },
+    {
         ids: ['showdown-table', 'showdown-challenge'],
         start: 15,
         duration: 12,
