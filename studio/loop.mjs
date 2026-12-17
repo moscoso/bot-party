@@ -15,6 +15,7 @@ import { stagePub, drawPub } from "../src/scripts/studio-coaster.ts";
 import { stageDissent, drawDissent, audition, referenceCheck } from "../src/scripts/studio-dissent.ts";
 import { scoreCall, drawCall } from "../src/scripts/studio-support.ts";
 import assert from "node:assert/strict";
+import { stageMidway, drawMidway, verifyMidway } from "../src/scripts/studio-midway.ts";
 import { stageSecondChance, drawSecondChance, verifySecondChance } from "../src/scripts/studio-second-chance.ts";
 const root = "exports/studio/",
     dir = root + "cycles/";
@@ -37,6 +38,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("match/midway-")) verifyMidway(edl,game,task.asset);
     else if (task.asset.startsWith("match/second-")) {
         verifySecondChance(edl, game);
         assert.equal(edl.early, !task.asset.endsWith("-late"));
@@ -153,7 +155,9 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("match/second-")) {
+                    if (task.asset.startsWith("match/midway-")) {
+                        await encode(root + task.asset, stageMidway(task.asset), drawMidway);
+                    } else if (task.asset.startsWith("match/second-")) {
                         const path = root + task.asset;
                         await encode(path, stageSecondChance(path, !task.asset.endsWith("-late")), drawSecondChance);
                     } else if (task.asset.startsWith("match/five-")) {

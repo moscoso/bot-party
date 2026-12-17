@@ -1,5 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
-import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -99,7 +99,15 @@ export function validVote(value: Vote, pair: Pair) {
 }
 export function comparisons(base = root) {
     const rows = [];
-    for (const pair of pairs) {
+    const directory = join(base, 'cycles');
+    const discovered = existsSync(directory) ? readdirSync(directory).filter(id => /^midway-\d+$/.test(id)) : [];
+    const screenings = discovered.map((id): Pair => ({
+        ids: [id, id + '-inside'],
+        start: 0,
+        duration: 10,
+        question: 'Which opening makes the spy’s task clearer and creates more interest in the first answer?',
+    }));
+    for (const pair of [...screenings, ...pairs]) {
         try {
             const match = manifest(pair, base);
             if (!match) continue;

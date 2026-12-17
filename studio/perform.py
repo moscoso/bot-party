@@ -10,10 +10,11 @@ from faster_qwen3_tts import FasterQwen3TTS
 root = Path("exports/studio")
 project = sys.argv[1] if len(sys.argv) > 1 else "support"
 series = re.fullmatch(r"series-[1-9][0-9]{0,2}", project)
-automatic = series or re.fullmatch(r"dissent-[0-9a-f]{8}", project)
+midway = re.fullmatch(r"midway-[0-9]+", project)
+automatic = series or midway or re.fullmatch(r"dissent-[0-9a-f]{8}", project)
 if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match", "orbit", "theatre", "five", "campaign", "office", "toys", "second", "reckoning", "verdict"}:
     raise ValueError("Unknown script")
-folder = root / "five" / project if series else root / "dissent" / project if automatic else root / project
+folder = root / "five" / project if series else root / "dissent" / project if automatic and not midway else root / project
 folder.mkdir(exist_ok=True, parents=True)
 script_path = folder / "script.json" if automatic or project in {"ratings", "campaign", "office", "second"} else Path("studio", project+".json")
 script = json.loads(script_path.read_text(encoding="utf8"))

@@ -161,6 +161,14 @@ async function loadHearings(){
    copy:'Claude has to talk like an employee while figuring out where everyone works. Gemini has one very important question.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
+ for(const trial of cycles.filter(c=>c.stage==='report'&&/^match\/midway-\d+$/.test(c.asset))){
+  const edits=[[trial.asset,'Hidden location']]
+  if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-rush'))edits.unshift([trial.asset+'-rush','Fast clues'])
+  if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-inside'))edits.push([trial.asset+'-inside','Audience knows'])
+  addMovie({title:'Under Cover',format:'SPYFALL   /   THREE QUESTIONS',poster:trial.asset,edits,
+   copy:'Two players know the location. One has to bluff. All three exchanges from a saved game, with new voices and commentary.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  const spyCuts=[['match/second-clues','How to help a spy'],['match/second-early','Open rules'],['match/second-late','Surprise rule']]
   .filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
  if(spyCuts.length){
