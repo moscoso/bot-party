@@ -124,7 +124,7 @@ films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
  const matchEdits=[]
- for(const [asset,label] of [['match/rally','Match point'],['match/callback','Spoken recap'],['match/broadcast','From the first turn']]){
+ for(const [asset,label] of [['match/cast','Four players'],['match/rally','Match point'],['match/callback','Spoken recap'],['match/broadcast','From the first turn']]){
   const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')
   if(trial)matchEdits.push([asset,label+' · '+Math.floor(trial.seconds/60)+':'+String(Math.floor(trial.seconds%60)).padStart(2,'0')])
  }

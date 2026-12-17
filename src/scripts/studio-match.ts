@@ -101,7 +101,7 @@ export function stageMatch(edition: string, lookup: (seq: number, game: unknown)
             word,
         });
     }
-    const rally = edition === 'rally' || edition === 'callback';
+    const rally = edition !== 'broadcast';
     if (rally) {
         // Preview the tie using only colors already revealed at that point.
         const previous = events.filter((e) => e.type === 'codenames.reveal' && e.seq <= 312);
@@ -150,7 +150,7 @@ export function stageMatch(edition: string, lookup: (seq: number, game: unknown)
         1,
     );
     host(9);
-    host(edition === 'callback' ? 13 : 10);
+    host(['callback', 'cast'].includes(edition) ? 13 : 10);
     shot('final', 2.3);
     const film = {
         timeline,
@@ -248,7 +248,7 @@ export function drawMatch(frame: number, film: Match) {
     const color = palette[cue.team];
     const turn = cue.turn;
     const finishing = cue.kind === 'final' || cue.host === 9 || cue.host === 10 || cue.host === 13;
-    const rally = film.edition === 'rally' || film.edition === 'callback';
+    const rally = film.edition !== 'broadcast';
     const teaser = cue.host === 11;
     const result = cue.kind === 'result';
     const correct = cue.color === cue.team;
@@ -295,6 +295,66 @@ export function drawMatch(frame: number, film: Match) {
         text('WORDS LEFT', x, 131, 19, cream, 170, 'Consolas');
         const scale = hit ? 0.14 * Math.sin(Math.min(1, age * 2) * Math.PI) : 0;
         text(String(cue.score[side]), x, 207, 126 * (1 + scale), accent, 163);
+        if (film.edition === 'cast') {
+            for (const giver of [true, false]) {
+                const name = left ? (giver ? 'Claude' : 'GPT-2') : giver ? 'GPT-1' : 'Gemini';
+                const y = giver ? 325 : 482;
+                const speaking = cue.speaker === name && Boolean(cue.id);
+                const anxious = giver && active && cue.kind === 'guess' && cue.score[side] === 1;
+                const direction = left ? 1 : -1;
+                const delay = giver ? 0.24 : 0.08;
+                const response = Math.sin(Math.PI * Math.min(1, Math.max(0, age - delay) * 1.6));
+                const lift = hit || win ? response * 12 : miss ? -response * 9 : 0;
+                const casing = giver ? (left ? cream : '#ffa650') : accent;
+                const radius = left ? (giver ? 12 : 23) : giver ? 32 : 8;
+                const width = giver ? 48 : 58;
+                if (speaking) box(x - 92, y - 49, 184, 148, 21, left ? '#163d62' : '#572737');
+                ctx.save();
+                ctx.translate(x + direction * (speaking ? 8 : 0), y - lift);
+                ctx.rotate(direction * (miss ? -0.21 : anxious ? -0.14 : speaking ? 0.12 : 0.025));
+                if (giver) {
+                    ctx.strokeStyle = casing;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-12, -27);
+                    ctx.lineTo(-23, -44);
+                    ctx.stroke();
+                    disc(-23, -44, 4, accent);
+                } else {
+                    box(-width - 6, -16, width * 2 + 12, 34, 8, cream);
+                }
+                box(-width, -31, width * 2, 66, radius, casing);
+                box(6 - width, -25, width * 2 - 12, 54, radius, '#071123');
+                const glance = active && cue.kind === 'guess' && giver ? 6 : 0;
+                for (const sign of [-1, 1]) {
+                    ctx.save();
+                    ctx.translate(sign * 17 + direction * 5, -5 + glance);
+                    ctx.rotate(sign * (anxious || miss ? 0.52 : giver ? 0 : -0.38));
+                    const blink = (t + y * 0.07 + x) % 4.1 < 0.11;
+                    if (hit || win) {
+                        ctx.beginPath();
+                        ctx.arc(0, 2, 7, Math.PI, Math.PI * 2);
+                        ctx.strokeStyle = accent;
+                        ctx.lineWidth = 4;
+                        ctx.stroke();
+                    } else box(-5, -8, 10, blink ? 3 : 16, 5, accent);
+                    ctx.restore();
+                }
+                if (speaking || anxious || miss) {
+                    box(-9, 13, 18, speaking ? 4 + Math.abs(Math.sin(t * 18)) * 6 : 4, 4, cream);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 7, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+                    ctx.strokeStyle = accent;
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                }
+                ctx.restore();
+                text(name, x, y + 60, 26, speaking ? gold : cream, 166);
+                text(giver ? 'GIVES CLUES' : 'GUESSES', x, y + 84, 17, accent, 168, 'Consolas');
+            }
+            continue;
+        }
         const bob = win
             ? Math.abs(Math.sin(t * 8)) * 25
             : hit

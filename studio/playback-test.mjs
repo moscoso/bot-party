@@ -47,9 +47,21 @@ try {
     if (await page.locator("#movies button").first().innerText().then(title => /Word Race/i.test(title))) {
         assert.equal(await page.locator("#pause").isChecked(), false);
         await page.waitForFunction(() => document.querySelector("#film").currentSrc.includes("/match/"));
-        await page.locator("#film").evaluate(video => video.currentTime = 128);
-        await page.waitForFunction(() => document.querySelector("#film").currentTime >= 128);
-        assert.equal(await page.locator("#decision button:visible").count(), 0);
+        const editions = await page.locator("#versions option").evaluateAll(options => options.map(o => o.value));
+        for (const asset of editions) {
+            await page.locator("#versions").selectOption(asset);
+            await page.waitForFunction(path => {
+                const video = document.querySelector("#film");
+                return video.currentSrc.includes(path + ".mp4") && video.readyState >= 1;
+            }, asset);
+            await page.locator("#film").evaluate(video => video.currentTime = 128);
+            await page.waitForFunction(() => {
+                const video = document.querySelector("#film");
+                return !video.seeking && video.currentTime >= 128;
+            });
+            assert.equal(await page.locator("#decision button:visible").count(), 0);
+        }
+        console.log("Linear matches loaded and sought to match point", editions);
     }
     await page.locator("#movies button").filter({hasText:"Don’t Split"}).click();
     await page.locator("#pause").check();

@@ -118,3 +118,5 @@ Run `node src/scripts/studio-cutaway.ts` with exports/studio/match/{table.png,ra
 Interactive research is parked. The One Star local improvisation test leaked the answer in four of nine named takes and lost the subject in a blind umbrella take. Keep the cached trials for later. Do not prioritize more prompts for viewer input.
 
 Run `node src/scripts/studio-cutaway.ts --callback` to combine the new spoken recap and illustrated insert in final-table.mp4. The callback trial alone isolates the dialogue change.
+
+The four-player study uses `node src/scripts/studio-match-comparison.ts` to check decoded audio and all timed cues before rendering pair-6, pair-25 and pair-123 in exports/studio/match. The left reference is callback and the right candidate is cast. Use the randomized dashboard trials for blind playback. Run `node src/scripts/studio-cutaway.ts --cast` for four-seats.mp4 with the local still. Expressions are editorial and do not establish what players knew.

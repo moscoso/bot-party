@@ -1,5 +1,11 @@
 [
   {
+    "id": "Word Race · four seats",
+    "verdict": "Provisional creator preference for separate players. Blind review pending.",
+    "evidence": "The single Blue face appears to speak about itself at 17s. In cast, the active name and portrait move from Claude to GPT-2 and from GPT-1 to Gemini on Solstice. At 131s the small worried eyes are hard to read. The four-seats illustration at 130.14s makes the joke legible, though the board changes shape. Inspected callback 12–19 and 82–92, cast 6–16, 25–33 and 127–135, four-seats 129–134 and pair-6 6–10 with sampled frames and audio. Full decoded audio and timelines matched for cast and callback. Next test a closer view of the partners that preserves the board layout.",
+    "queue": []
+  },
+  {
     "id": "Word Race · audible recap",
     "verdict": "Prefer spoken recap for clarity, pending independent validation.",
     "evidence": "A second agent heard that nobody names the losing guess at 132s. The new host line at 145s names both words clearly. Screened final-table with sound and sampled frames at 130–134 and 140–149.8. The clue giver's intention remains unknown.",

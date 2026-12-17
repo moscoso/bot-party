@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const directory = 'exports/studio/match/';
-const source = process.argv.includes('--callback') ? 'callback' : 'rally';
+const source = process.argv.includes('--cast') ? 'cast' : process.argv.includes('--callback') ? 'callback' : 'rally';
+const output = { cast: 'four-seats', callback: 'final-table', rally: 'illustrated' }[source];
 const timeline: { kind: string; word?: string; t: number; duration: number }[] = JSON.parse(
     readFileSync(directory + source + '.json', 'utf8'),
 ).timeline;
@@ -41,7 +42,7 @@ execFileSync(
         '16',
         '-movflags',
         '+faststart',
-        directory + (source === 'callback' ? 'final-table.mp4' : 'illustrated.mp4'),
+        directory + output + '.mp4',
     ],
     { timeout: 180000, stdio: 'inherit' },
 );

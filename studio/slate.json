@@ -1,5 +1,12 @@
 [
   {
+    "id":"word-race-cast",
+    "asset":"match/cast",
+    "impact":15,
+    "after":"word-race-callback",
+    "hypothesis":"Does each AI read as a separate competitor? Check the speaker and silent partner at Pillow, Solstice and the last Pond guess. Same sound and board, one local render."
+  },
+  {
     "id":"word-race-callback",
     "asset":"match/callback",
     "impact":14,
