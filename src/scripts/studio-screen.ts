@@ -4,7 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 // Only completed, checksummed public films can be sampled. Never read a private replay lane.
-const [request, offset = '0', length = '8'] = process.argv.slice(2).filter(value => !['--audio', '--reveal'].includes(value));
+const [request, offset = '0', length = '8'] = process.argv
+    .slice(2)
+    .filter((value) => !['--audio', '--reveal', '--packet', '--visual'].includes(value));
 const root = 'exports/studio/';
 if (existsSync(root + 'STOP')) throw Error('Studio paused');
 
@@ -25,8 +27,12 @@ function candidates() {
         if (!report || !/^[a-z]+\/[a-z0-9-]+$/.test(report.asset)) continue;
         if (!/^[a-f0-9]{64}$/.test(report.sha256) || !Number.isFinite(report.seconds) || report.seconds <= 0) continue;
         if (request === '--pending' && existsSync(folder + 'independent.json')) continue;
+        if (request === '--pending' && process.argv.includes('--visual') && existsSync(folder + 'visual-only.json'))
+            continue;
         // Separate cycle IDs can refer to identical media.
-        const key = createHash('sha256').update(id + ':' + report.sha256).digest('hex');
+        const key = createHash('sha256')
+            .update(id + ':' + report.sha256)
+            .digest('hex');
         films.push({
             id,
             ticket: 'blind-' + key.slice(0, 20),
@@ -43,11 +49,11 @@ if (request === '--pending') {
         [films[i], films[j]] = [films[j], films[i]];
     }
     films.sort((a, b) => Number(b.match) - Number(a.match));
-    console.log(JSON.stringify(films.map(({ticket, seconds}) => ({ticket, seconds}))));
+    console.log(JSON.stringify(films.map(({ ticket, seconds }) => ({ ticket, seconds }))));
     process.exit(0);
 }
 const blind = request?.startsWith('blind-');
-const id = blind ? candidates().find(film => film.ticket === request)?.id : request;
+const id = blind ? candidates().find((film) => film.ticket === request)?.id : request;
 const start = Number(offset);
 const duration = Number(length);
 if (!id || !/^[a-z0-9-]+$/.test(id) || !Number.isFinite(start) || start < 0 || !(duration > 0 && duration <= 12)) {
@@ -59,11 +65,53 @@ const input = root + report.asset + '.mp4';
 const hash = createHash('sha256').update(readFileSync(input)).digest('hex');
 if (hash !== report.sha256) throw Error('Film has changed since its review checkpoint');
 if (process.argv.includes('--reveal')) {
-    console.log(JSON.stringify({id, hash, productionPath: input, seconds: report.seconds}));
+    console.log(JSON.stringify({ id, hash, productionPath: input, seconds: report.seconds }));
     process.exit(0);
 }
 const base = root + 'screenings/' + request;
 mkdirSync(base, { recursive: true });
+if (process.argv.includes('--packet')) {
+    const cache = resolve(base, hash.slice(0, 12) + '-speech-v1.json');
+    let words: [number, number, string][] = [];
+    let speech = 'Unavailable. Review frames only.';
+    try {
+        if (!existsSync(cache)) {
+            const output = execFileSync('tts-server/.venv/Scripts/python.exe', ['studio/hear-film.py', input], {
+                encoding: 'utf8',
+                timeout: 150000,
+                windowsHide: true,
+                stdio: 'pipe',
+            });
+            JSON.parse(output);
+            writeFileSync(cache, output, { flag: 'wx' });
+        }
+        const transcript = JSON.parse(readFileSync(cache, 'utf8'));
+        words = transcript.words;
+        speech = transcript.model + ' through ' + transcript.seconds + 's. ' + transcript.limitation;
+    } catch {
+        if (existsSync(root + 'STOP')) throw Error('Studio paused');
+    }
+    const windows = [];
+    for (let t = 0; t < report.seconds; t += 8) {
+        if (existsSync(root + 'STOP')) throw Error('Studio paused');
+        // Overlap the last window if the encoder left less than one second of tail.
+        const at = Math.min(t, Math.max(0, report.seconds - 1));
+        const result = execFileSync(process.execPath, [process.argv[1], request, String(at), '8'], {
+            encoding: 'utf8',
+            timeout: 55000,
+            windowsHide: true,
+            stdio: 'pipe',
+        });
+        const sheet = JSON.parse(result);
+        const recognized = words
+            .filter(([begin, end]) => (begin + end) / 2 >= at && (begin + end) / 2 < at + 8)
+            .map(([, , word]) => word)
+            .join(' ');
+        windows.push({ start: at, seconds: sheet.duration, frames: sheet.frames, recognized });
+    }
+    console.log(JSON.stringify({ ticket: request, hash, speech, windows }));
+    process.exit(0);
+}
 const stem = resolve(base, hash.slice(0, 12) + '-' + start + '-' + duration);
 const wav = stem + '.wav';
 const frames = stem + '.jpg';
