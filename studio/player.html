@@ -145,6 +145,10 @@ async function loadHearings(){
   const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')
   if(trial)bids.push([asset,label+' · '+Math.round(trial.seconds)+'s'])
  }
+ for(const [asset,label] of [['match/five-comeback','Six up · table'],['match/five-toys','Six up · toy studio'],['match/five-encore','Six up · the spare']]){
+  const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')
+  if(trial)bids.unshift([asset,label+' · '+Math.round(trial.seconds)+'s'])
+ }
  if(bids.length){
   addMovie({title:'Last Bid',format:'NEW GAME   /   LOCAL QWEN DUEL',poster:bids[0][0],edits:bids,
    copy:'Two copies of Qwen 1.5B get different strategy prompts. Higher card takes the points. Ties carry forward. Numbered matches offer two calls of the same game.'})

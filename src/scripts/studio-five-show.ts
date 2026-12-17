@@ -12,7 +12,9 @@ interface Beat {
     take: number;
     caption: string;
 }
-interface Match {
+export interface Match {
+    toySet?: boolean;
+    encore?: boolean;
     series?: number;
     analysis?: boolean;
     close?: boolean;
@@ -36,6 +38,29 @@ function read(file: string) {
     return JSON.parse(readFileSync(file, 'utf8'));
 }
 export function checkFive(film: Match) {
+    if (film.source === 'series-1-0') {
+        const game = read(folder + 'series-1-0.json');
+        assert.equal(game.model, 'Qwen2.5-1.5B-Instruct');
+        assert.deepEqual(film.deck, [1, 2, 3, 4, 5, 6]);
+        assert.deepEqual(film.history, game.history);
+        assert.deepEqual(
+            film.history.map((r) => [r.prize, ...r.moves]),
+            [
+                [2, 4, 4],
+                [4, 6, 3],
+                [1, 5, 6],
+                [5, 3, 5],
+                [3, 2, 1],
+            ],
+        );
+        for (const [i, r] of film.history.entries())
+            assert.deepEqual(r, settle(r.prize, r.moves, film.history.slice(0, i), film.deck));
+        assert.deepEqual(
+            film.timeline.map((b) => b.caption),
+            read('studio/toys.json').lines.map((row: string[]) => row[1]),
+        );
+        return;
+    }
     if (film.series) {
         const plan = seriesPlan(film.series);
         assert.equal(film.source, plan.source);
@@ -107,14 +132,15 @@ export function checkFive(film: Match) {
     );
 }
 export function stageFive(edition: string) {
+    const comeback = ['five-comeback', 'five-toys', 'five-encore'].includes(edition);
     const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay)$/);
     const plan = series ? seriesPlan(Number(series[1])) : null;
     const spare = edition !== 'five-classic';
     const equal = ['five-mirror', 'five-unused', 'five-preview', 'five-stack'].includes(edition);
-    const source = plan?.source ?? (equal ? 'equal-1' : spare ? 'spare-0' : 'game-0');
+    const source = comeback ? 'series-1-0' : (plan?.source ?? (equal ? 'equal-1' : spare ? 'spare-0' : 'game-0'));
     const record = read(folder + source + '.json');
-    const voiceFolder = plan ? folder + plan.batch + '/' : folder;
-    const script = plan?.script ?? read('studio/five.json');
+    const voiceFolder = comeback ? 'exports/studio/toys/' : plan ? folder + plan.batch + '/' : folder;
+    const script = comeback ? read('studio/toys.json') : (plan?.script ?? read('studio/five.json'));
     const takes = read(voiceFolder + 'takes.json').takes;
     const film: Match = {
         source,
@@ -139,21 +165,25 @@ export function stageFive(edition: string) {
             film.decisive = plan?.last;
         }
     }
-    const order = plan
-        ? film.callback
-            ? plan.callback
-            : film.finish
-              ? plan.finish
-              : film.close
-                ? plan.close
-                : film.analysis
-                  ? plan.alternate
-                  : Array.from({ length: 10 }, (_, i) => i)
-        : equal
-          ? [18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
-          : spare
-            ? [17, 16, -1, 2, 10, 11, 12, 13, 14, 15]
-            : [0, 1, -1, 2, 3, 4, 5, 6, 7, 8];
+    if (edition === 'five-encore') film.encore = true;
+    if (edition === 'five-toys' || film.encore) film.toySet = true;
+    const order = comeback
+        ? Array.from({ length: 10 }, (_, i) => i)
+        : plan
+          ? film.callback
+              ? plan.callback
+              : film.finish
+                ? plan.finish
+                : film.close
+                  ? plan.close
+                  : film.analysis
+                    ? plan.alternate
+                    : Array.from({ length: 10 }, (_, i) => i)
+          : equal
+            ? [18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+            : spare
+              ? [17, 16, -1, 2, 10, 11, 12, 13, 14, 15]
+              : [0, 1, -1, 2, 3, 4, 5, 6, 7, 8];
     const rate = 44100;
     const voices: Float32Array[] = [];
     for (const [index, take] of order.entries()) {

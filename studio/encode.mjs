@@ -54,12 +54,13 @@ export async function encode(path, intent, draw, root) {
         const page = await browser.newPage();
         if (root)
             await page.setContent(
-                '<canvas width="960" height="540"></canvas><img src="data:image/png;base64,' +
-                    fs.readFileSync(root + "cast.png").toString("base64") +
-                    '">',
+                '<canvas width="960" height="540"></canvas>' +
+                (intent.toySet ? ["cast.png","tie.png","win.png"] : ["cast.png"]).map(file =>
+                    '<img src="data:image/png;base64,' + fs.readFileSync(root + file).toString("base64") + '">'
+                ).join(""),
             );
         else await page.setContent(`<canvas width="${Number(intent.width || 960)}" height="${Number(intent.height || 540)}"></canvas>`);
-        if (root) await page.evaluate(async () => document.images[0].decode());
+        if (root) await page.evaluate(async () => Promise.all(Array.from(document.images, img => img.decode())));
         await page.addScriptTag({ content: "window.draw=" + draw.toString() });
         await page.evaluate((data) => (window.data = data), intent);
         for (let f = 0; f < total; f += 9) {

@@ -1,0 +1,17 @@
+{
+    "source": "series-1-0",
+    "seed": 37627,
+    "voices": { "host": ["aiden", "English. Quick, wry live sports commentary."] },
+    "lines": [
+        ["host","Same AI. Six cards each. High card wins. No repeats.",0.12,"Punchy."],
+        ["host","Two fours! The points roll over.",0.12,"Delighted."],
+        ["host","Six points on the table already.",0.12,"Anticipation."],
+        ["host","Blue takes all six!",0.12,"Excited."],
+        ["host","Just one point now.",0.12,"Conversational."],
+        ["host","Gold spends a six for that?",0.12,"Incredulous. Really?"],
+        ["host","Wait. Five points. Only Gold still has a five.",0.12,"Sudden realization."],
+        ["host","Six apiece! We’re back where we started.",0.12,"Excited and amused."],
+        ["host","Both have a one and a two. A tie means a draw.",0.12,"Tense."],
+        ["host","Blue wins, nine to six! Gold saved the two for a round that never came.",0.12,"Excited, then dry on the last sentence."]
+    ]
+}

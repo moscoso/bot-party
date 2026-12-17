@@ -150,7 +150,16 @@ async function work(task) {
                     if (task.asset.startsWith("match/five-")) {
                         const series = task.asset.match(/^match\/five-series-([1-9]\d{0,2})-/);
                         if (series) await prepareSeries(Number(series[1]));
-                        await encode(root + task.asset, stageFive(task.asset.split("/")[1]), drawFive);
+                        if (["match/five-comeback","match/five-toys","match/five-encore"].includes(task.asset) && !exists(root+"toys/takes.json")) {
+                            execFileSync("tts-server/.venv/Scripts/python.exe",["studio/perform.py","toys"],{
+                                timeout:300000,windowsHide:true,env:{...process.env,BOT_PARTY_WORKER_PID:String(process.pid)},
+                            });
+                        }
+                        const film=stageFive(task.asset.split("/")[1]);
+                        if (film.toySet) {
+                            const {drawToys}=await import("../src/scripts/studio-toys.ts");
+                            await encode(root+task.asset,film,drawToys,root+"toys/");
+                        } else await encode(root + task.asset, film, drawFive);
                     }
                     else if (task.asset.startsWith("match/office-")) {
                         if (!exists(root + "office/takes.json")) {

@@ -1,5 +1,25 @@
 [
   {
+    "id":"toy-payoff",
+    "asset":"match/five-encore",
+    "after":"toy-stage",
+    "impact":42,
+    "hypothesis":"Cut to the unplayed card after the result. Keep score and the defeated robot readable. Reject if it looks like another bid."
+  },
+  {
+    "id":"toy-stage",
+    "asset":"match/five-toys",
+    "after":"six-up",
+    "impact":41,
+    "hypothesis":"Use illustrated toy rivals with reaction cuts on the comeback and the failed final bid. Hold game, voice, timing and commentary fixed. Check card legibility."
+  },
+  {
+    "id":"six-up",
+    "asset":"match/five-comeback",
+    "impact":40,
+    "hypothesis":"Can a six point lead collapse in two turns? Follow the complete local match with a commentary reversal."
+  },
+  {
     "id":"office-bonus",
     "asset":"match/office-bonus",
     "after":"office-training",

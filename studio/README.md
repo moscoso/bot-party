@@ -202,3 +202,16 @@ Source game-1770576565819 is a legacy record. Use public turns 1–4 in order. T
 * office-stamp. A 2.25s quiet ending triggered this matched experiment. A synthetic stamp sound marks the final joke. Decoded video SHA-256 matches office-bonus. The hold detector still flags reading time. Resist trimming it just to clear the metric. Roll back to office-bonus for silence.
 
 Producer watched sampled frames and heard audio across plain and bonus, 9–19s and 40–59s of training, 47s to the end of stamp. Preference for stamp is provisional. Check whether first-time viewers remember who needed a bonus, understand how the spy loses, and find the middle exchanges worth keeping. No audience or independent comparative verdict yet.
+
+### Six up, 17 December 2026
+
+The continuous queue ran six-up, toy-stage and toy-payoff in sequence. All five hands come from the saved local Qwen match exports/studio/five/series-1-0.json. The host script in studio/toys.json is new commentary. “Saved” is a joke about the unused card. We cannot infer Gold's intent. Playing two would have drawn the match.
+
+To repeat locally with the preserved takes, game and artwork, run from the repo root with Chrome available and the worker idle. Use a fresh output prefix for each repetition.
+
+    node --input-type=module -e "import {stageFive,drawFive} from './src/scripts/studio-five-show.ts'; import {drawToys} from './src/scripts/studio-toys.ts'; import {encode} from './studio/encode.mjs'; for(const name of ['five-comeback','five-toys','five-encore']){const film=stageFive(name); await encode('exports/studio/match/recheck-'+name,film,film.toySet?drawToys:drawFive,film.toySet?'exports/studio/toys/':undefined)}"
+
+Generated illustrations remain local under exports/studio/toys alongside takes.json. SHA256 prefixes for cast.png, tie.png and win.png are 13FC8F8F362E7261, 95BCC05A1B621B81 and 5CCD34C496356E19 respectively. A checkout alone lacks these assets.
+
+Producer screening, exploratory. Heard the table and toy editions throughout with sampled frames and reviewed 28–35.38 seconds of encore with sound. All three decoded audio hashes match. See exports/studio/match/toy-comparison.mp4 from match second 19. The skeptical read at 14 seconds gives the commentator something to get wrong. The tie around 21 seconds reverses both expressions. In the first toy edit the losing card stays tiny even during the punchline. Prefer encore for the cut at 31 seconds to the slumped robot and the UNUSED stamp at 32.6. Score remains legible. The opening deal briefly covers the hand strip and the first pose lasts twenty seconds. Test an earlier reaction to the one-point bid on another game. No independent verdict or viewer data yet.
+
