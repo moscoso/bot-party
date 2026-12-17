@@ -2,6 +2,12 @@
 
 Start at http://127.0.0.1:4187. The Startup shortcut runs the server while signed in. The old --nightly switch is a compatibility alias for --continuous. Do not start a second server. Production and creative research continue independently of the morning digest. Never wait for a date change. Keep the zero incremental API budget and respect exports/studio/STOP.
 
+## Creative lab handoff
+
+Use the live `workspace` object from `node studio/brief.mjs` for the run record. It reads the current UTC time, directory, Git revision and working tree state. Check the latest completed film before revisiting an older pitch. A prior run's record is historical evidence only.
+
+The brief's `spyStories` lists legacy games without completed productions. It sorts by fewer possible speaker conflicts and then shorter matches. Inspect the full public turns, outcome and attribution before selecting a story. A name in a question can differ from the person recorded as answering. Preserve that discrepancy. Avoid reconstructing missing votes or attributing motives. An empty render queue with fresh leads is an opportunity to implement a new experiment.
+
 ## Agent screening
 
 For whole films after the paired visual tests, agents with local video understanding can run `node src/scripts/studio-screen.ts --pending` followed by `node src/scripts/studio-screen.ts TICKET --watch`. Open the returned anonymous MP4 with get_metadata and video_view. Review consecutive windows with frames and audio through the end. Revisit transitions at higher sampling rates. Record actual coverage and limitations before using --reveal. The file is a verified local copy. Never upload it. If playback is unavailable use the sheet workflow below.

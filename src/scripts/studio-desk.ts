@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { spyLead } from './studio-spy-leads.ts';
 
 interface GameEvent {
     seq: number;
@@ -128,11 +129,17 @@ export function researchDesk(cycles: Cycle[], games = 'data/games', now = Date.n
         covered.add('99a292c9-3a24-4520-8f8d-a72661a726e6');
     }
     const leads: Lead[] = [];
+    const spyStories = [];
     let unreadable = 0;
     for (const file of existsSync(games) ? readdirSync(games) : []) {
-        if (!/^[a-f0-9-]{36}\.json$/.test(file)) continue;
+        if (!/^(?:[a-f0-9-]{36}|game-\d+)\.json$/.test(file)) continue;
         try {
             const game = JSON.parse(readFileSync(join(games, file), 'utf8'));
+            if (file.startsWith('game-')) {
+                const story = spyLead(file.slice(0, -5), game);
+                if (story && !covered.has(story.source)) spyStories.push(story);
+                continue;
+            }
             if (
                 game.id + '.json' !== file ||
                 !['onuw', 'secret-hitler'].includes(game.gameType) ||
@@ -163,6 +170,7 @@ export function researchDesk(cycles: Cycle[], games = 'data/games', now = Date.n
         dates.set(day, row);
     }
     return {
+        spyStories: spyStories.sort((a, b) => a.conflicts.length - b.conflicts.length || a.turns - b.turns),
         ranked,
         unreadable,
         lastDay: {

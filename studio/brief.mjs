@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { researchDesk } from '../src/scripts/studio-desk.ts';
 import { probeSession } from '../src/scripts/studio-capabilities.ts';
+import { execFileSync } from 'node:child_process';
 
 // Read completed evidence directly so a lab can research while the player is offline.
 const directory = 'exports/studio/cycles';
@@ -23,4 +24,13 @@ const newest = cycles.filter(c=>c.stage==='report' && /^[a-z]+\/[a-z0-9-]+$/.tes
     .sort((a,b)=>b.finished.localeCompare(a.finished))[0];
 const clip = newest?.asset ?? 'pilot/thief';
 const capabilities = probeSession('exports/studio/'+clip+'.mp4');
-console.log(JSON.stringify({capabilities,comparisons:comparisons(),...researchDesk(cycles)}, null, 2));
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', windowsHide: true }).trim();
+const workspace = {
+    utc: new Date().toISOString(),
+    cwd: process.cwd(),
+    revision: git('rev-parse', 'HEAD'),
+    dirty: Boolean(git('status', '--porcelain')),
+    latestFilm: clip,
+    finished: newest?.finished,
+};
+console.log(JSON.stringify({workspace,capabilities,...researchDesk(cycles),comparisons:comparisons()}, null, 2));

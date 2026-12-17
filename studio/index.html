@@ -51,9 +51,19 @@ metric('LAST 24 HOURS',day.renders+' cuts',day.failed+' failed trials · '+(day.
 metric('RECORDED COST · 24 HOURS','$'+day.costUSD.toFixed(2)+' API',(day.workerSeconds/60).toFixed(1)+' minutes in successful workers. Separate voice generation and creative time excluded.')
 metric('INDEPENDENT SCREENING',desk.pendingReviews.length+' awaiting audio review',cycles.filter(c=>c.review).length+' audiovisual · '+cycles.filter(c=>c.visualReview&&!c.review).length+' visual only. Critic judgments, not audience ratings.')
 add($('queue'),'strong',desk.state)
-if(desk.lastLab)add($('queue'),'p','Latest lab record · '+desk.lastLab.file.replace('.md','')+(desk.lastLab.skipped?' · Creative changes skipped':' · Run recorded'))
+if(desk.lastLab)add($('queue'),'p','Latest lab record · '+desk.lastLab.file.replace('.md','')+(desk.lastLab.incomplete?' · Incomplete run':desk.lastLab.skipped?' · Creative changes skipped':' · Run recorded'))
 for(const job of desk.queue)add($('queue'),'p',job.id+' · '+job.hypothesis)
-if(!desk.queue.length)add($('queue'),'p','No eligible renders. '+desk.ranked.length+' story leads available for editorial review.')
+const spyStories=desk.spyStories||[]
+if(!desk.queue.length)add($('queue'),'p','No eligible renders. '+(desk.ranked.length+spyStories.length)+' story leads available for editorial review.')
+for(const story of spyStories){
+ const card=add($('leads'),'article','')
+ add(card,'small','Spyfall · '+story.source+' · '+story.turns+' exchanges')
+ add(card,'h3',story.premise)
+ add(card,'blockquote',story.line)
+ add(card,'small','Recorded exchange '+story.turn)
+ if(story.conflicts.length)add(card,'p','Named player differs from recorded respondent in exchange '+story.conflicts.join(', ')+'. Check attribution before editing.')
+ add(card,'p',story.test)
+}
 if(desk.unreadable)add($('queue'),'p',desk.unreadable+' unreadable records excluded.')
 for(const lead of desk.ranked){
  const card=add($('leads'),'article','')

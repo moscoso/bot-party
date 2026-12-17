@@ -144,11 +144,13 @@ function studioBrief(cycles) {
     const jobs = root + "/automation-runs";
     const records = fs.existsSync(jobs) ? fs.readdirSync(jobs).filter(name => /^[\dTZ-]+\.md$/.test(name)).sort() : [];
     const latest = records.at(-1);
-    const skipped = latest && /outcome: skipped/i.test(fs.readFileSync(jobs + "/" + latest, "utf8"));
+    const record = latest ? fs.readFileSync(jobs + "/" + latest, "utf8") : "";
+    const skipped = /outcome: skipped/i.test(record);
+    const incomplete = /^#.*incomplete|^Outcome: no creative implementation/im.test(record);
     const queue = test ? [] : pending(root).map(({id, hypothesis}) => ({id, hypothesis}));
     const state = fs.existsSync(root + "/STOP") ? "Stop requested" :
         worker?.exitCode === null ? "Rendering" : queue.length ? "Work queued" : "Queue clear";
-    return {...desk, comparisons: comparisons(root), queue, state, lastLab: latest ? {file:latest, skipped} : null};
+    return {...desk, comparisons: comparisons(root), queue, state, lastLab: latest ? {file:latest, skipped, incomplete} : null};
 }
 
 let worker;

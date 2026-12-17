@@ -32,3 +32,33 @@ it('uses a rolling 24 hour period and distinguishes production from screening', 
     expect(result.lastDay).toMatchObject({ renders: 1, failed: 1, seconds: 23 });
     expect(result.pendingReviews).toEqual(['x', 'y']);
 });
+
+import { spyLead } from './studio-spy-leads';
+
+it('flags misaddressed public questions without copying private seats or inventing an answerer', () => {
+    const source = 'game-1234';
+    const game = {
+        gameId: source,
+        players: ['GPT', 'Gemini', 'Claude'].map((name) => ({ id: name, name, provider: 'local', role: 'SECRET' })),
+        turns: [
+            {
+                asker: 'GPT',
+                askerId: 'GPT',
+                target: 'Claude',
+                targetId: 'Claude',
+                question: 'Hey, Gemini, what happened?',
+                answer: 'Nothing.',
+            },
+        ],
+        winner: 'spy',
+        endReason: 'Wrong person accused',
+    };
+    const lead = spyLead(source, game);
+    expect(lead?.conflicts).toEqual([1]);
+    expect(lead?.line).toContain('GPT → Claude');
+    expect(JSON.stringify(lead)).not.toContain('SECRET');
+    expect(spyLead(source, { ...game, winner: 'civilians' })).toBeUndefined();
+    expect(spyLead('game-1235', game)).toBeUndefined();
+    game.turns[0].targetId = 'Gemini';
+    expect(spyLead(source, game)).toBeUndefined();
+});
