@@ -1,4 +1,5 @@
 import { screeningEvidence } from '../src/scripts/studio-reviews.ts';
+import { comparisons } from '../src/scripts/studio-comparisons.ts';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { researchDesk } from '../src/scripts/studio-desk.ts';
@@ -22,4 +23,4 @@ const newest = cycles.filter(c=>c.stage==='report' && /^[a-z]+\/[a-z0-9-]+$/.tes
     .sort((a,b)=>b.finished.localeCompare(a.finished))[0];
 const clip = newest?.asset ?? 'pilot/thief';
 const capabilities = probeSession('exports/studio/'+clip+'.mp4');
-console.log(JSON.stringify({capabilities,...researchDesk(cycles)}, null, 2));
+console.log(JSON.stringify({capabilities,comparisons:comparisons(),...researchDesk(cycles)}, null, 2));

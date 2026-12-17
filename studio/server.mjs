@@ -1,4 +1,5 @@
 import { screeningEvidence } from '../src/scripts/studio-reviews.ts';
+import { comparisons } from '../src/scripts/studio-comparisons.ts';
 import { pending } from "./discovery.mjs";
 import { researchDesk } from "../src/scripts/studio-desk.ts";
 import http from "node:http";
@@ -147,7 +148,7 @@ function studioBrief(cycles) {
     const queue = test ? [] : pending(root).map(({id, hypothesis}) => ({id, hypothesis}));
     const state = fs.existsSync(root + "/STOP") ? "Stop requested" :
         worker?.exitCode === null ? "Rendering" : queue.length ? "Work queued" : "Queue clear";
-    return {...desk, queue, state, lastLab: latest ? {file:latest, skipped} : null};
+    return {...desk, comparisons: comparisons(root), queue, state, lastLab: latest ? {file:latest, skipped} : null};
 }
 
 let worker;

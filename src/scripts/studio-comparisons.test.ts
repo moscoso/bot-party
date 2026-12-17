@@ -1,0 +1,126 @@
+import { expect, it } from 'vitest';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { comparisons } from './studio-comparisons';
+
+it('keeps the anonymous sheet order stable until submission and reverses only in a fresh session', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'screen-cli-'));
+    const root = join(cwd, 'exports/studio');
+    const run = (...args: string[]) =>
+        execFileSync(process.execPath, ['src/scripts/studio-comparisons.ts', ...args], {
+            cwd,
+            encoding: 'utf8',
+            stdio: 'pipe',
+        });
+    const session = '20261217T010000Z';
+    const fresh = '20261217T020000Z';
+    try {
+        mkdirSync(join(cwd, 'src/scripts'), { recursive: true });
+        for (const script of ['comparisons', 'reviews', 'screen']) {
+            const file = 'src/scripts/studio-' + script + '.ts';
+            copyFileSync(file, join(cwd, file));
+        }
+        mkdirSync(join(root, 'match'), { recursive: true });
+        for (const id of ['five-unused', 'side-stack']) {
+            const dir = join(root, 'cycles', id);
+            mkdirSync(dir, { recursive: true });
+            const sha256 = createHash('sha256').update(id).digest('hex');
+            const asset = 'match/' + id;
+            writeFileSync(join(root, asset + '.mp4'), id);
+            writeFileSync(join(dir, 'report.json'), JSON.stringify({ asset, sha256, seconds: 6, source: 'fixture' }));
+            // Only the CLI protocol is under test. Stand in for already cached FFmpeg outputs.
+            const ticket =
+                'blind-' +
+                createHash('sha256')
+                    .update(id + ':' + sha256)
+                    .digest('hex')
+                    .slice(0, 20);
+            const cache = join(root, 'screenings', ticket);
+            mkdirSync(cache, { recursive: true });
+            for (const ext of ['wav', 'jpg']) writeFileSync(join(cache, sha256.slice(0, 12) + '-0-5.' + ext), id);
+        }
+        const first = JSON.parse(run('--next', session));
+        expect(JSON.parse(run('--next', session))).toEqual(first);
+        const note = {
+            choice: 'A',
+            model: 'fixture',
+            observationA: 'A',
+            observationB: 'B',
+            timeA: 0,
+            timeB: 2,
+            priorExposure: false,
+            recommendation: 'fixture',
+            limitations: 'fixture',
+        };
+        writeFileSync(join(cwd, first.draft), JSON.stringify(note));
+        run('--submit', session, first.token);
+        expect(JSON.parse(run('--next', session))).toBeNull();
+        const second = JSON.parse(run('--next', fresh));
+        expect(second.A).toBe(first.B);
+        expect(second.B).toBe(first.A);
+        writeFileSync(join(cwd, second.draft), JSON.stringify({ ...note, choice: 'B' }));
+        run('--submit', fresh, second.token);
+        expect(comparisons(root)[0].verdict).toBe(comparisons(root)[0].votes[0].selected);
+        expect(JSON.parse(run('--next', fresh))).toBeNull();
+    } finally {
+        rmSync(cwd, { recursive: true, force: true });
+    }
+}, 30000);
+
+it('compares media identities across reversed orders and invalidates stale and incomplete evidence', () => {
+    const root = mkdtempSync(join(tmpdir(), 'screen-pair-'));
+    const ids = ['five-unused', 'side-stack'];
+    const hashes = ['a'.repeat(64), 'b'.repeat(64)];
+    try {
+        const save = (index: number, sha256: string) => {
+            const directory = join(root, 'cycles', ids[index]);
+            mkdirSync(directory, { recursive: true });
+            writeFileSync(join(directory, 'report.json'), JSON.stringify({ source: 'fixture', seconds: 7, sha256 }));
+        };
+        hashes.forEach((hash, i) => save(i, hash));
+        const { key } = comparisons(root)[0];
+        const folder = join(root, 'comparisons', key);
+        mkdirSync(folder, { recursive: true });
+        const vote = (pass: number, choice: string, flipped: boolean, timeA = 0, priorExposure = false) => {
+            writeFileSync(
+                join(folder, pass + '.json'),
+                JSON.stringify({
+                    key,
+                    choice,
+                    flipped,
+                    timeA,
+                    timeB: 1,
+                    model: 'fixture',
+                    hashA: hashes[Number(flipped)],
+                    hashB: hashes[Number(!flipped)],
+                    priorExposure,
+                    observationA: 'example',
+                    observationB: 'example',
+                    recommendation: 'example',
+                    limitations: 'test only',
+                }),
+            );
+        };
+        vote(0, 'A', false);
+        vote(1, 'B', false);
+        expect(comparisons(root)[0].votes).toHaveLength(1);
+        vote(1, 'B', true, 5);
+        expect(comparisons(root)[0].verdict).toBe('pending');
+        vote(1, 'A', true);
+        expect(comparisons(root)[0].verdict).toBe('disagreement');
+        vote(1, 'B', true);
+        expect(comparisons(root)[0].verdict).toBe('five-unused');
+        vote(1, 'B', true, 1, true);
+        expect(comparisons(root)[0].verdict).toBe('prior exposure');
+        vote(0, 'neither', false);
+        vote(1, 'neither', true);
+        expect(comparisons(root)[0].verdict).toBe('neither');
+        save(0, 'c'.repeat(64));
+        expect(comparisons(root)[0].votes).toHaveLength(0);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});

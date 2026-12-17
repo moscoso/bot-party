@@ -1,0 +1,199 @@
+import { createHash, randomInt } from 'node:crypto';
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+
+const root = 'exports/studio';
+interface Pair {
+    ids: [string, string];
+    start: number;
+    duration: number;
+    question: string;
+}
+const pairs: Pair[] = [
+    {
+        ids: ['five-unused', 'side-stack'],
+        start: 0,
+        duration: 5,
+        question: 'Which opening makes the stakes clearer and gives you a reason to keep watching?',
+    },
+    {
+        ids: ['campaign-alibi', 'campaign-exchange'],
+        start: 20,
+        duration: 8,
+        question: 'Which sequence better explains who traded what without implying a claim is proven?',
+    },
+    {
+        ids: ['office-plain', 'office-training'],
+        start: 47,
+        duration: 12,
+        question: 'Which ending delivers a stronger visual joke while keeping the result and reactions readable?',
+    },
+    {
+        ids: ['five-series-3-callback', 'five-series-3-replay'],
+        start: 19,
+        duration: 5,
+        question: 'Which cut makes the change in score easier to follow without introducing a second interpretation?',
+    },
+    {
+        ids: ['fourth-seat', 'pact-linear'],
+        start: 33,
+        duration: 11,
+        question: 'Which sequence makes a simultaneous vote clearer and sustains suspense for a passive viewer?',
+    },
+];
+function read(file: string) {
+    return JSON.parse(readFileSync(file, 'utf8'));
+}
+function manifest(pair: Pair, base: string) {
+    const films = pair.ids.map((id) => read(join(base, 'cycles', id, 'report.json')));
+    if (!films[0].source || films[0].source !== films[1].source || films[0].sha256 === films[1].sha256) return;
+    if (films.some((f) => !/^[a-f0-9]{64}$/.test(f.sha256) || !(f.seconds >= pair.start + pair.duration))) return;
+    const hashes = films.map((f) => f.sha256);
+    const key = createHash('sha256')
+        .update(JSON.stringify([pair, hashes]))
+        .digest('hex')
+        .slice(0, 24);
+    return { key, hashes, folder: join(base, 'comparisons', key) };
+}
+interface Vote {
+    model: string;
+    choice: 'A' | 'B' | 'neither';
+    observationA: string;
+    observationB: string;
+    timeA: number;
+    timeB: number;
+    recommendation: string;
+    limitations: string;
+    priorExposure: boolean;
+}
+export function validVote(value: Vote, pair: Pair) {
+    return (
+        value &&
+        ['A', 'B', 'neither'].includes(value.choice) &&
+        typeof value.priorExposure === 'boolean' &&
+        [value.model, value.observationA, value.observationB, value.recommendation, value.limitations].every(
+            (s) => typeof s === 'string' && s.trim().length > 0 && s.length <= 1500,
+        ) &&
+        [value.timeA, value.timeB].every((t) => Number.isFinite(t) && t >= pair.start && t < pair.start + pair.duration)
+    );
+}
+export function comparisons(base = root) {
+    const rows = [];
+    for (const pair of pairs) {
+        try {
+            const match = manifest(pair, base);
+            if (!match) continue;
+            const { folder, hashes, key } = match;
+            const votes = [];
+            for (const pass of [0, 1]) {
+                const file = join(folder, pass + '.json');
+                if (!existsSync(file)) break;
+                const result = read(file);
+                if (
+                    !validVote(result, pair) ||
+                    result.key !== key ||
+                    typeof result.flipped !== 'boolean' ||
+                    result.hashA !== hashes[Number(result.flipped)] ||
+                    result.hashB !== hashes[Number(!result.flipped)]
+                )
+                    break;
+                if (pass && votes[0].flipped === result.flipped) break;
+                const order = result.flipped ? [...pair.ids].reverse() : pair.ids;
+                const selected = result.choice === 'neither' ? 'neither' : order[result.choice === 'A' ? 0 : 1];
+                votes.push({ ...result, order, selected });
+            }
+            const verdict =
+                votes.length < 2
+                    ? 'pending'
+                    : votes.some((v) => v.priorExposure)
+                      ? 'prior exposure'
+                      : votes[0].selected === votes[1].selected
+                        ? votes[0].selected
+                        : 'disagreement';
+            rows.push({ ...pair, key, hashes, votes, verdict });
+        } catch (error) {
+            if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+    }
+    return rows;
+}
+function run() {
+    if (existsSync(join(root, 'STOP'))) throw Error('Studio paused');
+    const rows = comparisons().filter((row) => row.votes.length < 2);
+    const [action, session, token] = process.argv.slice(2);
+    if (!['--next', '--submit'].includes(action) || !/^[0-9]{8}T[0-9]{6}Z$/.test(session ?? ''))
+        throw Error('Use --next SESSION or --submit SESSION TOKEN with UTC session YYYYMMDDTHHMMSSZ');
+    // Give each pair a first screening before reversing the order in a fresh session.
+    rows.sort((a, b) => a.votes.length - b.votes.length);
+    const eligible = rows.filter((r) => !r.votes.some((v) => v.session === session));
+    const row = action === '--submit' ? eligible.find((r) => r.key === token) : eligible[0];
+    if (!row) {
+        if (action === '--submit') throw Error('Unknown or completed comparison');
+        console.log('null');
+        return;
+    }
+    const folder = join(root, 'comparisons', row.key);
+    mkdirSync(folder, { recursive: true });
+    const pass = row.votes.length;
+    const orderFile = join(folder, 'order.json');
+    if (!existsSync(orderFile)) writeFileSync(orderFile, JSON.stringify({ first: !!randomInt(2) }), { flag: 'wx' });
+    const flipped = Boolean(read(orderFile).first) !== Boolean(pass);
+    const [a, b] = flipped ? [1, 0] : [0, 1];
+    const decode = (index: number) => {
+        const ticket =
+            'blind-' +
+            createHash('sha256')
+                .update(row.ids[index] + ':' + row.hashes[index])
+                .digest('hex')
+                .slice(0, 20);
+        const sheet = JSON.parse(
+            execFileSync(
+                process.execPath,
+                ['src/scripts/studio-screen.ts', ticket, String(row.start), String(row.duration)],
+                {
+                    encoding: 'utf8',
+                    windowsHide: true,
+                    timeout: 60000,
+                },
+            ),
+        );
+        if (sheet.hash !== row.hashes[index]) throw Error('Media changed');
+        return sheet.frames;
+    };
+    const A = decode(a),
+        B = decode(b);
+    const draft = join(folder, 'notes-' + pass + '-' + session + '.json');
+    if (action === '--submit') {
+        const vote = read(draft);
+        if (!validVote(vote, row)) throw Error('Missing comparison fields or observations outside the window');
+        const saved = {
+            ...vote,
+            session,
+            key: row.key,
+            flipped,
+            hashA: row.hashes[a],
+            hashB: row.hashes[b],
+            utc: new Date().toISOString(),
+            version: 'visual-pair-v1',
+            scope: 'Eight sampled frames per edition. No audio or motion judgment.',
+        };
+        writeFileSync(join(folder, pass + '.json'), JSON.stringify(saved, null, 2), { flag: 'wx' });
+        console.log('Saved visual comparison.');
+        return;
+    }
+    console.log(
+        JSON.stringify({
+            token: row.key,
+            question: row.question,
+            start: row.start,
+            seconds: row.duration,
+            frameInterval: row.duration / 8,
+            A,
+            B,
+            draft,
+        }),
+    );
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run();

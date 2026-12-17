@@ -13,6 +13,9 @@
 <textarea id=note placeholder="What landed? What should we try next?" maxlength=900></textarea><div class=row><button id=send>Save direction</button><span id=saved></span><details id=key><summary>Reveal versions</summary><div id=answer></div></details></div></article><div id=notes></div></section>
 <section id=daily><h2>Morning report</h2>
 <div id="summary" class="grid"></div>
+<h3>Independent visual comparisons</h3>
+<p>Eight frames per cut. Separate screenings reverse the order. These results cover only the sampled scene.</p>
+<div id="pairReviews" class="grid"></div>
 <h2>Production desk</h2><div id="queue"></div>
 <details><summary>Story leads · contains game spoilers</summary><div id="leads" class="grid"></div></details>
 <details><summary>Production history by UTC date</summary><div id="trend"></div></details>
@@ -25,6 +28,19 @@ const {runs,findings,notes,cycles,desk}=await fetch('/data').then(r=>r.json())
 function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 const pairs=[]
 const day=desk.lastDay
+for(const pair of desk.comparisons||[]){
+ const card=add($('pairReviews'),'article','')
+ add(card,'small',pair.ids.join(' vs ')+' · '+pair.start+'–'+(pair.start+pair.duration)+'s')
+ add(card,'h3',pair.question)
+ add(card,'b',pair.votes.length+'/2 screenings · '+pair.verdict)
+ for(const vote of pair.votes){
+  add(card,'p',vote.model+' preferred '+vote.selected+(vote.priorExposure?' · previously exposed':''))
+  add(card,'p',vote.order[0]+' at '+vote.timeA+'s · '+vote.observationA)
+  add(card,'p',vote.order[1]+' at '+vote.timeB+'s · '+vote.observationB)
+  add(card,'p',vote.recommendation)
+  add(card,'small',vote.limitations)
+ }
+}
 function metric(title,value,detail){
  const card=add($('summary'),'article','')
  add(card,'small',title)
