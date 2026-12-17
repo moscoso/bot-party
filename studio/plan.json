@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "seed": 252494822,
+  "budget": "$0, 2 matched pairs per cycle, 10 minutes, 1 worker",
+  "cycles": [
+    {
+      "id": "phrases",
+      "base": "base",
+      "candidate": "phrases",
+      "scenes": [
+        84,
+        106
+      ],
+      "hypothesis": "Delay punchlines and enlarge captions without changing performance. Trim repeated defenses in the public cut.",
+      "pass": "Later final phrase, all words retained in order, no overflow or audio change on both scenes. Shorter cut must keep contradictory claims, tally and original and final roles.",
+      "rollback": "base / raw"
+    },
+    {
+      "id": "balance",
+      "base": "phrases",
+      "candidate": "balance",
+      "scenes": [
+        106,
+        142
+      ],
+      "hypothesis": "Balance line widths to remove isolated words",
+      "pass": "Fewer single-word wraps, no lost words or added rows on either scene. Same audio and upper image.",
+      "rollback": "phrases"
+    }
+  ]
+}

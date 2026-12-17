@@ -1,0 +1,21 @@
+[
+  {
+    "id": "phrases",
+    "evidence": "84 at 0s hides crowbar until 1.509s. 106 at 1.67s strands still on a line. Static shoulders and fixed gaze even as Claude turns his argument to Gemini at 4.70s.",
+    "verdict": "hold",
+    "queue": [
+      {
+        "id": "balance",
+        "impact": 4,
+        "confidence": 0.95,
+        "cost": 1
+      },
+      {
+        "id": "gaze",
+        "impact": 3,
+        "confidence": 0.6,
+        "cost": 2
+      }
+    ]
+  }
+]

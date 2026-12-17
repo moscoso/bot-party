@@ -1,0 +1,323 @@
+[
+  {
+    "model": "GPT-6",
+    "version": 1,
+    "settings": "Codex session, unblinded, no retention data",
+    "input": "public transcript in order, raw vs table vs sprint",
+    "rubric": "1 loses premise • 3 legible with friction • 5 strong reason to continue",
+    "rows": [
+      [
+        "comedy",
+        4,
+        [
+          67,
+          90,
+          97,
+          160
+        ],
+        "Farmer becomes a contested occupation",
+        "Repeated Bazinga tags",
+        "The first callback earns the last",
+        "Keep the stew pot and lose 165",
+        "medium",
+        0.8
+      ],
+      [
+        "chemistry",
+        4,
+        [
+          79,
+          84,
+          90
+        ],
+        "Claude bats the promotion back",
+        "Sprint cuts the crowbar",
+        "Removing the reaction makes this a roll call",
+        "Keep 84 in table",
+        "medium",
+        0.75
+      ],
+      [
+        "dialogue",
+        2,
+        [
+          142,
+          148,
+          154
+        ],
+        "The first objection is crisp",
+        "Three voices repeat the same proof",
+        "Likely exit at 154",
+        "Drop both summaries",
+        "high",
+        0.85
+      ],
+      [
+        "story",
+        4,
+        [
+          79,
+          191,
+          193
+        ],
+        "The false Robber becomes the real one",
+        "The tally hides why the bluff paid",
+        "Newcomers could miss the reversal",
+        "Hold both cards together after vote",
+        "high",
+        0.8
+      ],
+      [
+        "tension",
+        3,
+        [
+          113,
+          119,
+          160
+        ],
+        "A no-death option briefly opens",
+        "Table drops its setup",
+        "119 answers a missing line",
+        "Restore 113 before 119",
+        "high",
+        0.9
+      ],
+      [
+        "pacing",
+        2,
+        [
+          130,
+          137,
+          148,
+          154
+        ],
+        "137 counterattacks",
+        "Closing arguments restart the trial",
+        "Attention may drift after 148",
+        "Compare eight turns with six",
+        "high",
+        0.7
+      ],
+      [
+        "accessibility",
+        3,
+        [
+          60,
+          73,
+          79
+        ],
+        "The Seer explains timing",
+        "The night order costs attention",
+        "Newcomers may miss that cards move",
+        "Add a one-line rule",
+        "medium",
+        0.7
+      ],
+      [
+        "authenticity",
+        4,
+        [
+          97,
+          107
+        ],
+        "Bait is delightfully transparent",
+        "Several polished quips pile up",
+        "Comedy risks sounding rehearsed",
+        "Leave a beat after bait",
+        "low",
+        0.6
+      ],
+      [
+        "watchability",
+        3,
+        [
+          90,
+          97,
+          188,
+          193
+        ],
+        "A reveal worth waiting for",
+        "Long route to the vote",
+        "Table has room for the joke that sprint lacks",
+        "Blind test table with 113 restored",
+        "medium",
+        0.65
+      ]
+    ]
+  },
+  {
+    "model": "GPT-6",
+    "version": 1,
+    "settings": "Same session, seat evidence only for rationale",
+    "input": "seat",
+    "rubric": "1 contradicts known facts • 3 defensible risk • 5 uses uncertainty well",
+    "rows": [
+      [
+        "strategy",
+        2,
+        [
+          6,
+          44,
+          67,
+          90,
+          97
+        ],
+        "Gemini tries to move attention",
+        "Changing stories after the challenge advertises the bluff",
+        "Opponents have an easy target",
+        "Test a consistent false role",
+        "high",
+        0.8
+      ],
+      [
+        "rules",
+        4,
+        [
+          8,
+          32,
+          73
+        ],
+        "GPT-2 allows for later movement",
+        "A peek alone cannot clear the final card",
+        "Keeps competing explanations open",
+        "Ask for an explicit timing check",
+        "low",
+        0.85
+      ],
+      [
+        "decision",
+        3,
+        [
+          2,
+          19,
+          24,
+          97,
+          174
+        ],
+        "GPT-1 targets the visible contradiction",
+        "A changing claim could be a thief who took the wolf",
+        "A vote can help either team",
+        "Compare beliefs about the swap before voting",
+        "medium",
+        0.6
+      ]
+    ]
+  },
+  {
+    "model": "GPT-6",
+    "version": 1,
+    "settings": "Same session, sampled frames and audio, no subframe judgment",
+    "input": "84 and 106 base/phrases, 106 and 142 balance/phrases",
+    "rubric": "1 obstructs reading • 3 serviceable • 5 clearly supports delivery",
+    "rows": [
+      [
+        "voice",
+        4,
+        [
+          84
+        ],
+        "Question lifts before a dry pause at 1.2s",
+        "Last address is rushed",
+        "The pause sells the crowbar",
+        "Hold after Gemini",
+        "low",
+        0.75
+      ],
+      [
+        "sound",
+        3,
+        [
+          106
+        ],
+        "Speech clear at 0–6.8s",
+        "No room response",
+        "Feels isolated",
+        "Test a listener intake",
+        "low",
+        0.65
+      ],
+      [
+        "visual",
+        4,
+        [
+          106,
+          142
+        ],
+        "Balance fixes still at 2s",
+        "Unsaid text remains dim",
+        "Lower reading effort expected",
+        "Check small screens",
+        "medium",
+        0.8
+      ],
+      [
+        "acting",
+        2,
+        [
+          84
+        ],
+        "Eyes orient to GPT-1",
+        "Claude never turns to Gemini at 4.7s",
+        "Address feels unmotivated",
+        "Cue gaze before name",
+        "medium",
+        0.8
+      ],
+      [
+        "animation",
+        3,
+        [
+          84,
+          106
+        ],
+        "Blink and articulation visible",
+        "Rigid shoulders, no hand business",
+        "Long lines risk puppet fatigue",
+        "Try a restrained shrug",
+        "medium",
+        0.7
+      ],
+      [
+        "camera",
+        2,
+        [
+          84
+        ],
+        "Whole group readable",
+        "Empty space above hats",
+        "Small faces dilute reaction",
+        "Compare a two-shot",
+        "medium",
+        0.75
+      ],
+      [
+        "editing",
+        4,
+        [
+          84,
+          106
+        ],
+        "Crowbar held until 1.51s",
+        "First pass strands still",
+        "Viewer can anticipate less",
+        "Keep balanced phrases for further testing",
+        "medium",
+        0.8
+      ],
+      [
+        "sync",
+        3,
+        [
+          84,
+          142
+        ],
+        "Phrase changes roughly track speech",
+        "Samples cannot establish phoneme sync",
+        "Large timing slips unlikely",
+        "Measure viseme onset against waveform",
+        "low",
+        0.55
+      ]
+    ]
+  }
+]
