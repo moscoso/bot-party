@@ -133,7 +133,7 @@ export function checkFive(film: Match) {
 }
 export function stageFive(edition: string) {
     const comeback = ['five-comeback', 'five-toys', 'five-encore'].includes(edition);
-    const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay)$/);
+    const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay|rivals)$/);
     const plan = series ? seriesPlan(Number(series[1])) : null;
     const spare = edition !== 'five-classic';
     const equal = ['five-mirror', 'five-unused', 'five-preview', 'five-stack'].includes(edition);
@@ -157,7 +157,8 @@ export function stageFive(edition: string) {
     if (series) {
         film.series = Number(series[1]);
         film.analysis = series[2] === 'analysis';
-        if (['close', 'finish', 'callback', 'replay'].includes(series[2])) {
+        if (series[2] === 'rivals') film.toySet = true;
+        if (['close', 'finish', 'callback', 'replay', 'rivals'].includes(series[2])) {
             film.replay = series[2] === 'replay';
             film.callback = series[2] === 'callback' || film.replay;
             film.finish = series[2] === 'finish' || film.callback;

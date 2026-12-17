@@ -46,7 +46,11 @@ export function drawToys(frame: number, film: Match) {
         box(x - w / 2, y - h / 2, w, h, 12, brass);
         box(x - w / 2 + 2, y - h / 2 + 2, w - 4, h - 4, 10, ink);
     }
-    ctx.drawImage(document.images[final ? 2 : comeback ? 1 : 0], 0, 0, 960, 540);
+    const blueAhead = scores[0] > scores[1];
+    const goldAhead = scores[1] > scores[0];
+    // React to the public score only after chips are awarded. Keep the original pilot's direction.
+    const reaction = film.series ? (goldAhead ? 1 : final && blueAhead ? 2 : 0) : final ? 2 : comeback ? 1 : 0;
+    ctx.drawImage(document.images[reaction], 0, 0, 960, 540);
     text('LAST BID', 480, 35, 37, cream, 260);
     text('QWEN 1.5B   ×   2', 480, 72, 18, '#9cd5c9', 250, 'Consolas');
     for (const seat of [0, 1]) {
@@ -55,6 +59,7 @@ export function drawToys(frame: number, film: Match) {
         text(seat ? 'GOLD' : 'BLUE', x - 35, 53, 23, colors[seat], 100);
         text(String(scores[seat]), x + 54, 53, 43, cream, 75);
         const played = film.history.slice(0, beat.round + Number(shown)).map((r) => r.moves[seat]);
+        const highest = Math.max(...film.deck.filter((card) => !played.includes(card)));
         for (const card of film.deck) {
             const cx = (seat ? 618 : 42) + (card - 1) * 60;
             const used = played.includes(card);
@@ -63,12 +68,19 @@ export function drawToys(frame: number, film: Match) {
             box(cx - 23, 386, 46, 49, 8, fill);
             text(String(card), cx, 411, 27, used ? '#849490' : ink, 41);
             if (used) box(cx - 18, 410, 36, 3, 1, last ? colors[seat] : '#788987');
+            if (film.series && beat.round === 4 && !shown && card === highest) {
+                box(cx - 25, 360, 50, 24, 5, ink);
+                text('MAX', cx, 372, 16, cream, 44);
+                ctx.strokeStyle = cream;
+                ctx.lineWidth = 3;
+                ctx.strokeRect(cx - 25, 384, 50, 53);
+            }
         }
     }
     const drop = beat.reveal ? 1 : ease(age / 0.38);
     const flip = beat.reveal ? Math.min(1, age / 0.4) : 0;
     const outcome = final
-        ? 'BLUE WINS'
+        ? blueAhead ? 'BLUE WINS' : goldAhead ? 'GOLD WINS' : 'DRAW'
         : scored
           ? tie
               ? 'CARRIES OVER'
@@ -79,7 +91,7 @@ export function drawToys(frame: number, film: Match) {
     for (const seat of [0, 1]) {
         const sign = seat ? 1 : -1;
         ctx.save();
-        ctx.translate(480 + sign * 143, 232 + (1 - drop) * 225);
+        ctx.translate(480 + sign * 143, 232 + (1 - drop) * (film.series ? 28 : 225));
         ctx.rotate(sign * (0.06 + 0.15 * (1 - drop)));
         ctx.scale(Math.max(0.01, Math.abs(Math.cos(Math.PI * flip))), 1);
         box(-61, -83, 126, 185, 13, '#010d12aa');

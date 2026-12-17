@@ -217,3 +217,9 @@ Generated illustrations remain local under exports/studio/toys alongside takes.j
 
 Producer screening, exploratory. Heard the table and toy editions throughout with sampled frames and reviewed 28–35.38 seconds of encore with sound. All three decoded audio hashes match. See exports/studio/match/toy-comparison.mp4 from match second 19. The skeptical read at 14 seconds gives the commentator something to get wrong. The tie around 21 seconds reverses both expressions. In the first toy edit the losing card stays tiny even during the punchline. Prefer encore for the cut at 31 seconds to the slumped robot and the UNUSED stamp at 32.6. Score remains legible. The opening deal briefly covers the hand strip and the first pose lasts twenty seconds. Test an earlier reaction to the one-point bid on another game. No independent verdict or viewer data yet.
 
+
+### Robot rivals
+
+The queue rendered robot-blue and robot-gold using the existing series 1 and 2 close calls. Decoded audio hashes match their respective controls. Run node src/scripts/studio-mirror.ts once with both renders present to generate exports/studio/match/mirror-rivals-sync.mp4. It checks reversed public hands and scores and retimes only the lower video to the top call. The script refuses to overwrite existing media.
+
+Producer review with sound covered the table endings, robot lead changes at 12–20 seconds, both robot endings from 21 or 22 seconds, and the split reveal. The first split let the lower bid appear early. Absolute frame boundaries brought the two flips together at 27.2–27.4 in the sampled frames. Gold slumping at 29 seconds in game one makes the reversal stronger than the repeated grin in game two. Test a distinct Gold victory performance. The mirrored bids make this a direction check with opposite winners, weak evidence for generalization to new strategies. The comparison has two concurrent caption tracks. Prefer individual films for new viewers. No independent preference yet.

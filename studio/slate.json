@@ -1,5 +1,19 @@
 [
   {
+    "id":"robot-blue",
+    "asset":"match/five-series-1-rivals",
+    "after":"five-series-1-close",
+    "impact":44,
+    "hypothesis":"Test score-driven reactions against the table. Retain the final maximum hints and verify the 4–7 comeback."
+  },
+  {
+    "id":"robot-gold",
+    "asset":"match/five-series-2-rivals",
+    "after":"five-series-2-close",
+    "impact":43,
+    "hypothesis":"Check opposite leadership on a second sampled game with reversed bids. Reject if reaction or outcome favors Blue."
+  },
+  {
     "id":"toy-payoff",
     "asset":"match/five-encore",
     "after":"toy-stage",

@@ -135,9 +135,9 @@ async function loadHearings(){
  }
  const bids=[]
  for(const trial of cycles){
-  const episode=/^match\/five-series-(\d+)-(call|analysis|close|finish|callback|replay)$/.exec(trial.asset)
+  const episode=/^match\/five-series-(\d+)-(call|analysis|close|finish|callback|replay|rivals)$/.exec(trial.asset)
   if(episode&&trial.stage==='report'){
-   const style={call:'Play by play',analysis:'Strategy',close:'Deciding card',finish:'Final cut',callback:'The price of a six',replay:'Instant replay'}[episode[2]]
+   const style={rivals:'Robot rivals',call:'Play by play',analysis:'Strategy',close:'Deciding card',finish:'Final cut',callback:'The price of a six',replay:'Instant replay'}[episode[2]]
    bids.push([trial.asset,'Match '+episode[1]+' · '+style+' · '+Math.round(trial.seconds)+'s'])
   }
  }
