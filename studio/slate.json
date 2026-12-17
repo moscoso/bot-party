@@ -1,5 +1,19 @@
 [
   {
+    "id":"five-series-3-replay",
+    "asset":"match/five-series-3-replay",
+    "after":"five-series-3-callback",
+    "impact":31,
+    "hypothesis":"Replay the previous bid during the retrospective line, returning to the winning five on the same soundtrack. Check for confusion with a new round."
+  },
+  {
+    "id":"five-series-3-callback",
+    "asset":"match/five-series-3-callback",
+    "after":"five-series-3-finish",
+    "impact":30,
+    "hypothesis":"Connect the six spent on one point to the five lost next. Keep the other nine calls fixed. Reject if it implies foreknowledge or muddies the score."
+  },
+  {
     "id":"five-series-3-finish",
     "asset":"match/five-series-3-finish",
     "after":"five-series-3-close",

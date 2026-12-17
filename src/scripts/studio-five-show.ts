@@ -17,6 +17,8 @@ interface Match {
     analysis?: boolean;
     close?: boolean;
     finish?: boolean;
+    callback?: boolean;
+    replay?: boolean;
     decisive?: { seat: number; card: number; opposing: number } | null;
     unusedCard?: boolean;
     source: string;
@@ -43,7 +45,15 @@ export function checkFive(film: Match) {
             assert.equal(cue.reveal, i % 2 === 1);
             assert.equal(
                 cue.take,
-                film.finish ? plan.finish[i] : film.close ? plan.close[i] : film.analysis ? plan.alternate[i] : i,
+                film.callback
+                    ? plan.callback[i]
+                    : film.finish
+                      ? plan.finish[i]
+                      : film.close
+                        ? plan.close[i]
+                        : film.analysis
+                          ? plan.alternate[i]
+                          : i,
             );
             assert.equal(cue.caption, plan.script.lines[cue.take][1]);
         });
@@ -95,7 +105,7 @@ export function checkFive(film: Match) {
     );
 }
 export function stageFive(edition: string) {
-    const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish)$/);
+    const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay)$/);
     const plan = series ? seriesPlan(Number(series[1])) : null;
     const spare = edition !== 'five-classic';
     const equal = edition === 'five-mirror' || edition === 'five-unused';
@@ -117,20 +127,24 @@ export function stageFive(edition: string) {
     if (series) {
         film.series = Number(series[1]);
         film.analysis = series[2] === 'analysis';
-        if (series[2] === 'close' || series[2] === 'finish') {
-            film.finish = series[2] === 'finish';
+        if (['close', 'finish', 'callback', 'replay'].includes(series[2])) {
+            film.replay = series[2] === 'replay';
+            film.callback = series[2] === 'callback' || film.replay;
+            film.finish = series[2] === 'finish' || film.callback;
             film.close = true;
             film.decisive = plan?.last;
         }
     }
     const order = plan
-        ? film.finish
-            ? plan.finish
-            : film.close
-              ? plan.close
-              : film.analysis
-                ? plan.alternate
-                : Array.from({ length: 10 }, (_, i) => i)
+        ? film.callback
+            ? plan.callback
+            : film.finish
+              ? plan.finish
+              : film.close
+                ? plan.close
+                : film.analysis
+                  ? plan.alternate
+                  : Array.from({ length: 10 }, (_, i) => i)
         : equal
           ? [18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
           : spare
@@ -382,6 +396,28 @@ export function drawFive(frame: number, film: Match) {
             rect(713, 362, 213, 70, 14, ink);
             text('ROUND 6', 819, 382, 22, cream, 194);
             text('DOES NOT EXIST', 819, 412, 20, colors[1], 198);
+        }
+    }
+    if (film.replay && scored && previous && beat.caption.includes('spent a six')) {
+        const seat = previous.moves.indexOf(6);
+        const elapsed = age - 0.61;
+        const progress = ease(elapsed / 0.23) * ease((2.43 - age) / 0.2);
+        if (progress > 0) {
+            ctx.save();
+            ctx.translate(480, 220);
+            ctx.scale(progress, progress);
+            rect(-309, -158, 618, 316, 25, colors[seat]);
+            rect(-303, -152, 606, 304, 21, ink);
+            text('REPLAY    /    ROUND ' + beat.round, 0, -112, 26, cream, 520);
+            for (const i of [0, 1]) {
+                const x = i ? 166 : -166;
+                rect(x - 58, -75, 116, 158, 13, colors[i]);
+                text(String(previous.moves[i]), x, 5, 88, ink, 104);
+                text(names[i], x, 115, 23, colors[i], 140);
+            }
+            text('+1', 0, -7, 67, colors[seat], 170);
+            text('POINT', 0, 51, 23, cream, 150);
+            ctx.restore();
         }
     }
     rect(0, 445, 960, 95, 0, ink);

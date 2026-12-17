@@ -108,6 +108,14 @@ export function matchPattern(history: Round[]) {
     return views.sort()[0];
 }
 
+// Only describe consecutive public results. Neither seat knew the next prize.
+export function spendingCall(previous: Round, current: Round) {
+    const seat = previous.moves.indexOf(6);
+    if (seat < 0 || previous.pot !== 1 || previous.moves[1 - seat] === 6) return null;
+    if (current.pot < 4 || current.moves[seat] >= current.moves[1 - seat]) return null;
+    return teams[seat] + ' spent a six on one point. ' + teams[1 - seat] + ' just took ' + current.pot + '!';
+}
+
 export function seriesPlan(series: number) {
     assert(Number.isInteger(series) && series >= 1 && series <= 999);
     const batch = 'series-' + series;
@@ -171,12 +179,18 @@ export function seriesPlan(series: number) {
         if (lines[finish[i]].endsWith('Nothing beats it.') && lines[finish[i - 2]].endsWith('Nothing beats it.'))
             finish[i] = i;
     }
+    const callback = [...finish];
+    // Preserve the final score call and append takes so earlier cuts remain reproducible.
+    for (let round = 1; round < chosen.history.length - 1; round++) {
+        const line = spendingCall(chosen.history[round - 1], chosen.history[round]);
+        if (line) callback[round * 2 + 1] = lines.push(line) - 1;
+    }
     const script = {
         seed: 71000 + series * 20,
         voices: { host: ['aiden', 'English. Lively sports commentator, quick and clear.'] },
         lines: lines.map((text) => ['host', text, 0.12, text.includes('!') ? 'Excited.' : 'Natural, concise.']),
     };
-    return { batch, source: chosen.source, games, script, alternate, close, finish, last };
+    return { batch, source: chosen.source, games, script, alternate, close, finish, callback, last };
 }
 
 export async function prepareSeries(series: number) {
@@ -201,7 +215,23 @@ export async function prepareSeries(series: number) {
         existsSync(folder + 'script.json') &&
         readFileSync(folder + 'script.json', 'utf8') === spec &&
         existsSync(folder + 'takes.json');
-    if (cached) return;
+    if (cached) {
+        // An interrupted recording can leave the new script beside the preceding take list.
+        const { takes } = JSON.parse(readFileSync(folder + 'takes.json', 'utf8'));
+        if (
+            takes.length === plan.script.lines.length &&
+            plan.script.lines.every((line, i) => {
+                const take = takes[i];
+                return (
+                    take.text === line[1] &&
+                    take.seed === plan.script.seed + i &&
+                    /^[a-f0-9]{16}\.wav$/.test(take.file) &&
+                    existsSync(folder + take.file)
+                );
+            })
+        )
+            return;
+    }
     writeFileSync(folder + 'script.json', spec);
     execFileSync('tts-server/.venv/Scripts/python.exe', ['studio/perform.py', plan.batch], {
         timeout: 300000,

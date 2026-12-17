@@ -1,6 +1,23 @@
 import { it, expect } from 'vitest';
 import { cards, requestFor, settle, type Round } from './studio-five';
-import { callMatch, evidence, possibleWinners, matchPattern } from './studio-five-producer';
+import { callMatch, evidence, possibleWinners, matchPattern, spendingCall } from './studio-five-producer';
+
+it('connects an expensive win with a lost pot only after both hands resolve', () => {
+    for (const seat of [0, 1]) {
+        const order = (moves: number[]) => (seat ? moves.reverse() : moves);
+        const deck = [...cards, 6];
+        const prior = settle(1, order([6, 4]), [], deck);
+        const next = (moves: number[]) => settle(5, order(moves), [prior], deck);
+        expect(spendingCall(prior, next([3, 5]))).toBe(
+            seat
+                ? 'Gold spent a six on one point. Blue just took 5!'
+                : 'Blue spent a six on one point. Gold just took 5!',
+        );
+        expect(spendingCall(prior, next([3, 3]))).toBeNull();
+        expect(spendingCall(prior, next([5, 3]))).toBeNull();
+        expect(spendingCall(settle(1, [6, 6], [], deck), next([3, 5]))).toBeNull();
+    }
+});
 
 it('selects on legal outcomes and keeps the setup independent of the sealed bids', () => {
     const rounds: Round[] = [];
