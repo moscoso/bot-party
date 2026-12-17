@@ -45,6 +45,7 @@ interface Game {
 interface Show {
     counterplay?: boolean;
     directed?: boolean;
+    reactions?: boolean;
     commentary?: { start: number; text: string; file: string }[];
     duel: boolean;
     challenge: boolean;
@@ -153,7 +154,8 @@ export function stageShowdown(asset: string, line: (seq: number) => Line) {
         for (let i = 0; i < Math.round(rate * seconds); i++) track.push(0);
     };
     silence(0.18);
-    const hosted = asset === 'match/showdown-call';
+    const reactions = asset === 'match/showdown-reaction';
+    const hosted = reactions || asset === 'match/showdown-call';
     const directed = hosted || asset === 'match/showdown-pressure';
     const counterplay = directed || asset === 'match/showdown-counterplay';
     for (const [seq, from, to] of edit(counterplay)) {
@@ -247,6 +249,7 @@ export function stageShowdown(asset: string, line: (seq: number) => Line) {
         challenge: counterplay || asset === 'match/showdown-challenge',
         counterplay,
         directed,
+        reactions,
         commentary: hosted ? commentary : undefined,
         mode: 'Recorded public AI dialogue excerpts with cached synthetic voices. Editorial staging and inferred gestures. Votes 184–187, public reveal 191–194 and result 198.',
         seats,
@@ -373,16 +376,26 @@ export function drawShowdown(frame: number, film: Show) {
         const direction = Math.sign(target - i);
         const lean = (speaking ? ease(age / 0.24) : prepare) * 9;
         const caught = i === 2 ? ease((ballot - 5) / 0.5) : 0;
-        const y = 185 + Math.sin(t * 2.3 + i) * 2 - lean + 12 * caught;
+        // Stage the outcome only after the cards cross. Nobody reacts to hidden roles during play.
+        const reaction = film.reactions && showSwap;
+        const follow = reaction ? ease((ballot - 2.8) / 0.42) - ease((ballot - 4.9) / 0.38) : 0;
+        const shock = reaction && i === 2 ? ease((ballot - 4.78) / 0.27) - ease((ballot - 5.38) / 0.38) : 0;
+        const dismay = reaction && i === 2 ? ease((ballot - 5.34) / 0.68) : 0;
+        const cheerAt = [5.04, 6.68, 20, 7.08][i];
+        const cheer = reaction ? ease((ballot - cheerAt) / 0.45) : 0;
+        const pump = reaction ? ease((ballot - 8.13) / 0.34) - ease((ballot - 8.47) / 0.29) : 0;
+        const lift = 20 * cheer - 12 * pump * cheer + 23 * shock - 8 * dismay;
+        const y = 185 + Math.sin(t * 2.3 + i) * 2 - lean + 12 * caught - lift;
         const tilt = direction * (speaking ? 0.07 : 0.024) + Math.sin(t * 3 + i) * 0.018 + 0.16 * caught;
         const shell = ctx.createLinearGradient(x - 66, 0, x + 66, 0);
         shell.addColorStop(0, '#435160');
         shell.addColorStop(0.45, '#dce1e0');
         shell.addColorStop(1, '#738599');
-        panel(x - 56, 227, 112, 68, 20, shell);
-        line(x, 219, x, y, 27, '#627584');
+        panel(x - 56, 227 - lift, 112, 68, 20, shell);
+        line(x, 219 - lift, x, y, 27, '#627584');
         const reach = speaking ? Math.sin(Math.min(1, Math.max(0, age / cue.duration)) * Math.PI) : 0;
         for (const side of [-1, 1]) {
+            if (reaction && (cheer || shock || dismay)) continue;
             const handX = x + side * 73 + direction * 12 * reach;
             const handY = 290 - ((side === direction ? 42 : 8) * reach + prepare * 7) + Math.sin(t * 3 + i) * 1.5;
             const elbow = x + side * 87;
@@ -403,18 +416,39 @@ export function drawShowdown(frame: number, film: Show) {
         panel(-70, -52, 140, 103, radius, metal);
         panel(-63, -44, 126, 85, radius, ink);
         const blink = (t + 0.66 * i) % 3.9 < 0.12;
-        const tracking = direction * (speaking ? 8 : 12) + Math.sin(t * 2 + i) * 1.6;
+        const gaze = direction * (speaking ? 8 : 12) + Math.sin(t * 2 + i) * 1.6;
+        const tracking = gaze + follow * (Math.sign(xSeat(0) + 452 * exchange - x) * 13 - gaze);
         for (const side of [-1, 1]) {
             const eyeX = tracking + side * 24;
             const squint = (cue.seq === 90 && i === 2) || (cue.seq === 97 && i === 1);
-            const height = blink ? 2 : squint ? 9 : 20 + prepare * 4;
-            panel(eyeX - 6, -11 - height / 2, 12, height, 6, color);
+            const height = blink ? 2 : squint ? 9 : 20 + prepare * 4 + shock * 11 - 16 * dismay;
+            panel(eyeX - 6, -11 - height / 2 + 12 * follow, 12, height, 6, color);
+            if (dismay) line(eyeX, -22, eyeX + side * 15, -22 + 9 * dismay, 4, color);
         }
         for (let k = -5; k <= 5; k++) {
             const h = 2 + (speaking ? energy * (6 + 11 * Math.abs(Math.cos(k * 0.37 + t * 12))) : 0);
-            panel(k * 5 - 1, 18 - h / 2, 3, h, 1, color);
+            const smile = (cheer - dismay) * (8 - 0.56 * k * k);
+            panel(k * 5 - 1, 18 - h / 2 + smile, 3, h + 3 * cheer + 4 * dismay, 1, color);
         }
         ctx.restore();
+        if (reaction && (cheer || shock || dismay)) {
+            for (const side of [-1, 1]) {
+                const raised = i === 0 || (i === 1 ? side === -1 : side === 1);
+                const fist = raised ? cheer * (1 - 0.32 * pump) : 0;
+                const wristX = x + side * (73 + 21 * fist + 22 * shock - 25 * dismay);
+                const wristY = 290 - lift - 136 * fist - 44 * shock - 119 * dismay;
+                const elbowX = x + side * (87 + 23 * fist + 12 * dismay);
+                const elbowY = 260 - lift - 66 * fist - 25 * dismay;
+                line(x + side * 43, 244 - lift, elbowX, elbowY, 17, '#627384');
+                line(elbowX, elbowY, wristX, wristY, 14, '#c0ccd2');
+                panel(elbowX - 9, elbowY - 9, 18, 18, 9, ink);
+                panel(wristX - 14, wristY - 9, 28, 19, 8, color);
+                for (let finger = -1; finger <= 1; finger++) {
+                    const tip = wristX + finger * 10;
+                    line(tip, wristY, tip + side * 3 * dismay, wristY - 24 * dismay, 8, color);
+                }
+            }
+        }
         panel(x - 104, 300, 208, 66, 10, speaking ? color : ink);
         text(seat.id, x, 320, 25, speaking ? ink : color, 190);
         text(seat.model, x, 348, 16, speaking ? ink : white, 191);

@@ -1,5 +1,12 @@
 [
   {
+    "id": "showdown-reaction",
+    "asset": "match/showdown-reaction",
+    "after": "showdown-call",
+    "impact": 65,
+    "hypothesis": "Follow the moving wolf card, then contrast GPT-1 celebrating with Gemini covering its face. Check winner recognition, hand clearance and timing. Same commentary, one offline render."
+  },
+  {
     "id": "showdown-call",
     "asset": "match/showdown-call",
     "after": "showdown-pressure",

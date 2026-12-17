@@ -310,3 +310,9 @@ Run node studio/loop.mjs --dry to inspect dependencies. The continuous queue ren
 Use tts-server/.venv/Scripts/python.exe studio/perform.py showdown under an idle worker, then node studio/loop.mjs --dry and node studio/loop.mjs for the eligible showdown-call cycle. The host uses local Qwen speech. The three lines are editorial commentary after voting. Source events and direction are in studio/showdown.json. Return to showdown-pressure for the unhosted result.
 
 Producer listened to both endings from 86.95 through 96.94 with frames at 0.6 and 0.8 fps respectively. Decoded audio hashes match through 86.94. At 91s the spoken theft follows the crossing cards and GPT-1 is audible. The last line makes the irony clear, though the figures barely react and the first call sounds flatter than the last. Prefer the host for clarity pending independent listening. Test the original wolf celebrating before Gemini realizes who took the loss. This reaction would be staging, not a recorded emotion.
+
+### The wolf changes hands
+
+With showdown-call and its cached host takes present, use node studio/loop.mjs --dry then node studio/loop.mjs for the eligible showdown-reaction cycle. The prior cut stays available in the player. Both use the same vote, timing, host and decoded soundtrack. The last gestures are editorial inventions after the vote.
+
+Producer screening of the call at 86.95–96.94s and reaction at 89.6–96.94s used sound and frames at 0.8 and 1.7 fps respectively. At 91.95s Gemini recoils. At 92.54s GPT-1 raises both fists before the other winners. By 93.13s Gemini covers its forehead. That contrast reads sooner than the spoken punch line. The group pump at 95.48s looks rehearsed. Prefer the contrast provisionally. The independent comparison asks who benefited. Preserve the original audio and use the call as rollback. Local review file exports/studio/match/showdown-reveal-pair.mp4 stacks call above reaction from 85.8s.
