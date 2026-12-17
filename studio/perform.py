@@ -10,11 +10,11 @@ from faster_qwen3_tts import FasterQwen3TTS
 root = Path("exports/studio")
 project = sys.argv[1] if len(sys.argv) > 1 else "support"
 automatic = re.fullmatch(r"dissent-[0-9a-f]{8}", project)
-if not automatic and project not in {"support", "casebook", "coaster"}:
+if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match"}:
     raise ValueError("Unknown script")
 folder = root / "dissent" / project if automatic else root / project
 folder.mkdir(exist_ok=True, parents=True)
-script_path = folder / "script.json" if automatic else Path("studio", project+".json")
+script_path = folder / "script.json" if automatic or project == "ratings" else Path("studio", project+".json")
 script = json.loads(script_path.read_text(encoding="utf8"))
 revision = "0c0e3051f131929182e2c023b9537f8b1c68adfe"
 path = Path.home()/".cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-1.7B-CustomVoice/snapshots"/revision

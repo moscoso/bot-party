@@ -13,6 +13,14 @@ const sequel: Trial = {
 };
 
 describe('continuous creative queue', () => {
+    it('turns a ballot-split screening into a single follow-up tied to the correct baseline', () => {
+        const parent = { ...opening, id: 'voting-blocs', asset: 'casebook/sides' };
+        const trial = reviewTrials(parent, { productionPath: 'exports/studio/casebook/sides.mp4',
+            recommendations: ['Lead with the ballot split.'] });
+        expect(trial.map(item=>item.asset)).toEqual(['casebook/swing']);
+        const complete = new Map([[parent.id, {flags:[]}], [trial[0].id, {flags:[]}]]);
+        expect(eligibleTrials(trial,complete,new Set(),[])).toEqual([]);
+    });
     it('binds each suggestion to the reviewed asset and its completed trial', () => {
         const parent = { ...opening, asset: 'casebook/tight' };
         const evidence = {

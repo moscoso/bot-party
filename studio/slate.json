@@ -1,5 +1,25 @@
 [
   {
+    "id":"word-race-callback",
+    "asset":"match/callback",
+    "impact":14,
+    "after":"word-race-rally",
+    "hypothesis":"Can a listener explain Blue's miss without reading the tiny board? Name both words after the win. Keep all other turns fixed. One local render."
+  },
+  {
+    "id":"word-race-rally",
+    "asset":"match/rally",
+    "impact":13,
+    "after":"word-race-broadcast",
+    "hypothesis":"Lead with a tied score, then show how to connect two words on turn one. Emphasize turn handoffs and carry each outcome toward the scoreboard. Preserve all guesses in order."
+  },
+  {
+    "id":"word-race-broadcast",
+    "asset":"match/broadcast",
+    "impact":12,
+    "hypothesis":"Play the full match as a sports broadcast. Teach through the first clue and keep every guess. Check the comeback, score, all 10 turns and all 19 results. No audience input. Local only, one worker."
+  },
+  {
     "id": "last-tab",
     "asset": "coaster/tab",
     "impact": 10,

@@ -1,0 +1,96 @@
+{
+  "seed": 37129,
+  "source": "93535607-2226-497a-b468-5d8397b54e7f",
+  "voices": {
+    "host": [
+      "aiden",
+      "English. An energetic sports commentator, quick and natural. Speak like a fan watching the game with friends."
+    ]
+  },
+  "lines": [
+    [
+      "host",
+      "Claude versus GPT. First team to find all their words wins.",
+      0.1,
+      "Excited. A big match."
+    ],
+    [
+      "host",
+      "Claude knows the blue words. GPT has to find them from a single clue.",
+      0.12,
+      "Explain quickly."
+    ],
+    [
+      "host",
+      "Pillow for two. So which two words go with a pillow?",
+      0.1,
+      "Curious."
+    ],
+    [
+      "host",
+      "Red starts one word closer. Gemini's guessing. GPT gives the clues.",
+      0.1,
+      "Shift briskly to the other team."
+    ],
+    [
+      "host",
+      "A miss ends the turn. And that gives Red an opening.",
+      0.1,
+      "A little wince."
+    ],
+    [
+      "host",
+      "Six straight hits for Gemini. Blue needs a comeback.",
+      0.1,
+      "Sound impressed."
+    ],
+    [
+      "host",
+      "Three words left. Claude's going for all three.",
+      0.15,
+      "Urgent, almost breathless."
+    ],
+    [
+      "host",
+      "One each. Get this right and Blue wins.",
+      0.25,
+      "Lower your voice. Suspense."
+    ],
+    [
+      "host",
+      "It was ring. Like the ripples in a pond.",
+      0.15,
+      "Soft, wistful."
+    ],
+    [
+      "host",
+      "Red wins. Eight guesses. Eight hits.",
+      0.35,
+      "A decisive excited sports call."
+    ],
+    [
+      "host",
+      "One blue word left on the board. Ring.",
+      0.25,
+      "Soft, a little rueful."
+    ],
+    [
+      "host",
+      "Four AIs. One word left on each side.",
+      0.1,
+      "Urgent cold open."
+    ],
+    [
+      "host",
+      "Blue goes first, so they've got one extra word to find.",
+      0.1,
+      "Natural quick explanation."
+    ],
+    [
+      "host",
+      "Blue picked Round. They needed Ring.",
+      0.15,
+      "Rueful. Stress Round and Ring separately."
+    ]
+  ]
+}

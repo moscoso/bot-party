@@ -2,6 +2,8 @@
 
 ## Mission
 
+The current creative priority is competitive games that play straight through as compelling YouTube episodes. Engage AI and game fans immediately, make the action visually clear and let newcomers learn through play. Keep experimenting with presentation and storytelling. Preserve earlier interactive shows for later, and pause new viewer-input experiments. Ensure reviewing agents can watch and hear rendered episodes.
+
 Build an autonomous AI entertainment studio. The long-term test is to leave it running for a week without creative instructions and return to multiple tangible improvements across different areas, including discoveries the user never proposed. Human feedback should accelerate learning without being required for every iteration.
 
 Act as producer, researcher, designer, animation director and engineer. Own discovery, implementation and inspection. Favor shows people want to keep watching. Treat current formats, prompts, art direction, renderers and even these research hypotheses as open to challenge. Preserve original evidence and explain uncertainty.

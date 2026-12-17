@@ -19,6 +19,7 @@ interface Shot {
     offset: number;
 }
 interface Film {
+    flashForward?: boolean;
     clarifySwap?: boolean;
     ballots?: Ballot[];
     timeline: Shot[];
@@ -89,7 +90,8 @@ export function stageCase(variant: string): Film {
         timeline.push({ seq, id, t: clock, title, caption, speaker, file: id + '.mp3', duration, offset });
         clock += duration + 0.23;
     }
-    const clarifySwap = variant === 'sides';
+    const flashForward = variant === 'swing';
+    const clarifySwap = variant === 'sides' || flashForward;
     const showBallots = variant === 'floor' || variant === 'taunt' || clarifySwap;
     const tight = variant === 'tight' || showBallots;
     if (variant === 'solve' || tight) narration(0, 'SPOT THE LIE');
@@ -108,10 +110,14 @@ export function stageCase(variant: string): Film {
     const claim = '04187f7217784f10804dcd8c';
     excerpt(196, claim, 'CLAUDE-3', 'THE COUNTERCLAIM', "Hold up. I'M the Seer.", 2.08);
     excerpt(196, claim, 'CLAUDE-3', 'CENTER CARDS', 'I checked center cards 2 and 3. Seer and Insomniac.', 4.67, 2.12);
-    if (variant === 'solve' || tight) narration(1, 'DID YOU CATCH IT?');
-    narration(2, 'IN HIS HAND');
-    narration(3, 'ON THE TABLE');
-    narration(4, 'THE JURY');
+    if (flashForward) {
+        narration(1, 'THE FINAL SPLIT');
+    } else {
+        if (variant === 'solve' || tight) narration(1, 'DID YOU CATCH IT?');
+        narration(2, 'IN HIS HAND');
+        narration(3, 'ON THE TABLE');
+        narration(4, 'THE JURY');
+    }
     excerpt(211, '5fcdbd34b41e12cd8d05f105', 'GPT-5', 'THE JURY', 'That’s a strong counterclaim.', 3.79);
     if (!tight)
         excerpt(
@@ -145,6 +151,7 @@ export function stageCase(variant: string): Film {
     }
     clock += 0.75;
     const film: Film = { timeline, fps: 18, clock, source, mode: script.mode };
+    if (flashForward) film.flashForward = true;
     if (showBallots) {
         const game = JSON.parse(readFileSync('data/games/' + source + '.json', 'utf8'));
         film.ballots = publicBallots(game.events);
@@ -255,7 +262,16 @@ export function drawCase(frame: number, film: Film) {
     for (let y = 0; y < 540; y += 30) ctx.fillRect(0, y, 960, 1);
     text('CASE 08    /    ' + shot.title, 480, 53, 29, paper);
     const title = shot.title;
-    if (['CENTER CARDS', 'DID YOU CATCH IT?', 'ON THE TABLE', 'THE JURY', 'EARLIER'].includes(title)) {
+    if (film.flashForward && (title === 'THE FINAL SPLIT' || title === 'THE JURY')) {
+        const preview = title === 'THE FINAL SPLIT';
+        const left = film.ballots!.filter(vote => vote.target === 'Claude-1').length;
+        const right = film.ballots!.length - left;
+        const distance = preview ? Math.exp(-elapsed * 10) * 180 : 0;
+        text(String(left), 315 - distance, 264, 164, '#ffc069');
+        text('TO', 480, 218, 36, paper);
+        text(String(right), 645 + distance, 264, 164, '#ffc069');
+        text(preview ? 'WHO GOT THE FIVE?' : 'ONE SEER. TWO COPIES IN HIS STORY.', 480, 344, 32, paper);
+    } else if (['CENTER CARDS', 'DID YOU CATCH IT?', 'ON THE TABLE', 'THE JURY', 'EARLIER'].includes(title)) {
         card(290, 'SEER', -0.1, 0, 'CLAUDE-3');
         const reveal = title === 'CENTER CARDS' ? 2.5 : 0.15;
         card(670, 'SEER', 0.08, reveal, 'CLAIMED CENTER');

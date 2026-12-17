@@ -55,6 +55,7 @@ function compareShows(label,first,second,start=0){
  add($('trial'),'option',label)
 }
 compareShows('Comedy · last 10 seconds','support/snap','support/counted',29)
+compareShows('Word Race · complete match','match/rally','match/broadcast')
 compareShows('Comedy · full episode','support/vote','support/counted')
 compareShows('Pub story · full episode','coaster/tab','coaster/odds')
 compareShows('Pub story · short endings','coaster/wager','coaster/odds',22)
@@ -63,6 +64,7 @@ compareShows('Mystery · full episode','casebook/tight','casebook/irony')
 compareShows('Mystery · vote reveal','casebook/tight','casebook/floor',27)
 compareShows('Mystery · witness retort','casebook/floor','casebook/taunt',27)
 compareShows('Mystery · alliances','casebook/taunt','casebook/sides',31)
+compareShows('Mystery · early tally','casebook/sides','casebook/swing',13)
 compareShows('Thriller · full episode','duel/fourth','duel/promise')
 for(const trial of cycles.filter(c=>c.interview&&!c.interview.inside)){
  compareShows('Dissent · '+trial.source.slice(0,8),trial.asset,trial.asset+'-inside')

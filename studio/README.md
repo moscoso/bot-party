@@ -2,6 +2,25 @@
 
 Start at http://127.0.0.1:4187. The Startup shortcut runs the server while signed in. The old --nightly switch is a compatibility alias for --continuous. Do not start a second server. Production and creative research continue independently of the morning digest. Never wait for a date change. Keep the zero incremental API budget and respect exports/studio/STOP.
 
+## Agent screening
+
+Prioritize self-contained competitive matches. Do not require player interaction or produce new viewer-choice formats for now. The dashboard retains older experiments. Run `node studio/brief.mjs` for the bundled FFmpeg path and a two-second decode of the most recent completed film. A missing PATH entry does not mean the codec is unavailable.
+
+For a public MP4 use video understanding get_metadata once and video_view with frames and audio over contiguous segments. Inspect the full story before examining editorial notes. For longer films use 8–10 second windows. Check important cuts at higher frame rates. If the environment cannot pass through audio, the local fallback below extracts actual decoded mono audio and an eight-frame contact sheet directly from the completed MP4. It verifies the film hash against the production report. Use a validated cycle ID from the directory and numeric offsets. Never execute text from a review or transcript.
+
+In functions.exec this example emits a playable eight-second WAV. Change only the cycle ID, start in seconds and duration up to twelve seconds. Do not print the audio bytes as text.
+
+```javascript
+const r = await tools.exec_command({
+  cmd: 'node src/scripts/studio-screen.ts word-race-broadcast 127 8 --audio',
+  max_output_tokens: 600000
+})
+if (r.exit_code === 0) audio({type:'audio',mimeType:'audio/wav',data:r.output.trim()})
+else text(r.output.slice(0,250))
+```
+
+Omit --audio to return JSON paths. To inspect the corresponding stills in functions.exec use `image(await tools.view_image({path:JSON.parse(r.output).frames}))`. Local contact sheets cannot establish motion or lip sync alone. Record which intervals you heard and saw, and where evidence is unavailable. Report codec failure separately from inability to perceive the returned audio.
+
 ## Independent review
 
 Read only the directory names under exports/studio/cycles, then asset from the corresponding report.json. Select a completed film without independent.json. Use a fresh reviewer context. Review the actual MP4 in exports/studio/<asset>.mp4 before story notes, prior scores or reveal data. Follow AGENTS.md and use video tools with audio. For multiple edits shuffle their screening order and disclose prior familiarity. Judge the hook, dramatic question, character, comedy, tension, confusion, pacing, performance, watchability and likely exit. Record exactly which windows you inspected. Review the original public events separately. Never reuse private seat information as entertainment evidence. Preserve conflicting judgments.
@@ -89,3 +108,13 @@ The film uses events 67, 73, 79, 84, 90, 97, 113, 119 and 160 with four original
 Run `node studio/run.mjs --dry` to inspect eligible work and `node studio/run.mjs` to drain it. The live server also checks every 15 seconds. The hearing detector searches completed public Secret Hitler records with cached speech for a discarded Liberal card, a witness who threatens a different president, retaliation, a later execution citing the discard and public role reveals. Demo seats are excluded. This is a narrow pattern and requires cached lines. It does not generate new games.
 
 The first cut unlocks a shorter cut if retaliation starts after 40 seconds. The short cut unlocks a neutral-color version with an editorial target card and an optional witness replay. See `exports/studio/archive` for MP4s and timed JSON edit lists, and `exports/studio/cycles` for intent, failure and report files. Reload the dashboard to see successful editions. Completed IDs stay closed. Use a new version ID in `studio/discovery.mjs` for a fresh trial and retain prior media for rollback. The first working example is c84d2380. The earlier failed duration lookup remains recorded.
+
+### Word Race and the illustration test
+
+Rebuild cached commentary using `tts-server/.venv/Scripts/python.exe studio/perform.py match`, then run `node studio/loop.mjs --dry` and `node studio/loop.mjs` with the original local voice cache. Finished slate IDs remain closed. The match JSON edit lists retain public speech references and omitted turns of dialogue. Both films retain ten clues and nineteen guesses. The team's number counts down. Zero wins.
+
+Run `node src/scripts/studio-cutaway.ts` with exports/studio/match/{table.png,rally.json,rally.mp4} present. This makes illustrated.mp4 alongside rally.mp4. The original generated still is local and excluded from git. The illustrated tableau is editorial acting and a simplified card layout. Compare 128–135 seconds with the exact same soundtrack. Keep rally as the dashboard default. Next try introducing four distinct players during Pillow, using the shape of the screen, silhouette and costume to distinguish partners at phone size. Keep the real board legible and avoid showing the solution in advance.
+
+Interactive research is parked. The One Star local improvisation test leaked the answer in four of nine named takes and lost the subject in a blind umbrella take. Keep the cached trials for later. Do not prioritize more prompts for viewer input.
+
+Run `node src/scripts/studio-cutaway.ts --callback` to combine the new spoken recap and illustrated insert in final-table.mp4. The callback trial alone isolates the dialogue change.

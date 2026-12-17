@@ -1,5 +1,17 @@
 [
   {
+    "id": "Word Race · audible recap",
+    "verdict": "Prefer spoken recap for clarity, pending independent validation.",
+    "evidence": "A second agent heard that nobody names the losing guess at 132s. The new host line at 145s names both words clearly. Screened final-table with sound and sampled frames at 130–134 and 140–149.8. The clue giver's intention remains unknown.",
+    "queue": []
+  },
+  {
+    "id": "Word Race · 93535607",
+    "verdict": "Creator prefers rally opening. Illustrated cutaway exploratory.",
+    "evidence": "Broadcast starts with rules. Rally opens on one word each, then rewinds to Pillow in seven seconds. Score movement helps explain how a hit helps, but four people still share two faces. Creator sampled frames with sound at 0–20, 48–58, 124–152 in broadcast, 0–10, 122–132, 140–150 in rally and 128–135 in illustrated. The contrast between the confident guesser and worried partner earns the cut at 130.14s. It also introduces four bodies very late and singles out RING prematurely. ROUND goes neutral at event 321. PRISM wins at 345. Public final board 351 confirms RING. No human retention data.",
+    "queue": []
+  },
+  {
     "id": "Hire / Fire · e651915e",
     "verdict": "prefer reference check for play along",
     "evidence": "The nomination at 612, suspicious echo at 617 and candidate's ballot comment at 640 play like an interview. At 19s the muttered objection lands. At 21s the candidate clears their throat before praising their résumé. Revealing the role immediately makes the endorsement funnier but trivializes the choice. The second reveal at 36s identifies the reference as a fellow Fascist (659). The host takes eight seconds to hand over the floor and the screen barely changes during the pitch. Creator inspected baseline audio throughout with sampled frames, inside 15–24s, reference 32–38.6s. All three decoded soundtracks match.",

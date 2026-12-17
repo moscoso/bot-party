@@ -58,7 +58,7 @@ export async function encode(path, intent, draw, root) {
                     fs.readFileSync(root + "cast.png").toString("base64") +
                     '">',
             );
-        else await page.setContent("<canvas width=960 height=540></canvas>");
+        else await page.setContent(`<canvas width="${Number(intent.width || 960)}" height="${Number(intent.height || 540)}"></canvas>`);
         if (root) await page.evaluate(async () => document.images[0].decode());
         await page.addScriptTag({ content: "window.draw=" + draw.toString() });
         await page.evaluate((data) => (window.data = data), intent);

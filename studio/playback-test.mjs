@@ -44,9 +44,18 @@ try {
         await page.locator("#decision button").nth(index).click({ timeout: 3500 });
         await page.waitForFunction(() => !document.querySelector("#film").paused);
     }
+    if (await page.locator("#movies button").first().innerText().then(title => /Word Race/i.test(title))) {
+        assert.equal(await page.locator("#pause").isChecked(), false);
+        await page.waitForFunction(() => document.querySelector("#film").currentSrc.includes("/match/"));
+        await page.locator("#film").evaluate(video => video.currentTime = 128);
+        await page.waitForFunction(() => document.querySelector("#film").currentTime >= 128);
+        assert.equal(await page.locator("#decision button:visible").count(), 0);
+    }
+    await page.locator("#movies button").filter({hasText:"Don’t Split"}).click();
+    await page.locator("#pause").check();
     await choose(38, 1);
     assert.match(await page.locator("#after").innerText(), /Claude-1/);
-    await page.locator("#movies button").nth(1).click();
+    await page.locator("#movies button").filter({hasText:"Read His Mind"}).click();
     for (const [time, index] of [
         [7.5, 1],
         [18.2, 0],
@@ -57,15 +66,16 @@ try {
     await page.waitForFunction(() => document.querySelector("#film").ended);
     assert.match(await page.locator("#after").innerText(), /3 of 3/);
     await page.locator("#movies button").filter({hasText: "The Impossible Alibi"}).click();
-    if (await page.locator('option[value="casebook/sides"]').count()) {
-        await page.locator("#versions").selectOption("casebook/sides");
+    for (const [edition,second] of [["casebook/sides",31.5],["casebook/swing",23.8]]) {
+        if (!(await page.locator('option[value="'+edition+'"]').count())) continue;
+        await page.locator("#versions").selectOption(edition);
         await page.waitForFunction(() => document.querySelector("#film").readyState >= 1);
         await choose(19.6, 1);
-        await choose(31.5, 0);
+        await choose(second, 0);
         await page.locator("#film").evaluate(video => video.currentTime = video.duration - 0.35);
         await page.waitForFunction(() => document.querySelector("#film").ended);
         assert.match(await page.locator("#after").innerText(), /2 of 2 correct/);
-        console.log("Mystery prompts and verdict scoring passed");
+        console.log(edition,"prompts and verdict scoring passed");
     }
     const pub = page.locator("#movies button").filter({ hasText: "The Last Round" });
     if (await pub.count()) {

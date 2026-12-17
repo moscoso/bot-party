@@ -1,0 +1,61 @@
+{
+  "seed": 16129,
+  "hypothesis": "Can a petty complaint become an increasingly obvious riddle? Compare spontaneous local model reviews and scripted reviews. Check answer leakage, escalating clues and a laugh after guessing.",
+  "budget": "Offline only. One GPU worker. Three clues per round, max 42 tokens per clue.",
+  "rounds": [
+    {
+      "answer": "umbrella",
+      "decoys": [
+        "tent",
+        "raincoat"
+      ],
+      "role": "a furious commuter",
+      "facts": [
+        "It takes up one of your hands",
+        "It opens inside out when windy",
+        "It keeps your head dry but dumps rain on your shoes"
+      ],
+      "script": [
+        "I bought this to protect me. Now I have to protect it.",
+        "One gust of wind and it starts collecting water.",
+        "My head is dry. My socks are making soup."
+      ]
+    },
+    {
+      "answer": "alarm clock",
+      "decoys": [
+        "doorbell",
+        "phone"
+      ],
+      "role": "a man who hates mornings",
+      "facts": [
+        "You pay it to interrupt you",
+        "You hit the top to silence it",
+        "Nine minutes after snoozing it rings again"
+      ],
+      "script": [
+        "I pay this thing to ruin my day.",
+        "I hit it. We agree to a ceasefire.",
+        "Nine minutes later, the negotiations collapse."
+      ]
+    },
+    {
+      "answer": "toaster",
+      "decoys": [
+        "printer",
+        "vending machine"
+      ],
+      "role": "an impatient hotel guest",
+      "facts": [
+        "You feed it two identical items",
+        "It has a lever and a browning dial",
+        "It burns bread and shoots it back out"
+      ],
+      "script": [
+        "Put two in. Got one back.",
+        "The dial goes from pale to house fire.",
+        "I unplugged it. My second slice is still in there."
+      ]
+    }
+  ]
+}

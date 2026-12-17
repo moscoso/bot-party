@@ -53,6 +53,12 @@ export function reviewTrials(parent: Trial, review: Screening): Trial[] {
             hypothesis: 'Keep the entire short wager. Add the bartender coda and make the tab charge for one bet and one life.',
         }];
     }
+    if (parent.asset === 'casebook/sides' && /ballot split/i.test(suggestions)) {
+        return [{
+            id: 'swing-votes', asset: 'casebook/swing', impact: 10, after: parent.id,
+            hypothesis: 'Show the split after the counterclaim. Cut the repeated explanation, retain the taunt and the original versus final role. Test clarity before promotion.',
+        }];
+    }
     if (parent.asset !== 'casebook/tight') return [];
     if (/verdict|vote reveal/i.test(suggestions)) {
         trials.push({
@@ -86,7 +92,7 @@ export function eligibleTrials(
         if (
             ids.has(trial.id) ||
             !/^[a-z0-9-]+$/.test(trial.id) ||
-            !/^(quiz|duel|support|casebook|coaster|dissent|archive)\/[a-z0-9-]+$/.test(trial.asset)
+            !/^(quiz|duel|support|casebook|coaster|match|dissent|archive)\/[a-z0-9-]+$/.test(trial.asset)
         ) {
             throw new Error('Invalid or duplicate studio trial');
         }
