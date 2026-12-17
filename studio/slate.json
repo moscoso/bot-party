@@ -1,5 +1,25 @@
 [
   {
+    "id":"theatre-cards",
+    "asset":"match/orbit-theatre-cards",
+    "impact":21,
+    "after":"theatre-short",
+    "hypothesis":"Deal audience-only location cards. Keep one exchange per round, play the lighting gag without commentary, follow the recorded voice envelope and preserve the vote."
+  },
+  {
+    "id":"theatre-short",
+    "asset":"match/orbit-theatre-short",
+    "impact":20,
+    "after":"theatre-full",
+    "hypothesis":"Bring the evasive lighting answer forward. Test a light show during the bluff and reveal vote captions in time with speech. Retain all three rounds and omit exchanges 2, 4, 6."
+  },
+  {
+    "id":"theatre-full",
+    "asset":"match/orbit-theatre",
+    "impact":19,
+    "hypothesis":"Test the three-player Spyfall presentation on a second game with seven exchanges and a recorded 2–1 upset. Can the vote make a vague bluff worth watching? Local voice and one render."
+  },
+  {
     "id":"orbit-reveal",
     "asset":"match/orbit-reveal",
     "after":"orbit-open",

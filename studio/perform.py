@@ -10,7 +10,7 @@ from faster_qwen3_tts import FasterQwen3TTS
 root = Path("exports/studio")
 project = sys.argv[1] if len(sys.argv) > 1 else "support"
 automatic = re.fullmatch(r"dissent-[0-9a-f]{8}", project)
-if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match", "orbit"}:
+if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match", "orbit", "theatre"}:
     raise ValueError("Unknown script")
 folder = root / "dissent" / project if automatic else root / project
 folder.mkdir(exist_ok=True, parents=True)

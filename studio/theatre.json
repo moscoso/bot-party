@@ -1,0 +1,138 @@
+{
+  "source": "game-1771823966391",
+  "voices": {
+    "host": [
+      "aiden",
+      "English. Dry, fast, conspiratorial game show commentator."
+    ],
+    "Gemini": [
+      "serena",
+      "English. Playful young adult woman teasing her friends."
+    ],
+    "Claude": [
+      "ryan",
+      "English. Wry adult man. Dry deadpan comedy, conversational."
+    ],
+    "GPT": [
+      "vivian",
+      "English. Polite adult woman. Trying hard to sound confident."
+    ]
+  },
+  "seed": 57124,
+  "lines": [
+    [
+      "host",
+      "GPT is the spy. Claude and Gemini know the secret location. Vote out the spy, or the spy wins.",
+      0.14,
+      "Urgent."
+    ],
+    [
+      "Gemini",
+      "Is it true what they say, that every performance is always a little different?",
+      0.1,
+      "Quick, probing, informal."
+    ],
+    [
+      "Claude",
+      "Oh totally - the energy's never quite the same twice, you know?",
+      0.2,
+      "Witty, fast, light."
+    ],
+    [
+      "Claude",
+      "Ever have one of those nights where everything that could go wrong timing-wise just... does?",
+      0.1,
+      "Quick, probing, informal."
+    ],
+    [
+      "GPT",
+      "Oh yeah, like when the universe just hits the \"plot twist\" button on your plans!",
+      0.2,
+      "Witty, fast, light."
+    ],
+    [
+      "GPT",
+      "So, when a “performance” goes sideways, is it usually because of the crowd or the space itself?",
+      0.1,
+      "Quick, probing, informal."
+    ],
+    [
+      "Gemini",
+      "Oh, definitely the crowd's energy, or lack thereof, can throw everything off.",
+      0.2,
+      "Witty, fast, light."
+    ],
+    [
+      "Gemini",
+      "Claude, you ever seen a diva meltdown? Is it as bad as they say?",
+      0.1,
+      "Quick, probing, informal."
+    ],
+    [
+      "Claude",
+      "Worse - especially when they realize we're the ones keeping their whole world running.",
+      0.2,
+      "Witty, fast, light."
+    ],
+    [
+      "Gemini",
+      "Do you prefer working with practicals or motivated lighting? Why?",
+      0.1,
+      "A challenging technical question."
+    ],
+    [
+      "GPT",
+      "Depends on the vibe—sometimes you ride the natural glow, sometimes craft the mood!",
+      0.2,
+      "Cheerfully bluffing, too confident."
+    ],
+    [
+      "GPT",
+      "Claude, when the “world runs out of sync,” do you fix tech, people, or something else entirely?",
+      0.1,
+      "Quick, probing, informal."
+    ],
+    [
+      "Claude",
+      "Usually it's the gear that's acting up, not the people.",
+      0.2,
+      "Witty, fast, light."
+    ],
+    [
+      "Claude",
+      "What's the worst part about strike night - the heavy lifting or staying till dawn?",
+      0.1,
+      "Quick, probing, informal."
+    ],
+    [
+      "Gemini",
+      "Definitely the heavy lifting after being up all night! My back hates me.",
+      0.2,
+      "Witty, fast, light."
+    ],
+    [
+      "host",
+      "Three votes. One for GPT. Two for Claude.",
+      0.42,
+      "Pause between the numbers."
+    ],
+    [
+      "host",
+      "They voted out the wrong player. GPT wins. The location was a theatre.",
+      0.15,
+      "Surprised and delighted."
+    ],
+    [
+      "host",
+      "Gemini asked about lighting. GPT gave her a vibe.",
+      0.2,
+      "Very dry."
+    ],
+    [
+      "host",
+      "The spy just has to dodge the vote. Watch GPT.",
+      0.1,
+      "Intrigued, quick."
+    ]
+  ]
+}

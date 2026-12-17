@@ -8,6 +8,7 @@ interface RecordGame {
     location: string;
     winner: string;
     endReason: string;
+    votes: { voter: string; votedFor: string; voteCount: number }[];
 }
 interface Cue {
     index: number;
@@ -16,6 +17,7 @@ interface Cue {
     t: number;
     duration: number;
     turn: number;
+    speechLevel?: number[];
 }
 interface Film {
     source: string;
@@ -24,37 +26,58 @@ interface Film {
     fps: number;
     mode: string;
     edition: string;
+    omittedTurns?: number[];
 }
 function read(path: string) {
     return JSON.parse(readFileSync(path, 'utf8'));
 }
 
 export function validateOrbit(film: Film, game: RecordGame) {
-    assert.equal(film.source, 'game-1791134786867');
+    const theatre = film.edition.startsWith('orbit-theatre');
+    assert.equal(film.source, theatre ? 'game-1771823966391' : 'game-1791134786867');
     assert.deepEqual(
         game.players.filter((p) => p.isSpy).map((p) => p.name),
         ['GPT'],
     );
-    assert.equal(game.location, 'Space Station');
-    assert.equal(game.winner, 'civilians');
-    assert.equal(game.endReason, "Spy was caught and couldn't guess the location!");
+    if (theatre) {
+        assert.equal(game.location, 'Theatre');
+        assert.equal(game.winner, 'spy');
+        assert.equal(game.endReason, 'Wrong person accused');
+        assert.deepEqual(game.votes, [
+            { voter: 'collective', votedFor: 'Claude', voteCount: 2 },
+            { voter: 'collective', votedFor: 'GPT', voteCount: 1 },
+        ]);
+        const omissions =
+            film.edition === 'orbit-theatre' ? [] : film.edition === 'orbit-theatre-cards' ? [2, 3, 4, 6] : [2, 4, 6];
+        assert.deepEqual(film.omittedTurns, omissions);
+    } else {
+        assert.equal(game.location, 'Space Station');
+        assert.equal(game.winner, 'civilians');
+        assert.equal(game.endReason, "Spy was caught and couldn't guess the location!");
+    }
     const dialogue = film.timeline.filter((c) => c.turn).map((c) => [c.turn, c.speaker, c.text]);
     assert.deepEqual(
         dialogue,
-        game.turns.flatMap((turn, i) => [
-            [i + 1, turn.asker, turn.question],
-            [i + 1, turn.target, turn.answer],
-        ]),
+        game.turns.flatMap((turn, i) =>
+            film.omittedTurns?.includes(i + 1)
+                ? []
+                : [
+                      [i + 1, turn.asker, turn.question.replaceAll('*', '')],
+                      [i + 1, turn.target, turn.answer.replaceAll('*', '')],
+                  ],
+        ),
     );
     assert.deepEqual(
         film.timeline.slice(-2).map((c) => c.index),
-        [7, film.edition === 'orbit-reveal' ? 11 : 8],
+        theatre ? [15, 16] : [7, film.edition === 'orbit-reveal' ? 11 : 8],
     );
 }
 
 export function stageOrbit(edition: string) {
-    const script = read('studio/orbit.json');
-    const takes = read('exports/studio/orbit/takes.json').takes;
+    const theatre = edition.startsWith('orbit-theatre');
+    const project = theatre ? 'theatre' : 'orbit';
+    const script = read('studio/' + project + '.json');
+    const takes = read('exports/studio/' + project + '/takes.json').takes;
     const film: Film = {
         source: script.source,
         edition,
@@ -63,8 +86,19 @@ export function stageOrbit(edition: string) {
         fps: 24,
         mode: 'Legacy Spyfall record. All three exchanges performed again verbatim. Original host commentary and editorial acting. No ballots or final guess text recorded.',
     };
-    const finalLine = edition === 'orbit-reveal' ? 11 : 8;
-    const order = edition === 'orbit-hidden' ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [9, 1, 2, 3, 4, 10, 5, 6, 7, finalLine];
+    const finalLine = theatre ? 16 : edition === 'orbit-reveal' ? 11 : 8;
+    let order = edition === 'orbit-hidden' ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [9, 1, 2, 3, 4, 10, 5, 6, 7, finalLine];
+    if (theatre) {
+        const full = edition === 'orbit-theatre';
+        film.omittedTurns = full ? [] : [2, 4, 6];
+        film.mode =
+            'Legacy Spyfall. Reperformed dialogue with emphasis markers removed. Editorial host and acting. Aggregate totals only.';
+        order = full ? Array.from({ length: 17 }, (_, i) => i) : [18, 1, 2, 5, 6, 9, 10, 17, 13, 14, 15, 16];
+        if (edition === 'orbit-theatre-cards') {
+            film.omittedTurns = [2, 3, 4, 6];
+            order = [18, 1, 2, 9, 10, 13, 14, 15, 16];
+        }
+    }
     const rate = 44100;
     const voices: Float32Array[] = [];
     for (const index of order) {
@@ -78,7 +112,7 @@ export function stageOrbit(edition: string) {
                 '-v',
                 'error',
                 '-i',
-                'exports/studio/orbit/' + take.file,
+                'exports/studio/' + project + '/' + take.file,
                 '-ac',
                 '1',
                 '-ar',
@@ -95,7 +129,7 @@ export function stageOrbit(edition: string) {
             index,
             speaker,
             text,
-            turn: index >= 1 && index <= 6 ? Math.ceil(index / 2) : 0,
+            turn: index >= 1 && index <= (theatre ? 14 : 6) ? Math.ceil(index / 2) : 0,
             t: film.clock,
             duration,
         });
@@ -108,6 +142,15 @@ export function stageOrbit(edition: string) {
         const start = Math.round(cue.t * rate);
         const voice = voices[i];
         const peak = voice.reduce((max, v) => Math.max(max, Math.abs(v)), 0.01);
+        if (edition === 'orbit-theatre-cards' && cue.turn) {
+            // Follow the local voice envelope so a held pause actually closes the mouth.
+            const stride = rate / film.fps;
+            cue.speechLevel = Array.from({ length: Math.ceil(voice.length / stride) }, (_, frame) => {
+                const samples = voice.subarray(Math.floor(frame * stride), Math.floor((frame + 1) * stride));
+                const energy = samples.reduce((sum, value) => sum + value * value, 0);
+                return Math.round(100 * Math.min(1, (5 * Math.sqrt(energy / samples.length)) / peak));
+            });
+        }
         for (let j = 0; j < voice.length; j++) mix[start + j] = (voice[j] * 0.84) / peak;
         for (let j = 0; j < rate * 0.28; j++) {
             const s = j / rate;
@@ -127,7 +170,10 @@ export function drawOrbit(frame: number, film: Film) {
     const time = frame / film.fps;
     const cue = film.timeline.filter((c) => c.t <= time).at(-1)!;
     const age = time - cue.t;
-    const open = film.edition !== 'orbit-hidden';
+    const theatre = film.edition.startsWith('orbit-theatre');
+    const open = !theatre && film.edition !== 'orbit-hidden';
+    const cards = film.edition === 'orbit-theatre-cards';
+    const spotlight = film.edition === 'orbit-theatre-short' || cards;
     const ending = cue.index === 8 || cue.index === 11;
     const caught = cue.index === 7 || ending;
     const missing = cue.index === 11 && age < 1.3;
@@ -173,14 +219,37 @@ export function drawOrbit(frame: number, film: Film) {
             : cue.turn
               ? 'EXCHANGE  0' + cue.turn + ' / 03'
               : 'TWO LOCALS. ONE SPY.';
-    label(missing ? 'GPT MISSED' : cue.index === 11 ? 'LOCATION   /   SPACE STATION' : headline, 480, 40, 34, yellow, 830);
+    const vote = theatre && cue.index >= 15 && cue.index <= 16;
+    const stageTitle = vote
+        ? cue.index === 16
+            ? 'WRONG PLAYER   /   SPY WINS'
+            : 'FINAL VOTE'
+        : cue.index === 17
+          ? 'LIGHTING   /   “THE VIBE”'
+          : 'THEATRE   /   ' + (cue.turn ? 'ROUND ' + (cue.turn <= 3 ? 1 : cue.turn <= 6 ? 2 : 3) : 'FIND THE SPY');
+    label(
+        spotlight && cue.index === 18
+            ? 'THEATRE   /   CAN GPT BLUFF?'
+            : theatre
+              ? stageTitle
+              : missing
+                ? 'GPT MISSED'
+                : cue.index === 11
+                  ? 'LOCATION   /   SPACE STATION'
+                  : headline,
+        480,
+        40,
+        34,
+        yellow,
+        830,
+    );
     const cast = ['Gemini', 'Claude', 'GPT'];
     cast.forEach((name, i) => {
         const x = 168 + i * 312;
         const accent = ['#7de2c2', '#ffa469', '#a7a9ff'][i];
         const active = name === cue.speaker;
-        const spy = i === 2 && (open || caught);
-        const happy = ending && i !== 2;
+        const spy = i === 2 && (theatre || open || caught);
+        const happy = theatre ? cue.index === 16 && spy : ending && i !== 2;
         const tilt = active ? Math.sin(age * 5) * 0.055 : 0.04 * (1 - i);
         rect(x - 149, 79, 298, 305, 18, active ? accent : '#29334a');
         ctx.save();
@@ -196,10 +265,28 @@ export function drawOrbit(frame: number, film: Film) {
                 '#ffffff0c',
                 16,
             );
+        // Let the spy accidentally demonstrate the lighting under discussion.
+        if (spotlight && (cue.index === 10 || cue.index === 17)) {
+            const mood = cue.index === 17 || age > 4.6;
+            rect(x - 149, 79, 298, 305, 18, mood ? '#321646' : '#151729');
+            const light = ctx.createRadialGradient(x, 207, 8, x, 207, 195);
+            light.addColorStop(0, mood ? '#ff4e98' : '#ffca58');
+            light.addColorStop(1, '#15092100');
+            ctx.fillStyle = light;
+            ctx.fillRect(x - 149, 79, 298, 305);
+            for (const sign of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(x + sign * 127, 78);
+                ctx.lineTo(x + sign * 90 + Math.sin(time * 3) * 54, 378);
+                ctx.lineTo(x - sign * 129, 378);
+                ctx.fillStyle = mood ? '#e691ff54' : '#fff3a354';
+                ctx.fill();
+            }
+        }
         const bob = active ? Math.sin(age * 5) * 5 : Math.sin(time * 2 + i) * 2;
-        ctx.translate(x, 224 + bob + (caught && i === 2 ? 12 : 0));
+        ctx.translate(x, 224 + bob + (!theatre && caught && i === 2 ? 12 : 0));
         ctx.rotate(tilt);
-        const scale = active ? 1.08 : 0.92;
+        const scale = spotlight && cue.index === 10 && spy ? 1.08 + 0.28 * Math.min(age / 5, 1) : active ? 1.08 : 0.92;
         ctx.scale(scale, scale);
         rect(-92, 55, 184, 116, 42, ink);
         rect(-76, 60, 152, 104, 35, i === 1 ? paper : accent);
@@ -227,9 +314,12 @@ export function drawOrbit(frame: number, film: Film) {
         rect(-96, -69, 192, 130, radius, accent);
         rect(-87, -61, 174, 113, radius, ink);
         for (const side of [-1, 1]) {
-            const look = open && cue.index === 10 ? (2 - i) * 8 :
-                open && cue.index === 2 && i === 1 ? Math.min(13, age * 4) :
-                (cast.indexOf(cue.speaker) - i) * 5;
+            const look =
+                open && cue.index === 10
+                    ? (2 - i) * 8
+                    : open && cue.index === 2 && i === 1
+                      ? Math.min(13, age * 4)
+                      : (cast.indexOf(cue.speaker) - i) * 5;
             const cx = side * 34 + (active ? 0 : look);
             const blink = (time + i * 1.17) % 3.7 < 0.13;
             if (happy)
@@ -253,8 +343,9 @@ export function drawOrbit(frame: number, film: Film) {
                     5,
                 );
         }
-        const mouth = active ? 5 + Math.abs(Math.sin(age * 17)) * 15 : 4;
-        if (caught && i === 2)
+        const level = cue.speechLevel?.[Math.floor(age * film.fps)] ?? 0;
+        const mouth = cards ? 3 + 0.2 * level : active ? 5 + Math.abs(Math.sin(age * 17)) * 15 : 4;
+        if (theatre ? cue.index === 16 && !spy : caught && i === 2)
             stroke(
                 [
                     [-20, 29],
@@ -278,40 +369,90 @@ export function drawOrbit(frame: number, film: Film) {
         ctx.restore();
         rect(x - 135, 329, 270, 43, 12, ink);
         label(name + (spy ? '  /  SPY' : ''), x, 351, 25, spy ? yellow : paper, 245);
+        if (cards && (cue.index === 18 || cue.index === 1)) {
+            const progress = Math.min(1, Math.max(0, (time - i * 0.16) * 4));
+            ctx.save();
+            ctx.translate(x, 113);
+            ctx.scale(progress, 1);
+            rect(-123, -22, 246, 44, 10, spy ? yellow : paper);
+            label(spy ? 'LOCATION UNKNOWN' : 'THEATRE', 0, 0, 21, ink, 223);
+            ctx.restore();
+        }
     });
     // A visual callback to Claude's joke. The cookie is editorial, never a game clue.
     if (open && (cue.index === 2 || ending)) {
         const progress = Math.max(0, age - (ending ? 0 : 1.3));
         if (progress > 0) {
             ctx.save();
-            ctx.translate(ending ? 1000 - progress * 148 : 547 + progress * 39,
-                ending ? 123 + 29 * Math.sin(progress * 1.8) : 361 - progress * 58);
+            ctx.translate(
+                ending ? 1000 - progress * 148 : 547 + progress * 39,
+                ending ? 123 + 29 * Math.sin(progress * 1.8) : 361 - progress * 58,
+            );
             ctx.rotate(progress * 0.7);
             const scale = Math.min(1, progress * 3) * (ending ? 1.35 : 1);
             ctx.scale(scale, scale);
-            rect(-38,-38,76,76,38,ink);
-            rect(-34,-34,68,68,34,'#eea24c');
-            for (const [x,y] of [[-20,7],[12,20],[-8,-24],[20,-17],[-11,22]]) {
-                rect(x-4,y-4,8,8,4,'#6d3527');
+            rect(-38, -38, 76, 76, 38, ink);
+            rect(-34, -34, 68, 68, 34, '#eea24c');
+            for (const [x, y] of [
+                [-20, 7],
+                [12, 20],
+                [-8, -24],
+                [20, -17],
+                [-11, 22],
+            ]) {
+                rect(x - 4, y - 4, 8, 8, 4, '#6d3527');
             }
-            for (const x of [-10,10]) rect(x-3,-11,6,12,3,ink);
-            stroke([[-7,7],[0,11],[7,7]],ink,3);
+            for (const x of [-10, 10]) rect(x - 3, -11, 6, 12, 3, ink);
+            stroke(
+                [
+                    [-7, 7],
+                    [0, 11],
+                    [7, 7],
+                ],
+                ink,
+                3,
+            );
             ctx.restore();
         }
     }
     if (open && cue.index === 10) {
         const x = age < 1.35 ? 168 : 792;
-        rect(x-102,91,204,38,15,yellow);
-        label(age < 1.35 ? 'ADDRESSED' : 'ANSWERED',x,111,20,ink,180);
+        rect(x - 102, 91, 204, 38, 15, yellow);
+        label(age < 1.35 ? 'ADDRESSED' : 'ANSWERED', x, 111, 20, ink, 180);
     }
-    const credit = ending
-        ? 'CLAUDE + GEMINI WIN'
-        : cue.speaker === 'host'
-          ? 'COMMENTARY'
-          : cue.speaker.toUpperCase() + (cue.index % 2 ? '  ASKS' : '  ANSWERS');
+    if (vote) {
+        for (const [x, amount, delay] of [
+            [792, 1, 1],
+            [480, 2, 2.3],
+            [168, 0, 2.3],
+        ]) {
+            if (cue.index === 15 && age < delay) continue;
+            rect(x - 91, 87, 182, 44, 16, yellow);
+            label(amount + (amount === 1 ? ' VOTE' : ' VOTES'), x, 110, 24, ink, 150);
+        }
+    }
+    const credit =
+        theatre && vote
+            ? 'VOTES AGAINST EACH PLAYER'
+            : !theatre && ending
+              ? 'CLAUDE + GEMINI WIN'
+              : cue.speaker === 'host'
+                ? 'COMMENTARY'
+                : cue.speaker.toUpperCase() + (cue.index % 2 ? '  ASKS' : '  ANSWERS');
     label(credit, 480, 407, 19, yellow, 780, 'Consolas');
     const lines = [''];
-    const caption = cue.index === 11 ? (missing ? 'GPT missed.' : cue.text.slice(12)) : cue.text;
+    const caption =
+        spotlight && cue.index === 15
+            ? age < 1
+                ? 'Three votes.'
+                : age < 2.3
+                  ? 'One for GPT.'
+                  : 'Two for Claude.'
+            : !theatre && cue.index === 11
+              ? missing
+                  ? 'GPT missed.'
+                  : cue.text.slice(12)
+              : cue.text;
     for (const word of caption.split(' ')) {
         if ((lines.at(-1) + ' ' + word).length > 56) lines.push('');
         lines[lines.length - 1] = (lines.at(-1) + ' ' + word).trim();

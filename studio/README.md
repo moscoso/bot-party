@@ -128,3 +128,9 @@ The four-player study uses `node src/scripts/studio-match-comparison.ts` to chec
 Legacy Spyfall game game-1791134786867 contains public turns rather than event IDs. Source references are one-based turn numbers. The validator checks every question, answer, speaker and result. Turn 2 addresses Gemini in speech and routes to GPT. Preserve both facts. The host and cookie animation are editorial. No final guess text or ballots were saved.
 
 Run `tts-server/.venv/Scripts/python.exe studio/perform.py orbit` for the local voice cache and `node studio/loop.mjs --dry` then `node studio/loop.mjs` for eligible editions. Completed IDs remain closed. See exports/studio/match/orbit-{hidden,open,reveal}.mp4 and corresponding JSON cue sheets. Hidden withholds the spy. Open changes audience knowledge, commentary and visual acting together. Reveal changes only the final beat of Open. Select Define Drop in the screening room to compare.
+
+### The Lighting Test
+
+Legacy Spyfall game game-1771823966391 has seven exchanges and aggregate votes. The first three exchanges belong to round one, the next three to round two and the last to round three. The anonymous count is two against Claude and one against GPT. The films do not assign votes or claim to know why anyone voted. Dialogue is re-performed with emphasis asterisks removed. Host lines, lighting and character reactions are editorial.
+
+Use `tts-server/.venv/Scripts/python.exe studio/perform.py theatre` and `node studio/loop.mjs --dry` then `node studio/loop.mjs` for eligible work. Completed IDs remain closed. Compare exports/studio/match/orbit-theatre.mp4 with orbit-theatre-short.mp4 and orbit-theatre-cards.mp4. JSON cue sheets identify omitted turns. Cards derives mouth opening from voice energy, which cannot establish phoneme accuracy. The dashboard offers both comparisons.

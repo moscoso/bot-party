@@ -123,6 +123,16 @@ function addMovie(movie){
 films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
+ const theatre=[]
+ for(const [asset,label] of [['match/orbit-theatre-cards','Cards · 3 exchanges'],['match/orbit-theatre-short','Spotlight · 4 exchanges'],['match/orbit-theatre','Full game · 7 exchanges']]){
+  const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')
+  if(trial)theatre.push([asset,label+' · '+Math.round(trial.seconds)+'s'])
+ }
+ if(theatre.length){
+  addMovie({title:'The Lighting Test',format:'SPYFALL   /   THREE ROUNDS',poster:theatre[0][0],edits:theatre,
+   copy:'GPT needs to pass for a theatre insider. Gemini has a technical question. Reperformed archive dialogue with new commentary and the original vote totals.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  const orbit=[]
  for(const [asset,label] of [['match/orbit-reveal','The getaway'],['match/orbit-open','Spy revealed'],['match/orbit-hidden','Mystery']]){
   const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')
