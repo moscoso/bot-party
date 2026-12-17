@@ -24,6 +24,7 @@ export function digest(root: string, now: number, revision: string) {
     const films: string[] = [],
         failures: string[] = [],
         producerNotes: string[] = [],
+        listeningChecks: string[] = [],
         reviews: string[] = [];
     let seconds = 0,
         worker = 0,
@@ -61,6 +62,32 @@ export function digest(root: string, now: number, revision: string) {
             links.set(id, link);
             if (!current) continue;
             const evidence = screeningEvidence(dir, trial, root);
+            const checkPath = join(dir, 'clarity.json');
+            if (existsSync(checkPath)) {
+                const check = JSON.parse(readFileSync(checkPath, 'utf8'));
+                if (
+                    check.hash === trial.sha256 &&
+                    check.asset === trial.asset &&
+                    check.probe === 'speech-agreement-v1'
+                ) {
+                    const issues = check.cues.filter((cue: { flags: string[] }) => cue.flags.length);
+                    for (const cue of issues) {
+                        listeningChecks.push(
+                            '- ' +
+                                link +
+                                ' · ' +
+                                cue.at +
+                                's · ' +
+                                literal(cue.flags.join(', ')) +
+                                ' · Script “' +
+                                literal(cue.text) +
+                                '” · Recognition “' +
+                                literal(cue.heard) +
+                                '”',
+                        );
+                    }
+                }
+            }
             if (evidence.producer) {
                 producerNotes.push('- ' + link + ' · ' + literal(evidence.producer.verdict));
             }
@@ -163,6 +190,12 @@ export function digest(root: string, now: number, revision: string) {
         'Full listening passes for recent edits. Excluded from independent counts.',
         '',
         ...(producerNotes.length ? producerNotes : ['No recorded full passes.']),
+        '',
+        '## Lines to check by ear',
+        '',
+        'Local speech recognition can confuse names and accents. These are listening prompts, excluded from review counts.',
+        '',
+        ...(listeningChecks.length ? listeningChecks : ['No flagged lines available.']),
         '',
         '## Viewer feedback',
         '',

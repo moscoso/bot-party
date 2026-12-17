@@ -245,6 +245,13 @@ async function loadHearings(){
   })
  }
  const pub=[]
+ const showdown=[['match/showdown-challenge','The confrontation'],['match/showdown-table','Full table']]
+  .filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
+ if(showdown.length){
+  addMovie({title:'Claude vs Gemini vs GPT',format:'WEREWOLF   /   FOUR SEATS',poster:showdown[0][0],edits:showdown,
+   copy:'One Villager card. Two claims. Claude Opus 5 challenges Gemini 3.8 Flash while two GPT-6 Luna seats argue over the vote. Public game excerpts with synthetic voices and staged reactions.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  if(cycles.some(c=>c.stage==='report'&&c.asset==='coaster/clean-odds'))pub.push(['coaster/clean-odds','The deduction · 35s'])
  for(const [path,label] of [['coaster/wager','Double or nothing'],['coaster/tab','Final tab'],['coaster/house','Bartender’s story'],['coaster/odds','The wager']]){
   const episode=cycles.find(trial=>trial.asset===path&&trial.stage==='report')

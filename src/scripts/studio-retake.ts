@@ -27,9 +27,59 @@ function loadDirection(id: string) {
     return result;
 }
 
+export function correctiveDirection(line: number, word: string) {
+    // Only use a word in the fixed public script. Recognition text cannot direct the actor.
+    if (!/^[a-z]{4,18}$/.test(word)) return;
+    const text: string = read('studio/coaster.json').lines[line]?.[1] ?? '';
+    if (
+        !text
+            .toLowerCase()
+            .split(/[^a-z]+/)
+            .includes(word)
+    )
+        return;
+    return direction(
+        line,
+        'Conversational American English. Say ' +
+            word.toUpperCase() +
+            ' distinctly with a clear final consonant. A small beat before that word, then finish the thought in one dry breath.',
+        'The repeated word ' +
+            word +
+            ' was lost in recognition. Does one dry reading recover the callback without flattening the joke?',
+    );
+}
+
+function corrections() {
+    const requests = new Map<string, ReturnType<typeof direction>>();
+    if (!existsSync(directory)) return requests;
+    for (const name of readdirSync(directory).sort()) {
+        if (!/^retake-[a-f0-9]{16}\.json$/.test(name)) continue;
+        try {
+            const prior = loadDirection(name.slice(0, -5));
+            const folder = root + 'cycles/' + prior.id + '/';
+            if (!existsSync(folder + 'clarity.json') || !existsSync(folder + 'report.json')) continue;
+            const report = read(folder + 'report.json');
+            const check = read(folder + 'clarity.json');
+            if (report.asset !== 'coaster/' + prior.id || check.hash !== report.sha256 || check.asset !== report.asset)
+                continue;
+            const cue = check.cues.find(
+                (item: { text: string }) => item.text === read('studio/coaster.json').lines[prior.line][1],
+            );
+            if (cue?.repeated?.length !== 1) continue;
+            const request = correctiveDirection(prior.line, cue.repeated[0]);
+            // The same word always yields the same ID, even if the correction fails.
+            if (request && request.id !== prior.id && !existsSync(directory + request.id + '.json'))
+                requests.set(request.id, request);
+        } catch {
+            continue;
+        }
+    }
+    return requests;
+}
+
 export function retakeTrials() {
     if (!existsSync(directory)) return [];
-    return readdirSync(directory)
+    const trials = readdirSync(directory)
         .filter((file) => /^retake-[a-f0-9]{16}\.json$/.test(file))
         .flatMap((file) => {
             try {
@@ -39,9 +89,24 @@ export function retakeTrials() {
                 return [];
             }
         });
+    for (const request of corrections().values()) {
+        trials.push({
+            id: request.id,
+            hypothesis: request.hypothesis,
+            asset: 'coaster/' + request.id,
+            impact: 39,
+            after: 'collect-wager',
+        });
+    }
+    return trials;
 }
 
 export function retake(id: string) {
+    if (!existsSync(directory + id + '.json')) {
+        const generated = corrections().get(id);
+        assert(generated);
+        writeFileSync(directory + id + '.json', JSON.stringify(generated, null, 2), { flag: 'wx' });
+    }
     const request = loadDirection(id);
     const original = read('studio/coaster.json');
     const [role, text, gap] = original.lines[request.line];

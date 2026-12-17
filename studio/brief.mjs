@@ -33,4 +33,8 @@ const workspace = {
     latestFilm: clip,
     finished: newest?.finished,
 };
-console.log(JSON.stringify({workspace,capabilities,...researchDesk(cycles),comparisons:comparisons()}, null, 2));
+const notes = 'exports/studio/feedback.jsonl';
+const instructions = existsSync(notes) ? readFileSync(notes, 'utf8').split(/\r?\n/).filter(Boolean)
+    .map(line => JSON.parse(line)).filter(note => note.kind === 'Instruction')
+    .map(({at,note}) => ({at,note})) : [];
+console.log(JSON.stringify({workspace,instructions,capabilities,...researchDesk(cycles),comparisons:comparisons()}, null, 2));

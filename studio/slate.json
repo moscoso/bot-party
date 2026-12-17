@@ -1,5 +1,25 @@
 [
   {
+    "id":"showdown-challenge",
+    "asset":"match/showdown-challenge",
+    "after":"showdown-duel",
+    "impact":62,
+    "hypothesis":"Keep claim and actual role separate. Delay claim badges, flip the reaction brows and separate the two card paths from model labels and captions. Same recorded public lines and vote."
+  },
+  {
+    "id":"showdown-duel",
+    "asset":"match/showdown-duel",
+    "after":"showdown-table",
+    "impact":61,
+    "hypothesis":"Use timed gestures, recoil and a contested pair of cards during the 20-second Claude vs Gemini exchange. Preserve the wide-shot soundtrack, voting and public reveal."
+  },
+  {
+    "id":"showdown-table",
+    "asset":"match/showdown-table",
+    "impact":60,
+    "hypothesis":"Claude vs Gemini vs GPT. Can a continuous four-seat debate make the duplicate Villager claim, counterattack and real card swap understandable? Original public voices, one local render."
+  },
+  {
     "id":"beach-couch",
     "after":"beach-postcard",
     "asset":"match/beach-couch",

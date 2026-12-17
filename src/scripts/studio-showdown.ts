@@ -1,0 +1,526 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const source = '99a292c9-3a24-4520-8f8d-a72661a726e6';
+interface Word {
+    text: string;
+    startMs: number;
+    endMs: number;
+}
+interface Line {
+    words: Word[];
+    id: string;
+    playerId: string;
+    text: string;
+}
+interface Cue {
+    seq: number;
+    id: string;
+    playerId: string;
+    start: number;
+    duration: number;
+    text: string;
+    from: number;
+    to: number;
+    words: Word[];
+}
+interface Game {
+    seats: { id: string; provider: string; model: string }[];
+    events: {
+        seq: number;
+        type: string;
+        visibility: { scope: string };
+        data: {
+            playerId?: string;
+            text?: string;
+            choice?: string;
+            voterId?: string;
+            role?: string;
+            detail?: string;
+            winningTeams?: string[];
+        };
+    }[];
+}
+interface Show {
+    duel: boolean;
+    challenge: boolean;
+    source: string;
+    mode: string;
+    fps: number;
+    clock: number;
+    voteAt: number;
+    timeline: Cue[];
+    amplitude: number[];
+    seats: { id: string; provider: string; model: string }[];
+    votes: string[];
+    omitted: number[];
+}
+const selections = [
+    [67, 9, 24],
+    [73, 0, 7],
+    [79, 0, 9],
+    [90, 0, 21],
+    [97, 0, 13],
+    [97, 28, 42],
+    [113, 25, 43],
+    [119, 13, 23],
+    [142, 0, 13],
+    [160, 26, 45],
+];
+function publicGame(game: Game) {
+    const events = game.events.filter((e) => e.visibility.scope === 'public');
+    const event = (seq: number) => events.find((e) => e.seq === seq)!.data;
+    const seats = game.seats.map(({ id, provider, model }) => ({ id, provider, model }));
+    assert.deepEqual(
+        seats.map((s) => [s.id, s.provider, s.model]),
+        [
+            ['GPT-1', 'openai', 'gpt-6-luna'],
+            ['Claude', 'anthropic', 'claude-opus-5'],
+            ['Gemini', 'google', 'gemini-3.8-flash'],
+            ['GPT-2', 'openai', 'gpt-6-luna'],
+        ],
+    );
+    const votes = seats.map((s, i) => {
+        const e = event(184 + i);
+        assert.equal(e.voterId, s.id);
+        return e.choice!;
+    });
+    assert.deepEqual(votes, ['Gemini', 'Gemini', 'GPT-1', 'Gemini']);
+    assert.deepEqual(
+        seats.map((s, i) => [event(191 + i).playerId, event(191 + i).role]),
+        [
+            ['GPT-1', 'Robber'],
+            ['Claude', 'Villager'],
+            ['Gemini', 'Werewolf'],
+            ['GPT-2', 'Seer'],
+        ],
+    );
+    assert.equal(event(191).detail, 'dealt Werewolf');
+    assert.equal(event(193).detail, 'dealt Robber');
+    assert.deepEqual(event(198).winningTeams, ['village']);
+    return { events, event, seats, votes };
+}
+
+export function verifyShowdown(film: Show, game: Game) {
+    const { event, seats, votes } = publicGame(game);
+    assert.equal(film.source, source);
+    assert.deepEqual(film.seats, seats);
+    assert.deepEqual(film.votes, votes);
+    assert.deepEqual(
+        film.timeline.map((c) => [c.seq, c.from, c.to]),
+        selections,
+    );
+    for (const cue of film.timeline) {
+        assert.equal(cue.playerId, event(cue.seq).playerId);
+        assert(/^[a-f0-9]{24}$/.test(cue.id));
+        const recording = JSON.parse(readFileSync('data/voice/' + cue.id + '.json', 'utf8'));
+        assert.equal(recording.text, event(cue.seq).text);
+        assert.equal(
+            cue.text,
+            recording.words
+                .slice(cue.from, cue.to + 1)
+                .map((w: Word) => w.text)
+                .join(' '),
+        );
+    }
+}
+
+export function stageShowdown(asset: string, line: (seq: number) => Line) {
+    const game: Game = JSON.parse(readFileSync('data/games/' + source + '.json', 'utf8'));
+    const { events, seats, votes } = publicGame(game);
+    const rate = 44100;
+    const track: number[] = [];
+    const timeline: Cue[] = [];
+    const silence = (seconds: number) => {
+        for (let i = 0; i < Math.round(rate * seconds); i++) track.push(0);
+    };
+    silence(0.18);
+    for (const [seq, from, to] of selections) {
+        const recording = line(seq);
+        const start = track.length / rate;
+        const words = recording.words.slice(from, to + 1);
+        const left = Math.max(0, words[0].startMs - 45);
+        const right = words.at(-1)!.endMs + 55;
+        const bytes = execFileSync(
+            'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',
+            [
+                '-v',
+                'error',
+                '-i',
+                'data/voice/' + recording.id + '.mp3',
+                '-ss',
+                String(left / 1000),
+                '-t',
+                String((right - left) / 1000),
+                '-ac',
+                '1',
+                '-ar',
+                String(rate),
+                '-f',
+                'f32le',
+                '-',
+            ],
+            { maxBuffer: 8000000 },
+        );
+        const samples = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
+        const peak = samples.reduce((n, x) => Math.max(n, Math.abs(x)), 0.1);
+        samples.forEach((x, i) => track.push(((0.8 * x) / peak) * Math.min(1, i / 180, (samples.length - i) / 180)));
+        timeline.push({
+            seq,
+            from,
+            to,
+            id: recording.id,
+            playerId: recording.playerId,
+            start,
+            duration: samples.length / rate,
+            text: words.map((w) => w.text).join(' '),
+            words: words.map((w) => ({ ...w, startMs: w.startMs - left, endMs: w.endMs - left })),
+        });
+        silence(seq === 90 || seq === 160 ? 0.43 : 0.17);
+    }
+    const voteAt = track.length / rate;
+    silence(10);
+    const fps = 24;
+    const amplitude = Array.from({ length: Math.ceil((track.length / rate) * fps) }, (_, i) => {
+        const samples = track.slice(Math.floor((i * rate) / fps), Math.floor(((i + 1) * rate) / fps));
+        return Math.min(1, 6 * Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length));
+    });
+    const film: Show = {
+        source,
+        duel: asset !== 'match/showdown-table',
+        challenge: asset === 'match/showdown-challenge',
+        mode: 'Recorded public AI dialogue excerpts with cached synthetic voices. Editorial staging and inferred gestures. Votes 184–187, public reveal 191–194 and result 198.',
+        seats,
+        votes,
+        timeline,
+        clock: track.length / rate,
+        fps,
+        amplitude,
+        voteAt,
+        omitted: events
+            .filter(
+                (e) =>
+                    !timeline.some((c) => c.seq === e.seq) &&
+                    ![184, 185, 186, 187, 191, 192, 193, 194, 198].includes(e.seq),
+            )
+            .map((e) => e.seq),
+    };
+    verifyShowdown(film, game);
+    function hit(at: number, hz: number) {
+        for (let i = 0; i < rate * 0.65; i++) {
+            const t = i / rate;
+            track[Math.round(at * rate) + i] += 0.098 * Math.exp(-7 * t) * Math.sin(2 * Math.PI * hz * t);
+        }
+    }
+    hit(voteAt, 160);
+    hit(voteAt + 2.7, 220);
+    hit(voteAt + 4.6, 330);
+    for (const [i, hz] of [392, 494, 587, 784].entries()) hit(voteAt + 6.6 + i * 0.14, hz);
+    const path = 'exports/studio/' + asset;
+    writeFileSync(path + '.f32', Buffer.from(new Float32Array(track).buffer));
+    writeFileSync(path + '.json', JSON.stringify(film, null, 2));
+    return film;
+}
+
+export function drawShowdown(frame: number, film: Show) {
+    const ctx = document.querySelector('canvas')!.getContext('2d')!;
+    const t = frame / film.fps;
+    const cue = film.timeline.filter((c) => c.start <= t).at(-1) ?? film.timeline[0];
+    const next = film.timeline[film.timeline.indexOf(cue) + 1];
+    const age = t - cue.start;
+    const ballot = t - film.voteAt;
+    const refined = film.challenge;
+    const live = ballot < 0;
+    const colors = ['#56e2bc', '#ff9467', '#91b9ff', '#61e3c9'];
+    const ink = '#0a1320',
+        white = '#faf3dc';
+    const xSeat = (i: number) => 141 + i * 226;
+    const active = film.seats.findIndex((s) => s.id === cue.playerId);
+    const ease = (n: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, n)));
+    const energy = film.amplitude[frame] ?? 0;
+    function panel(x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+    }
+    function text(label: string, x: number, y: number, size: number, color: string, max = 905) {
+        ctx.fillStyle = color;
+        ctx.font = '900 ' + size + 'px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y, max);
+    }
+    function line(x: number, y: number, u: number, v: number, width: number, color: string) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(u, v);
+        ctx.stroke();
+    }
+    const sky = ctx.createLinearGradient(0, 0, 0, 380);
+    sky.addColorStop(0, '#0a1220');
+    sky.addColorStop(1, '#344963');
+    panel(0, 0, 960, 540, 0, sky);
+    text('CLAUDE   ×   GEMINI   ×   GPT', 270, 28, 22, white, 490);
+    text('WEREWOLF    /    PUBLIC EXCERPTS', 744, 28, 17, '#9cb6cf', 380);
+    let title = 'Find the wolf. Cards can change hands.';
+    if (cue.seq === 73) title = 'GPT-2 backs Claude.';
+    if (cue.seq === 79) title = 'GPT-1 claims a swap with Claude.';
+    if (cue.seq === 90) title = 'Two players. One Villager card.';
+    if (cue.seq === 97) title = cue.from === 0 ? 'Gemini changes the story.' : 'Gemini turns on GPT-1.';
+    if (cue.seq === 113) title = 'What if nobody is a wolf?';
+    if (cue.seq === 119) title = 'GPT-1 pushes for a vote.';
+    if (cue.seq === 142) title = 'GPT-2 changes course.';
+    if (cue.seq === 160) title = 'Claude calls it.';
+    if (!live)
+        title =
+            ballot < 2.7
+                ? 'Simultaneous vote   /   3–1'
+                : ballot < 6.6
+                  ? 'What actually happened overnight'
+                  : 'Gemini was the wolf. Village wins.';
+    text(title, 480, 78, 34, white);
+    panel(0, 274, 960, 153, 0, '#162b38');
+    for (let i = 0; i < 16; i++) line(480 + (i - 7.5) * 65, 275, 480 + (i - 7.5) * 98, 426, 1, '#294252');
+    const exchange = ease((ballot - 3.45) / 1.45);
+    const roles = ['WOLF', 'VILLAGER', 'ROBBER', 'SEER'];
+    const claims = ['ROBBER', 'VILLAGER', 'VILLAGER', 'SEER'];
+    if (cue.seq >= 97) claims[2] = 'INSOMNIAC';
+    const showSwap = refined && ballot >= 2.7;
+    for (const [i, seat] of film.seats.entries()) {
+        const x = xSeat(i),
+            color = colors[i];
+        ctx.save();
+        if (showSwap) {
+            ctx.translate(x * 0.2, 29);
+            ctx.scale(0.8, 0.8);
+        }
+        const speaking = active === i && live;
+        const prepare = next?.playerId === seat.id ? ease((t - next.start + 0.48) / 0.48) : 0;
+        const target = live
+            ? speaking
+                ? i === 2
+                    ? 1
+                    : 2
+                : active
+            : film.seats.findIndex((s) => s.id === film.votes[i]);
+        const direction = Math.sign(target - i);
+        const lean = (speaking ? ease(age / 0.24) : prepare) * 9;
+        const caught = i === 2 ? ease((ballot - 5) / 0.5) : 0;
+        const y = 185 + Math.sin(t * 2.3 + i) * 2 - lean + 12 * caught;
+        const tilt = direction * (speaking ? 0.07 : 0.024) + Math.sin(t * 3 + i) * 0.018 + 0.16 * caught;
+        const shell = ctx.createLinearGradient(x - 66, 0, x + 66, 0);
+        shell.addColorStop(0, '#435160');
+        shell.addColorStop(0.45, '#dce1e0');
+        shell.addColorStop(1, '#738599');
+        panel(x - 56, 227, 112, 68, 20, shell);
+        line(x, 219, x, y, 27, '#627584');
+        const reach = speaking ? Math.sin(Math.min(1, Math.max(0, age / cue.duration)) * Math.PI) : 0;
+        for (const side of [-1, 1]) {
+            const handX = x + side * 73 + direction * 12 * reach;
+            const handY = 290 - ((side === direction ? 42 : 8) * reach + prepare * 7) + Math.sin(t * 3 + i) * 1.5;
+            const elbow = x + side * 87;
+            line(x + side * 43, 244, elbow, 260, 17, '#627384');
+            line(elbow, 260, handX, handY, 14, '#c0ccd2');
+            panel(elbow - 9, 251, 18, 18, 9, ink);
+            panel(handX - 14, handY - 8, 28, 18, 8, color);
+        }
+        ctx.save();
+        ctx.translate(x + lean * direction, y);
+        ctx.rotate(tilt);
+        const metal = ctx.createLinearGradient(0, -51, 0, 51);
+        metal.addColorStop(0, '#f0f5ef');
+        metal.addColorStop(0.52, '#8d9ead');
+        metal.addColorStop(1, '#475869');
+        const radius = [15, 31, 44, 15][i];
+        panel(-78, -33, 156, 65, 14, color);
+        panel(-70, -52, 140, 103, radius, metal);
+        panel(-63, -44, 126, 85, radius, ink);
+        const blink = (t + 0.66 * i) % 3.9 < 0.12;
+        const tracking = direction * (speaking ? 8 : 12) + Math.sin(t * 2 + i) * 1.6;
+        for (const side of [-1, 1]) {
+            const eyeX = tracking + side * 24;
+            const squint = (cue.seq === 90 && i === 2) || (cue.seq === 97 && i === 1);
+            const height = blink ? 2 : squint ? 9 : 20 + prepare * 4;
+            panel(eyeX - 6, -11 - height / 2, 12, height, 6, color);
+        }
+        for (let k = -5; k <= 5; k++) {
+            const h = 2 + (speaking ? energy * (6 + 11 * Math.abs(Math.cos(k * 0.37 + t * 12))) : 0);
+            panel(k * 5 - 1, 18 - h / 2, 3, h, 1, color);
+        }
+        ctx.restore();
+        panel(x - 104, 300, 208, 66, 10, speaking ? color : ink);
+        text(seat.id, x, 320, 25, speaking ? ink : color, 190);
+        text(seat.model, x, 348, 16, speaking ? ink : white, 191);
+        if (live) {
+            const introduced = [79, 90, 67, 73][i] <= cue.seq && (!refined || t >= [10.35, 17.6, 1.55, 7][i]);
+            text(introduced ? 'Says ' + claims[i] : '—', x, 393, 18, white, 207);
+        } else if (ballot < 2.7) text('→ ' + film.votes[i], x, 393, 23, color, 200);
+        ctx.restore();
+    }
+    if (ballot >= 2.7) {
+        for (let i = 0; i < 4; i++) {
+            const move = i === 0 ? 1 : i === 2 ? -1 : 0;
+            const x = xSeat(i) + 452 * move * exchange;
+            const y = showSwap
+                ? 376 + move * 34 * Math.min(1, 3 * Math.sin(exchange * Math.PI))
+                : 393 + move * 38 * Math.sin(exchange * Math.PI);
+            panel(
+                x - 82,
+                y - (showSwap ? 15 : 19),
+                164,
+                showSwap ? 30 : 38,
+                7,
+                roles[i] === 'WOLF' ? '#ff6c66' : white,
+            );
+            text(roles[i], x, y, showSwap ? 20 : 22, ink, 152);
+        }
+    }
+    // A two-shot follows the actual word times of the accusation and retraction.
+    if (film.duel && (cue.seq === 90 || cue.seq === 97)) {
+        const pulse = (start: number, end: number) => ease((t - start) / 0.32) * ease((end - t) / 0.42);
+        const point = pulse(14.61, 18.35);
+        const recoil = pulse(15.18, 20.98);
+        const rebuttal = pulse(21.04, 23.36);
+        const replace = ease((t - 25.39) / 0.52);
+        const redirect = pulse(26.65, 32.88);
+        const push = pulse(24.9, 26.72);
+        panel(0, 49, 960, 382, 0, sky);
+        const deck = ctx.createLinearGradient(0, 265, 0, 431);
+        deck.addColorStop(0, '#0f2a37');
+        deck.addColorStop(1, '#10212c');
+        panel(0, 265, 960, 166, 0, deck);
+        for (let j = 0; j <= 10; j++) line(480 + (j - 5) * 73, 265, 480 + (j - 5) * 118, 431, 1, '#294453');
+        text(
+            t < 15.2
+                ? 'Who was dealt the Villager?'
+                : t < 25.88
+                  ? 'Only one Villager in the deck'
+                  : t < 27
+                    ? 'Gemini changes the claim'
+                    : 'Gemini challenges GPT-1',
+            480,
+            79,
+            30,
+            white,
+        );
+        function claim(x: number, y: number, owner: string, role: string, color: string) {
+            ctx.save();
+            ctx.translate(x, y);
+            panel(-82, -51, 164, 102, 10, color);
+            panel(-78, -47, 156, 94, 8, ink);
+            text(owner, 0, -25, 17, color, 149);
+            text(role, 0, 13, 23, white, 145);
+            ctx.restore();
+        }
+        const cast = ease((t - 16.92) / 0.65);
+        const challenge = ease((t - 27.1) / 0.66);
+        if (!refined || cast > 0)
+            claim(
+                218 + 171 * cast,
+                327 - 122 * cast - 65 * Math.sin(cast * Math.PI),
+                'CLAUDE',
+                cast < 0.4 ? '?' : 'VILLAGER',
+                colors[1],
+            );
+        ctx.save();
+        ctx.translate(571, 205);
+        ctx.scale(Math.max(0.015, Math.abs(Math.cos(replace * Math.PI))), 1);
+        claim(0, 0, 'GEMINI', replace < 0.5 ? 'VILLAGER' : 'INSOMNIAC', colors[2]);
+        ctx.restore();
+        if (t > 17.58 && t < 25.58) {
+            panel(350, 284, 260, 54, 8, '#a62c36');
+            text('CLAIMS CONFLICT', 480, 311, 22, white, 245);
+        } else if (challenge > 0) {
+            claim(480, 463 - 118 * challenge, 'GPT-1 CLAIM', 'ROBBER', colors[0]);
+        } else text('PLAYER CLAIMS', 480, 316, 19, '#9ebbcc');
+        for (const seat of [1, 2]) {
+            const isClaude = seat === 1;
+            const side = isClaude ? 1 : -1;
+            const x = isClaude ? 153 : 807;
+            const accent = colors[seat];
+            const talking = active === seat;
+            const gesture = isClaude ? point : Math.max(rebuttal, redirect, push);
+            const flinch = isClaude ? rebuttal : recoil;
+            const headX = x + side * (gesture * 20 - flinch * 24 + Math.sin(t * 2.8) * 3);
+            const headY = 198 + flinch * 11 - gesture * 9 + Math.sin(t * 2.2 + seat) * 4;
+            const casing = ctx.createLinearGradient(0, 119, 0, 330);
+            casing.addColorStop(0, '#e8eff5');
+            casing.addColorStop(0.35, '#8499ab');
+            casing.addColorStop(0.85, '#45536b');
+            casing.addColorStop(1, '#25354a');
+            panel(x - 92, 258, 184, 117, 29, casing);
+            line(x, 270, headX, headY, 39, '#4b6176');
+            ctx.save();
+            ctx.translate(headX, headY);
+            ctx.rotate(side * (gesture * 0.08 - flinch * 0.15 + Math.sin(t * 2.7) * 0.022));
+            panel(-120, -36, 240, 78, 15, accent);
+            const radius = isClaude ? 36 : 68;
+            const shell = ctx.createLinearGradient(0, -77, 0, 77);
+            shell.addColorStop(0, '#e6eef1');
+            shell.addColorStop(0.2, '#9caebd');
+            shell.addColorStop(1, '#46576b');
+            panel(-108, -77, 216, 154, radius, shell);
+            panel(-98, -65, 196, 127, radius, ink);
+            const blink = pulse(isClaude ? 21.42 : 15.12, isClaude ? 22.02 : 15.74);
+            const watchBoard = pulse(16.9, 18.8) + pulse(25.1, 26.8);
+            for (const eye of [-1, 1]) {
+                const ex = eye * 39 + side * (17 - 12 * watchBoard);
+                const height = (31 + flinch * 13 - gesture * 9) * (1 - blink * 0.93);
+                const ey = watchBoard * 20 - 12;
+                panel(ex - 9, ey - height / 2, 18, height, 9, accent);
+                const brow = eye * (gesture - flinch) * (refined ? -9 : 9);
+                line(ex - 18, ey - 31 - brow, ex + 18, ey - 31 + brow, 6, accent);
+            }
+            for (let k = -6; k <= 6; k++) {
+                const h = 3 + (talking ? energy * (10 + 13 * Math.abs(Math.cos(t * 15 + k / 3))) : 0);
+                panel(k * 7, 34 - h / 2, 4, h, 2, accent);
+            }
+            ctx.restore();
+            // Elbow and index finger follow the target rather than oscillating with speech.
+            const elbow = x + side * 93;
+            const wrist = x + side * (112 + gesture * 62);
+            const wristY = 327 - gesture * (isClaude ? (refined ? 44 : 71) : redirect ? 0 : 57);
+            line(x + side * 51, 295, elbow, 329, 32, '#6a8196');
+            line(elbow, 329, wrist, wristY, 23, '#acbecb');
+            panel(elbow - 17, 312, 34, 34, 17, ink);
+            panel(wrist - 23, wristY - 17, 46, 34, 12, accent);
+            line(
+                wrist,
+                wristY - 9,
+                wrist + side * (14 + gesture * 39),
+                wristY - 9 - gesture * (isClaude ? 20 : redirect ? -12 : 17),
+                12,
+                accent,
+            );
+            panel(x - 122, 351, 244, 70, 10, talking ? accent : ink);
+            text(film.seats[seat].id, x, 372, 26, talking ? ink : accent, 210);
+            text(film.seats[seat].model, x, 401, 18, talking ? ink : white, 222);
+        }
+    }
+    panel(0, 431, 960, 109, 0, ink);
+    if (live) {
+        const phrases: Word[][] = [[]];
+        for (const w of cue.words) {
+            const current = phrases.at(-1)!;
+            if (current.map((a) => a.text).join(' ').length + w.text.length > 49) phrases.push([]);
+            phrases.at(-1)!.push(w);
+        }
+        const phrase = phrases.filter((p) => p[0].startMs <= age * 1000).at(-1) ?? phrases[0];
+        text(cue.playerId + '   /   RECORDED DIALOGUE', 480, 454, 16, colors[active]);
+        text(phrase.map((w) => w.text).join(' '), 480, 497, 33, white);
+    } else {
+        const footer =
+            ballot < 2.7
+                ? 'Three point at Gemini. Gemini points at GPT-1.'
+                : ballot < 6.6
+                  ? 'Gemini robbed GPT-1 and took the wolf card.'
+                  : 'GPT-1 bluffed about Claude and still won.';
+        text(footer, 480, 482, 31, white);
+    }
+    return ctx.canvas.toDataURL('image/jpeg', 0.93).split(',')[1];
+}

@@ -8,6 +8,20 @@ Build an autonomous AI entertainment studio. The long-term test is to leave it r
 
 Act as producer, researcher, designer, animation director and engineer. Own discovery, implementation and inspection. Favor shows people want to keep watching. Treat current formats, prompts, art direction, renderers and even these research hypotheses as open to challenge. Preserve original evidence and explain uncertainty.
 
+## Creative direction from the user
+
+Bot Party showcases what real AI models can do in competition. Lead with recognizable matchups in casting, titles and on-screen labels. Gemini vs Claude vs Grok is an example, never a license to invent a participant. Verify the provider and model against the recording and pair each avatar with its real identity. Never label a local model as a frontier model. Blue and Gold alone are insufficient. Prefer genuine existing recordings under the no-new-spend constraint.
+
+The user likes new games and found Last Bid too basic. Prioritize substantive choices that reveal distinct approaches. Let viewers hear the competitors debate, bluff and explain their moves through authentic public speech where available. Preserve exact attribution, label reperformance and editorial commentary, and keep private reasoning and invented model quotes out of the show.
+
+Keep the AI contest central and easy for newcomers to follow in a linear video. The illustrated robot identity was a step forward. Silent competitors and swapping static portraits do little to show personality. Aim for continuous expressive movement, anticipation, gaze, physical play and reactions timed to opponents. Present the models as competitors. Keep the implementation flexible and prioritize a genuine named matchup over further cosmetic Last Bid variants.
+
+### Local competitive video reference
+
+The user shared `exports/studio/references/competitive.mp4` as a creative benchmark. Keep it local, outside production galleries, publication and Git. Creative Lab should study how the opening accusation, pointing gesture and shared evidence reinforce each other at 1–3 seconds, then how listening, a defensive reaction, a countergesture and a visible consequence unfold at 5–9 seconds. Explore other visual approaches freely. Preserve the actual model identities and recorded game state.
+
+Independent Screening should judge candidate films blind first and save that assessment before comparing them separately with the reference. Cite timestamps from both videos, describe what visibly reacts and what remains static, and distinguish sampled frames from motion and sound actually inspected.
+
 ## Start each research session
 
 - Read the latest report, experiment queue, failures, resource limits and baseline versions. Inspect the working tree and preserve unrelated changes. Resume interrupted work before duplicating it.

@@ -18,6 +18,8 @@ import { scoreCall, drawCall } from "../src/scripts/studio-support.ts";
 import assert from "node:assert/strict";
 import { stageMidway, drawMidway, verifyMidway } from "../src/scripts/studio-midway.ts";
 import { stageBeach, drawBeach, verifyBeach } from "../src/scripts/studio-beach.ts";
+import { checkSpeech } from "../src/scripts/studio-clarity.ts";
+import { stageShowdown, drawShowdown, verifyShowdown } from "../src/scripts/studio-showdown.ts";
 import { stageSecondChance, drawSecondChance, verifySecondChance } from "../src/scripts/studio-second-chance.ts";
 const root = "exports/studio/",
     dir = root + "cycles/";
@@ -41,6 +43,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("match/showdown-")) verifyShowdown(edl,game);
     else if(task.asset.startsWith("match/beach-")) verifyBeach(edl,game,task.asset);
     else if(task.asset.startsWith("match/midway-")) verifyMidway(edl,game,task.asset);
     else if (task.asset.startsWith("match/second-")) {
@@ -176,7 +179,9 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("match/beach-")) {
+                    if (task.asset.startsWith("match/showdown-")) {
+                        await encode(root + task.asset, stageShowdown(task.asset, line), drawShowdown);
+                    } else if (task.asset.startsWith("match/beach-")) {
                         await encode(root + task.asset, stageBeach(task.asset), drawBeach);
                     } else if (task.asset.startsWith("match/midway-")) {
                         await encode(root + task.asset, stageMidway(task.asset), drawMidway);
@@ -240,6 +245,14 @@ async function work(task) {
             }
         }
         const result = evaluate(task);
+        // A failed diagnostic must never discard a playable performance.
+        if (task.asset.startsWith("coaster/retake-")) {
+            try {
+                checkSpeech(task.id, task.asset, result.sha256);
+            } catch (error) {
+                save(folder + "clarity-error.json", {reason: error.message.split("\n")[0].slice(0,160)});
+            }
+        }
         try {
             save(folder + "onsets.json", inspectOnsets(task.asset, result.sha256));
         } catch (error) {
