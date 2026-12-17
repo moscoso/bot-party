@@ -6,6 +6,7 @@ import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-matc
 import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
 import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
 import { stageFive, drawFive, checkFive } from "../src/scripts/studio-five-show.ts";
+import { prepareSeries } from "../src/scripts/studio-five-producer.ts";
 import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
 import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
@@ -127,7 +128,11 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("match/five-")) await encode(root + task.asset, stageFive(task.asset.split("/")[1]), drawFive);
+                    if (task.asset.startsWith("match/five-")) {
+                        const series = task.asset.match(/^match\/five-series-([1-9]\d{0,2})-/);
+                        if (series) await prepareSeries(Number(series[1]));
+                        await encode(root + task.asset, stageFive(task.asset.split("/")[1]), drawFive);
+                    }
                     else if (task.asset.startsWith("match/orbit-")) await encode(root + task.asset, stageOrbit(task.asset.split("/")[1]), drawOrbit);
                     else if (task.asset.startsWith("match/")) await encode(root + task.asset, stageMatch(task.asset.split("/")[1],line), drawMatch);
                     else if (task.asset.startsWith("dissent/")) await encode(root + task.asset, stageDissent(task), drawDissent);

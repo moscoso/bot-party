@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { existsSync, mkdirSync, writeFileSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, unlinkSync, readFileSync, renameSync } from 'node:fs';
 
 const root = 'exports/studio/';
 export const cards = [1, 2, 3, 4, 5];
@@ -49,12 +49,16 @@ export function requestFor(seat: number, prize: number, history: Round[], seed: 
         ].join(' '),
     };
 }
-async function play() {
+export async function play(series?: number) {
     const folder = root + 'five/';
     mkdirSync(folder, { recursive: true });
     const lock = root + 'worker.lock';
     if (existsSync(root + 'STOP')) throw Error('Studio paused');
-    writeFileSync(lock, String(process.pid), { flag: 'wx' });
+    if (series !== undefined) {
+        assert(Number.isInteger(series) && series > 0 && series <= 999);
+        assert.equal(readFileSync(lock, 'utf8').trim(), String(process.pid));
+        if ([0, 1, 2].every((i) => existsSync(folder + 'series-' + series + '-' + i + '.json'))) return;
+    } else writeFileSync(lock, String(process.pid), { flag: 'wx' });
     const child = spawn('tts-server/.venv/Scripts/python.exe', ['studio/card-model.py'], {
         windowsHide: true,
         stdio: ['pipe', 'pipe', 'inherit'],
@@ -69,9 +73,13 @@ async function play() {
         ];
         for (const [match, prizes] of prizeOrders.entries()) {
             const equal = process.argv.includes('--equal');
-            const spare = equal || process.argv.includes('--spare');
+            const spare = series !== undefined || equal || process.argv.includes('--spare');
             const deck = spare ? [...cards, 6] : cards;
-            const path = folder + (equal ? 'equal-' : spare ? 'spare-' : 'game-') + match + '.json';
+            const path =
+                folder +
+                (series ? 'series-' + series + '-' : equal ? 'equal-' : spare ? 'spare-' : 'game-') +
+                match +
+                '.json';
             if (existsSync(path)) continue;
             const history: Round[] = [];
             const requests = [];
@@ -83,7 +91,7 @@ async function play() {
                         seat,
                         prize,
                         history,
-                        60291 + match * 10 + history.length * 2 + seat,
+                        60291 + (series ?? 0) * 30 + match * 10 + history.length * 2 + seat,
                         deck,
                         equal,
                     );
@@ -96,17 +104,18 @@ async function play() {
                 history.push(settle(prize, moves, history, deck, equal));
             }
             writeFileSync(
-                path,
+                path + '.tmp',
                 JSON.stringify({ model: 'Qwen2.5-1.5B-Instruct', match, deck, history, requests }, null, 2),
-                { flag: 'wx' },
+                { flag: 'w' },
             );
+            renameSync(path + '.tmp', path);
             console.log(match, history);
         }
     } finally {
         child.stdin.end();
         if (child.exitCode === null) await new Promise((resolve) => child.once('close', resolve));
         clearTimeout(timeout);
-        unlinkSync(lock);
+        if (series === undefined) unlinkSync(lock);
     }
 }
 if (process.argv[1]?.endsWith('studio-five.ts')) await play();

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { cards, settle, type Round } from './studio-five.ts';
+import { seriesPlan } from './studio-five-producer.ts';
 
 interface Beat {
     t: number;
@@ -12,6 +13,11 @@ interface Beat {
     caption: string;
 }
 interface Match {
+    series?: number;
+    analysis?: boolean;
+    close?: boolean;
+    finish?: boolean;
+    decisive?: { seat: number; card: number; opposing: number } | null;
     unusedCard?: boolean;
     source: string;
     mode: string;
@@ -26,6 +32,23 @@ function read(file: string) {
     return JSON.parse(readFileSync(file, 'utf8'));
 }
 export function checkFive(film: Match) {
+    if (film.series) {
+        const plan = seriesPlan(film.series);
+        assert.equal(film.source, plan.source);
+        assert.deepEqual(film.history, plan.games[0].history);
+        assert.deepEqual(film.deck, [1, 2, 3, 4, 5, 6]);
+        assert.equal(film.timeline.length, 10);
+        film.timeline.forEach((cue, i) => {
+            assert.equal(cue.round, Math.floor(i / 2));
+            assert.equal(cue.reveal, i % 2 === 1);
+            assert.equal(
+                cue.take,
+                film.finish ? plan.finish[i] : film.close ? plan.close[i] : film.analysis ? plan.alternate[i] : i,
+            );
+            assert.equal(cue.caption, plan.script.lines[cue.take][1]);
+        });
+        return;
+    }
     assert(['game-0', 'spare-0', 'equal-1'].includes(film.source));
     const equal = film.source === 'equal-1';
     const record = read(folder + film.source + '.json');
@@ -72,12 +95,15 @@ export function checkFive(film: Match) {
     );
 }
 export function stageFive(edition: string) {
+    const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish)$/);
+    const plan = series ? seriesPlan(Number(series[1])) : null;
     const spare = edition !== 'five-classic';
     const equal = edition === 'five-mirror' || edition === 'five-unused';
-    const source = equal ? 'equal-1' : spare ? 'spare-0' : 'game-0';
+    const source = plan?.source ?? (equal ? 'equal-1' : spare ? 'spare-0' : 'game-0');
     const record = read(folder + source + '.json');
-    const script = read('studio/five.json');
-    const takes = read(folder + 'takes.json').takes;
+    const voiceFolder = plan ? folder + plan.batch + '/' : folder;
+    const script = plan?.script ?? read('studio/five.json');
+    const takes = read(voiceFolder + 'takes.json').takes;
     const film: Match = {
         source,
         deck: record.deck ?? cards,
@@ -88,11 +114,28 @@ export function stageFive(edition: string) {
         mode: 'Two local Qwen2.5 1.5B seats. Fixed prize order. Sampled legal moves. Scripted sports commentary.',
     };
     if (edition === 'five-unused') film.unusedCard = true;
-    const order = equal
-        ? [18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
-        : spare
-          ? [17, 16, -1, 2, 10, 11, 12, 13, 14, 15]
-          : [0, 1, -1, 2, 3, 4, 5, 6, 7, 8];
+    if (series) {
+        film.series = Number(series[1]);
+        film.analysis = series[2] === 'analysis';
+        if (series[2] === 'close' || series[2] === 'finish') {
+            film.finish = series[2] === 'finish';
+            film.close = true;
+            film.decisive = plan?.last;
+        }
+    }
+    const order = plan
+        ? film.finish
+            ? plan.finish
+            : film.close
+              ? plan.close
+              : film.analysis
+                ? plan.alternate
+                : Array.from({ length: 10 }, (_, i) => i)
+        : equal
+          ? [18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+          : spare
+            ? [17, 16, -1, 2, 10, 11, 12, 13, 14, 15]
+            : [0, 1, -1, 2, 3, 4, 5, 6, 7, 8];
     const rate = 44100;
     const voices: Float32Array[] = [];
     for (const [index, take] of order.entries()) {
@@ -103,7 +146,19 @@ export function stageFive(edition: string) {
             assert.equal(takes[take].text, caption);
             const pcm = execFileSync(
                 'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',
-                ['-v', 'error', '-i', folder + takes[take].file, '-ar', String(rate), '-ac', '1', '-f', 'f32le', '-'],
+                [
+                    '-v',
+                    'error',
+                    '-i',
+                    voiceFolder + takes[take].file,
+                    '-ar',
+                    String(rate),
+                    '-ac',
+                    '1',
+                    '-f',
+                    'f32le',
+                    '-',
+                ],
                 { timeout: 15000, maxBuffer: 5000000 },
             );
             samples = new Float32Array(pcm.buffer, pcm.byteOffset, pcm.byteLength / 4);
@@ -206,7 +261,9 @@ export function drawFive(frame: number, film: Match) {
     text(end ? 'FINAL' : tie && scored ? 'ROLLS OVER' : prizeLabel, 480, 117, 20, cream, 175, 'Consolas');
     const winner = r.moves[0] > r.moves[1] ? 0 : 1;
     const change = scored && !tie ? ease((age - 0.58) / 0.52) : 0;
+    const discarded = film.finish && end && tie ? ease((age - 1.2) / 0.8) : 0;
     for (let i = 0; i < r.pot; i++) {
+        if (discarded > i / r.pot) continue;
         if (rematch && change > i / r.pot) continue;
         const x = 480 + (i % 2 ? 12 : -12);
         const y = 231 - i * 6;
@@ -214,7 +271,9 @@ export function drawFive(frame: number, film: Match) {
         rect(x - 39, y - 5, 78, 19, 10, '#ffda75');
         rect(x - 28, y - 2, 56, 11, 6, '#edaa3e');
     }
-    text(rematch && change === 1 ? 'PAID' : String(r.pot), 480, 291, rematch && change === 1 ? 29 : 60, cream, 128);
+    if (discarded === 1) text('NO PAYOUT', 480, 291, 22, cream, 150);
+    else
+        text(rematch && change === 1 ? 'PAID' : String(r.pot), 480, 291, rematch && change === 1 ? 29 : 60, cream, 128);
     const verdict = end
         ? scores[0] === scores[1]
             ? 'DRAW'
@@ -269,10 +328,14 @@ export function drawFive(frame: number, film: Match) {
             const spent = film.history.slice(0, beat.round).some((row) => row.moves[i] === value);
             const played = shown && r.moves[i] === value;
             const hx = start + j * 54;
-            const focus = mirror
-                ? beat.round === 4 && !shown && value <= 2
-                : rematch && value === 4 && ((beat.round === 0 && scored) || beat.round === 3);
+            const focus =
+                film.decisive && beat.round === 4 && !shown
+                    ? value === (i === film.decisive.seat ? film.decisive.card : film.decisive.opposing)
+                    : mirror
+                      ? beat.round === 4 && !shown && value <= 2
+                      : !film.series && rematch && value === 4 && ((beat.round === 0 && scored) || beat.round === 3);
             if (focus) rect(hx - 3, 373, 52, 59, 9, cream);
+            if (focus && film.close) text('MAX', hx + 23, 354, 16, cream, 45, 'Consolas');
             rect(hx, 376, 46, 53, 7, spent ? '#0a2829' : played ? cream : color);
             text(String(value), hx + 23, 402, 27, spent ? (focus ? cream : '#65837a') : ink, 40);
             if (spent || played) rect(hx + 3, 401, 40, 3, 1, spent ? '#65837a' : ink);

@@ -1,5 +1,53 @@
 [
   {
+    "id":"five-series-3-finish",
+    "asset":"match/five-series-3-finish",
+    "after":"five-series-3-close",
+    "impact":29,
+    "hypothesis":"Remove duplicate predictions in adjacent rounds and clear the unclaimed prize on a tied final play. Verify score and avoid claiming a payout."
+  },
+  {
+    "id":"five-series-3-close",
+    "asset":"match/five-series-3-close",
+    "after":"five-series-2-close",
+    "impact":28,
+    "hypothesis":"Validate the archive-aware selector on three fresh local games. Among matches with competitive endings, prefer previously unseen card sequences even when the familiar sequence changes seats."
+  },
+  {
+    "id":"five-series-2-call",
+    "asset":"match/five-series-2-call",
+    "impact":26,
+    "after":"five-series-1-close",
+    "hypothesis":"Held-out batch with new sampling seeds. Run three matches, keep the same ranking and test play-by-play against conditional strategy commentary."
+  },
+  {
+    "id":"five-series-2-close",
+    "asset":"match/five-series-2-close",
+    "impact":27,
+    "after":"five-series-2-call",
+    "hypothesis":"Test the conditional deciding-card call on a second unseen match. Suppress the card highlight when a win is already secured or neither side has a unique maximum."
+  },
+  {
+    "id":"five-series-1-close",
+    "asset":"match/five-series-1-close",
+    "after":"five-series-1-analysis",
+    "impact":28,
+    "hypothesis":"Describe the deciding card from the remaining hands before the final bid. Highlight both maxima and remove the repeated setup. Preserve the selected game and result calls."
+  },
+  {
+    "id":"five-series-1-call",
+    "asset":"match/five-series-1-call",
+    "impact":26,
+    "hypothesis":"Can the worker find a competitive last hand in three unseen local games and produce a factually accurate broadcast? Rank legal last-round outcomes before lead changes and ties. No paid calls."
+  },
+  {
+    "id":"five-series-1-analysis",
+    "asset":"match/five-series-1-analysis",
+    "after":"five-series-1-call",
+    "impact":27,
+    "hypothesis":"Replace setup calls with commentary about remaining legal moves. Keep reveal takes, scores and the selected match fixed. Check for repetition and spoilers."
+  },
+  {
     "id":"five-unused",
     "asset":"match/five-unused",
     "impact":25,

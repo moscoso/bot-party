@@ -1,5 +1,33 @@
 import { it, expect } from 'vitest';
 import { cards, requestFor, settle, type Round } from './studio-five';
+import { callMatch, evidence, possibleWinners, matchPattern } from './studio-five-producer';
+
+it('selects on legal outcomes and keeps the setup independent of the sealed bids', () => {
+    const rounds: Round[] = [];
+    const deck = [...cards, 6];
+    for (const [prize, blue, gold] of [
+        [1, 4, 3],
+        [3, 6, 5],
+        [5, 5, 6],
+        [2, 2, 4],
+    ]) {
+        rounds.push(settle(prize, [blue, gold], rounds, deck));
+    }
+    expect(possibleWinners(rounds, 4).sort()).toEqual([-1, 1]);
+    const blueWins = [...rounds, settle(4, [3, 2], rounds, deck)];
+    const goldWins = [...rounds, settle(4, [1, 2], rounds, deck)];
+    const reversed = blueWins.map((round) => ({ ...round, moves: [...round.moves].reverse() }));
+    expect(matchPattern(blueWins)).toBe(matchPattern(reversed));
+    expect(matchPattern(blueWins)).not.toBe(matchPattern([...reversed.slice(0, 4), blueWins[4]]));
+    expect(evidence(blueWins)).toMatchObject({ bothCanWin: true, changes: 2, ties: 0 });
+    for (const analysis of [false, true]) {
+        const blue = callMatch(blueWins, analysis);
+        const gold = callMatch(goldWins, analysis);
+        expect(blue.slice(0, 9)).toEqual(gold.slice(0, 9));
+        expect(blue[9]).toBe('Blue wins, 8 to 7.');
+        expect(gold[9]).toBe('Gold wins, 11 to 4.');
+    }
+});
 
 it('carries ties until a winner, then clears the pot', () => {
     const history: Round[] = [];
