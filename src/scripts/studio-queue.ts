@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { screeningEvidence } from './studio-reviews.ts';
+import { comparisons } from './studio-comparisons.ts';
+import { stakesTrial } from './studio-stakes.ts';
 
 export interface Trial {
     id: string;
@@ -122,12 +124,24 @@ export function eligibleTrials(
 export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     const slate: Trial[] = JSON.parse(readFileSync('studio/slate.json', 'utf8'));
     slate.push(...discoveries);
+    const suggestion = comparisons(root).find(row =>
+        row.ids.includes('side-stack') && row.votes.some(vote =>
+            vote.selected === 'side-stack' && /preview/i.test(vote.recommendation)));
     for (const parent of [...slate]) {
         if (!/^[a-z0-9-]+$/.test(parent.id)) throw new Error('Invalid trial identifier');
         const directory = join(root, 'cycles', parent.id);
         const probe = join(directory, 'articulation.json');
         const report = join(directory, 'report.json');
         const holds = join(directory, 'holds.json');
+        if (suggestion && /^match\/five-series-[1-9]\d{0,2}-rivals$/.test(parent.asset) && existsSync(report)) {
+            const file = join(root, parent.asset + '.json');
+            const completed = JSON.parse(readFileSync(report, 'utf8'));
+            if (completed.asset === parent.asset && existsSync(file)) {
+                const film = JSON.parse(readFileSync(file, 'utf8'));
+                const trial = film.source === completed.source && stakesTrial(parent, film, suggestion.key);
+                if (trial) slate.push(trial);
+            }
+        }
         if (parent.asset === 'match/office-bonus' && existsSync(report) && existsSync(holds)) {
             const measurement = JSON.parse(readFileSync(holds, 'utf8'));
             const source = JSON.parse(readFileSync(report, 'utf8'));

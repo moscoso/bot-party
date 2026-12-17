@@ -155,6 +155,23 @@ export function drawToys(frame: number, film: Match) {
         }
         ctx.restore();
     }
+    // Audience-only flashforward. The final bids and result are never used to compose this shot.
+    if (film.stakes && time < 3.3) {
+        const before = film.history.at(-2)!.scores;
+        const prize = film.history.at(-1)!.pot;
+        ctx.drawImage(document.images[before[1] > before[0] ? 1 : 0], 0, 0, 960, 540);
+        plaque(480, 60, 470, 66);
+        text('PREVIEW   /   LAST HAND', 480, 60, 30, brass, 439);
+        for (const seat of [0, 1]) {
+            const x = seat ? 600 : 360;
+            text(seat ? 'GOLD' : 'BLUE', x, 144, 32, colors[seat], 174);
+            text(String(before[seat]), x, 228, 114, cream, 180);
+        }
+        text('vs', 480, 226, 29, brass, 60);
+        const y = 352 + 75 * (1 - ease((time - 0.28) / 0.45));
+        plaque(480, y, 432, 85);
+        text(prize + ' POINTS LEFT', 480, y, 39, cream, 398);
+    }
     box(0, 450, 960, 90, 0, '#04181cee');
     const caption = beat.reveal && age < 0.49 ? '' : beat.caption;
     const lines = [''];

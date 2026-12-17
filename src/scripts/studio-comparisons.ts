@@ -12,6 +12,12 @@ interface Pair {
     question: string;
 }
 const pairs: Pair[] = [
+    ...['robot-blue', 'robot-gold'].map((id): Pair => ({
+        ids: [id, id + '-stakes'],
+        start: 0,
+        duration: 7,
+        question: 'Which opening makes you want to watch the contest? Can you tell what the first hand is worth?',
+    })),
     {
         ids: ['second-early', 'second-clues'],
         start: 0,
