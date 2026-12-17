@@ -69,6 +69,13 @@ function change(){
  response.textContent=''
  answered=new Map()
  prompts=[]
+ const interview=current.interviews?.get(path)
+ if(interview){
+  const election=interview.election
+  prompts=[{time:interview.decision+.3,resume:interview.tally,
+   choices:election?['Hire','Reject']:['Trust the defense','Vote them out'],
+   text:election?'Would you hire this candidate?':'Would you trust the last speaker?'}]
+ }
  if(path==='casebook/sides'){
   prompts=[{time:19.45,resume:20.1,choices:['Claude-1','Claude-3'],text:'Whose story is impossible with only one Seer card?'},
    {time:31.4,resume:31.87,choices:['Claude-1','GPT-2'],text:'Who will the group actually vote out?'}]
@@ -84,6 +91,7 @@ function change(){
  get('playAlong').style.display=prompts.length?'block':'none'
 }
 function movieLabel(){
+ if(asset.startsWith('dissent/'))return 'Public lines and ballot comments · new voices and original host'
  if(asset.startsWith('coaster/'))return 'Public excerpts · new performances and fictional bartender'
  if(asset.startsWith('archive/'))return 'Secret Hitler · edited game audio'
  if(asset.startsWith('casebook/'))return 'Recorded excerpts · original commentary'
@@ -113,6 +121,22 @@ function addMovie(movie){
 films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
+ const interviews=new Map()
+ for(const trial of cycles.filter(c=>c.interview)){
+  if(!interviews.has(trial.source))interviews.set(trial.source,[])
+  interviews.get(trial.source).push(trial)
+ }
+ for(const [source,episodes] of interviews){
+  const priority=c=>c.interview.reference||c.interview.condensed?-1:Number(c.interview.inside)
+  episodes.sort((a,b)=>priority(a)-priority(b))
+  const election=episodes[0].interview.election
+  addMovie({
+   title:election?'Hire / Fire':'Trust / Bust',format:'THE LONE DISSENTER   /   '+source.slice(0,8),
+   poster:episodes[0].asset,interviews:new Map(episodes.map(c=>[c.asset,c.interview])),
+   edits:episodes.map(c=>[c.asset,(c.interview.condensed?'Closing argument':c.interview.reference?'Reference check':c.interview.inside?'Inside information':'Sealed file')+' · '+Math.round(c.seconds)+'s']),
+   copy:election?'A job interview with one dissenting vote. Is a spotless record enough? Blue policies help the Liberals. Red policies help the Fascists.':'Three players agree. The last one wants nobody to die. Do you buy the story?'
+  })
+ }
  const pub=[]
  for(const [path,label] of [['coaster/wager','Double or nothing'],['coaster/tab','Final tab'],['coaster/house','Bartender’s story'],['coaster/odds','The wager']]){
   const episode=cycles.find(trial=>trial.asset===path&&trial.stage==='report')

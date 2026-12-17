@@ -6,6 +6,7 @@ import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
 import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
 import { stagePub, drawPub } from "../src/scripts/studio-coaster.ts";
+import { stageDissent, drawDissent, audition, referenceCheck } from "../src/scripts/studio-dissent.ts";
 import { scoreCall, drawCall } from "../src/scripts/studio-support.ts";
 import assert from "node:assert/strict";
 const root = "exports/studio/",
@@ -36,6 +37,22 @@ function evaluate(task) {
     }
     const choices = edl.timeline.filter((e) => e.kind === "predict" || e.shot === "ballots");
     const flags = [];
+    if (task.asset.startsWith("dissent/")) {
+        const script = audition(task.lead, game.events);
+        assert.deepEqual(edl.script, script);
+        assert.equal(edl.condensed, task.asset.endsWith("-spread"));
+        assert.equal(edl.inside, task.asset.endsWith("-inside"));
+        if (task.asset.endsWith("-reference")) {
+            assert(edl.reference);
+            assert.deepEqual(edl.reference, referenceCheck(task.lead, game.events));
+        }
+        const lines = edl.condensed ? script.lines.filter((line,i)=>i===1||i===script.lines.findIndex(row=>row[5]==='THE ROOM')) : script.lines;
+        assert.equal(edl.timeline.length, lines.length);
+        for (const [index,cue] of edl.timeline.entries()) {
+            assert.equal(cue.text, lines[index][1]);
+            assert.equal(cue.eventId, lines[index][4]);
+        }
+    }
     if (task.asset.startsWith("coaster/")) {
         const script = read("studio/coaster.json");
         assert.equal(script.source, edl.source);
@@ -73,7 +90,7 @@ function evaluate(task) {
     const check = {
         probe: "structure-v1",
         seconds,
-        choices: choices.length,
+        choices: task.asset.startsWith("dissent/") ? 1 : choices.length,
         voiceLines: spoken.length || edl.timeline.length,
         flags,
         source: edl.source,
@@ -102,7 +119,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("archive/")) await produceHearing(task);
+                    if (task.asset.startsWith("dissent/")) await encode(root + task.asset, stageDissent(task), drawDissent);
+                    else if (task.asset.startsWith("archive/")) await produceHearing(task);
                     else if (task.asset.startsWith("coaster/"))
                         await encode(root + task.asset, stagePub(task.asset.split("/")[1]), drawPub);
                     else if (task.asset.startsWith("quiz/")) await produce(task.asset.split("/")[1]);

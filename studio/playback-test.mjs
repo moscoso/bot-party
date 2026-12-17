@@ -81,6 +81,26 @@ try {
         }
         console.log("Loaded pub editions", options);
     }
+    const data = await (await page.request.get("http://127.0.0.1:4187/data")).json();
+    for (const [title,election] of [["Hire / Fire",true],["Trust / Bust",false]]) {
+        const episodes = data.cycles.filter(c=>c.interview?.election===election);
+        if (!episodes.length) continue;
+        await page.locator("#movies button").filter({hasText:title}).first().click();
+        for (const option of await page.locator("#versions option").all()) {
+            const asset = await option.getAttribute("value");
+            const record = episodes.find(c=>c.asset===asset);
+            assert(record);
+            await page.locator("#versions").selectOption(asset);
+            await page.waitForFunction(path=>{
+                const film=document.querySelector("#film");
+                return film.currentSrc.endsWith(path+".mp4") && film.readyState>=1;
+            },asset);
+            await choose(record.interview.decision+.6,1);
+            assert.match(await page.locator("#after").innerText(),election?/Reject/:/Vote them out/);
+            await page.locator("#film").evaluate(video=>video.pause());
+        }
+        console.log(title,"loaded and answered",episodes.length,"editions");
+    }
     const hearing = page.locator("#movies button").filter({ hasText: "Who Killed Blue?" });
     if (await hearing.count()) {
         await hearing.first().click();

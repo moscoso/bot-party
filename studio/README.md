@@ -10,6 +10,16 @@ Save independent.json in the cycle directory with reviewer, model, version, orde
 
 ## Creative lab
 
+### Automated dissent films
+
+Run `node studio/brief.mjs`, `node studio/loop.mjs --dry` and `node studio/loop.mjs` from the project root. When the live server is running it also discovers these jobs. No manual script, voice export or slate entry is needed. The two current patterns are a lone objection to an election ending in a hidden leader victory and a player asking the table to spread its votes before becoming the only dissenter against a majority voting them out. Only completed public records from non-demo games are eligible. Candidate selection and the role check live in src/scripts/studio-desk.ts and src/scripts/studio-dissent.ts.
+
+The worker creates a script from public quotes and ballot reasons, adds a labeled host, and uses the local Windows TTS environment with the cached model. The parent owns worker.lock throughout. The renderer uses the generated manifest, saves an edit list and MP4, and rechecks the script before reporting. The generated scripts and voice manifests live in exports/studio/dissent/dissent-<game prefix>/. Speech event zero denotes host commentary. The complete cast script includes unused lines in a shortened edition. Use the timeline for the excerpts actually performed. The viewer prompt is generated from the decision and tally times in the edit list. Initial reports counted zero prompts before the player was wired up.
+
+Use the dashboard for randomized comparisons. The default and inside versions differ in when the final role is shown. Reference check requires a public reveal of the nominator as Fascist. Closing argument uses only the defense and first reaction. The source games e651915e and 75e58726 produced six films with no pre-existing takes. The terminal graphics are editorial. Timing in the short defense uses estimated sentence lengths. The studio does not infer why a player voted from the result alone.
+
+Completed IDs stay closed. To preserve the previous version when changing a script, version the project folder and output IDs together. The worker rejects mismatched cached scripts. The two game patterns do not cover every game or generate new matches. TypeScript rewrites explicit relative .ts imports for the emitted build so the same scripts can run directly under Node 26.
+
 ### The Last Round
 
 Use the real replay `data/games/755f8b71-fde4-4660-adf4-943248fe228d.json`. Run `tts-server\.venv\Scripts\python.exe studio/perform.py coaster` with the cached Qwen3 voice model, then `node studio/loop.mjs --dry` and `node studio/loop.mjs`. The first voice attempt rejected five-field script rows. The generator now sends only the first four fields to performance generation. The fifth identifies a public excerpt or zero for the invented narrator. All performances are new. The odds illustration does not establish where any particular card was located.

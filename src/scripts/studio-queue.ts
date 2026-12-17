@@ -86,7 +86,7 @@ export function eligibleTrials(
         if (
             ids.has(trial.id) ||
             !/^[a-z0-9-]+$/.test(trial.id) ||
-            !/^(quiz|duel|support|casebook|coaster|archive)\/[a-z0-9-]+$/.test(trial.asset)
+            !/^(quiz|duel|support|casebook|coaster|dissent|archive)\/[a-z0-9-]+$/.test(trial.asset)
         ) {
             throw new Error('Invalid or duplicate studio trial');
         }

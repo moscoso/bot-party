@@ -4,9 +4,10 @@ import { hearing, drawHearing } from '../src/scripts/studio-hearing.ts';
 import { pending as scheduled } from '../src/scripts/studio-queue.ts';
 import { read, line, ff } from './capture.mjs';
 import { encode } from './encode.mjs';
+import { dissentTrials } from '../src/scripts/studio-dissent.ts';
 
 export function pending(root = 'exports/studio') {
-	const trials = [];
+	const trials = dissentTrials();
 	for (const story of discoverStories()) {
 		const id = 'hearing-b-' + story.source.slice(0, 8);
 		const source = read('data/games/' + story.source + '.json');

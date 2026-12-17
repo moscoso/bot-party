@@ -2,23 +2,30 @@
 import os
 os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
 from pathlib import Path
-import json, hashlib, sys
+import json, hashlib, sys, re
 import torch
 import soundfile as sf
 from faster_qwen3_tts import FasterQwen3TTS
 
 root = Path("exports/studio")
 project = sys.argv[1] if len(sys.argv) > 1 else "support"
-if project not in {"support", "casebook", "coaster"}:
+automatic = re.fullmatch(r"dissent-[0-9a-f]{8}", project)
+if not automatic and project not in {"support", "casebook", "coaster"}:
     raise ValueError("Unknown script")
-folder = root / project
-folder.mkdir(exist_ok=True)
-script = json.loads(Path("studio", project+".json").read_text(encoding="utf8"))
+folder = root / "dissent" / project if automatic else root / project
+folder.mkdir(exist_ok=True, parents=True)
+script_path = folder / "script.json" if automatic else Path("studio", project+".json")
+script = json.loads(script_path.read_text(encoding="utf8"))
 revision = "0c0e3051f131929182e2c023b9537f8b1c68adfe"
 path = Path.home()/".cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-1.7B-CustomVoice/snapshots"/revision
 lock = root / "worker.lock"
-with lock.open("x") as handle:
-    handle.write(str(os.getpid()))
+if automatic:
+    # Windows venv launches an intermediate process, so the immediate parent is not Node.
+    if lock.read_text().strip() != os.environ.get("BOT_PARTY_WORKER_PID"):
+        raise RuntimeError("Voice generation requires a worker-owned lease")
+else:
+    with lock.open("x") as handle:
+        handle.write(str(os.getpid()))
 try:
     model = FasterQwen3TTS.from_pretrained(str(path), device="cuda", dtype=torch.bfloat16)
     model.generate_custom_voice(text="Ready.", speaker="ryan", language="English", max_new_tokens=40)
@@ -36,10 +43,15 @@ try:
             torch.manual_seed(seed)
             waves, rate = model.generate_custom_voice(text=text, speaker=speaker, language="English",
                 instruct=prompt, max_new_tokens=55+9*len(text.split()))
-            sf.write(file, waves[0], rate)
+            temporary = file.with_suffix(".part.wav")
+            sf.write(temporary, waves[0], rate)
+            temporary.replace(file)
         takes.append(dict(role=role, text=text, gap=gap, instruction=prompt, voice=speaker, seed=seed,
                           file=file.name, duration=sf.info(file).duration))
         print(index,file.name,round(takes[-1]["duration"],2),flush=True)
-    (folder/"takes.json").write_text(json.dumps(dict(revision=revision,takes=takes),indent=2),encoding="utf8")
+    manifest = folder/"takes.tmp"
+    manifest.write_text(json.dumps(dict(revision=revision,takes=takes),indent=2),encoding="utf8")
+    manifest.replace(folder/"takes.json")
 finally:
-    lock.unlink()
+    if not automatic:
+        lock.unlink()

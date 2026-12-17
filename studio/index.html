@@ -64,6 +64,11 @@ compareShows('Mystery · vote reveal','casebook/tight','casebook/floor',27)
 compareShows('Mystery · witness retort','casebook/floor','casebook/taunt',27)
 compareShows('Mystery · alliances','casebook/taunt','casebook/sides',31)
 compareShows('Thriller · full episode','duel/fourth','duel/promise')
+for(const trial of cycles.filter(c=>c.interview&&!c.interview.inside)){
+ compareShows('Dissent · '+trial.source.slice(0,8),trial.asset,trial.asset+'-inside')
+ compareShows('Interview · ending',trial.asset,trial.asset+'-reference',trial.interview.tally)
+ compareShows('Defense · short vs long',trial.asset,trial.asset+'-spread')
+}
 compareShows('Hearing · full episode','archive/hearing-b-c84d2380-jury','archive/hearing-b-c84d2380')
 for(const item of cycles){
  const panel=add($('history'),'article','')

@@ -34,6 +34,8 @@ interface Cycle {
 }
 
 export interface Lead {
+    format: 'election' | 'defense';
+    finalRole: string;
     source: string;
     premise: string;
     evidence: number[];
@@ -97,6 +99,8 @@ export function discoverDissent(source: string, events: GameEvent[]): Lead[] {
           '.';
     return [
         {
+            format: election ? 'election' : 'defense',
+            finalRole: reveal.data.role,
             source,
             premise,
             line: objection.data.text,

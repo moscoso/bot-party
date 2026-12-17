@@ -47,7 +47,7 @@ const server = http.createServer(async (req, res) => {
             const runs = [];
             for (const d of fs
                 .readdirSync(root)
-                .filter((x) => /^(pilot|gaze|duel|quiz|support|casebook|coaster|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)$/.test(x))) {
+                .filter((x) => /^(pilot|gaze|duel|quiz|support|casebook|coaster|dissent|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)$/.test(x))) {
                 const get = (n) =>
                     fs.existsSync(root + "/" + d + "/" + n + ".json") ? read(root + "/" + d + "/" + n + ".json") : null;
                 const report = get("report");
@@ -79,7 +79,7 @@ const server = http.createServer(async (req, res) => {
                     .replace('<main id="shows"></main>', () => fs.readFileSync("studio/player.html", "utf8")),
             );
         }
-        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|coaster|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
+        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|coaster|dissent|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
             throw Error();
         const size = fs.statSync(root + p).size;
         const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
@@ -109,6 +109,18 @@ function cycleReports() {
             const file = directory + id + "/" + filename + ".json";
             if (!fs.existsSync(file)) continue;
             const trial = { ...read(file), stage: filename };
+            if (filename === "report" && /^dissent\/dissent-[a-f0-9]{8}(-(inside|reference|spread))?$/.test(trial.asset)) {
+                const edit = read(root + "/" + trial.asset + ".json");
+                trial.interview = {
+                    election: edit.script.election,
+                    decision: edit.decision,
+                    tally: edit.tally,
+                    inside: edit.inside,
+                    reference: !!edit.reference,
+                    condensed: !!edit.condensed,
+                };
+                trial.choices = 1;
+            }
             const reviewFile = directory + id + "/independent.json";
             if (filename === "report" && fs.existsSync(reviewFile)) {
                 try {

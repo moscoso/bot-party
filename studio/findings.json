@@ -1,5 +1,17 @@
 [
   {
+    "id": "Hire / Fire · e651915e",
+    "verdict": "prefer reference check for play along",
+    "evidence": "The nomination at 612, suspicious echo at 617 and candidate's ballot comment at 640 play like an interview. At 19s the muttered objection lands. At 21s the candidate clears their throat before praising their résumé. Revealing the role immediately makes the endorsement funnier but trivializes the choice. The second reveal at 36s identifies the reference as a fellow Fascist (659). The host takes eight seconds to hand over the floor and the screen barely changes during the pitch. Creator inspected baseline audio throughout with sampled frames, inside 15–24s, reference 32–38.6s. All three decoded soundtracks match.",
+    "queue": []
+  },
+  {
+    "id": "Trust / Bust · 75e58726",
+    "verdict": "prefer closing argument provisionally",
+    "evidence": "101 proposes spreading the votes. 110, 111 and 131 all reframe it as not voting. It is funny once. The 29s edit keeps 110 and drops the repeated objections. At 22s the defense returns against the concentrated vote (130–133). The suspect's final card is public at 140. The short edit assumes the viewer knows why a wolf would want nobody eliminated. Creator inspected 6–16, 19–29 and 31–41s of the long cut, 15–24 and 40–44.75s of inside, and the entire short soundtrack with sampled frames. Full versions have identical decoded audio.",
+    "queue": []
+  },
+  {
     "id": "The Last Round · collect-wager",
     "verdict": "test the hybrid against both favorites",
     "evidence": "The independent visual reviewer preferred blind-draw for clarity and pace. I preferred last-tab for character. The combined version preserves the exact first 31s of decoded wager audio and adds the bill at 32s. The joke works visually, but the bartender sounds less attached to a player whose beer theft we never heard. Inspected 25–34.85s with audio. Awaiting a separate verdict on the hybrid.",
