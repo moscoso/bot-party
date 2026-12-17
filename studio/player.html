@@ -245,7 +245,7 @@ async function loadHearings(){
   })
  }
  const pub=[]
- const showdown=[['match/showdown-pressure','The last defense · 97s'],['match/showdown-counterplay','Debate · wide shot'],['match/showdown-challenge','The confrontation'],['match/showdown-table','Full table']]
+ const showdown=[['match/showdown-call','Host calls the result · 97s'],['match/showdown-pressure','The last defense · 97s'],['match/showdown-counterplay','Debate · wide shot'],['match/showdown-challenge','The confrontation'],['match/showdown-table','Full table']]
   .filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
  if(showdown.length){
   addMovie({title:'Claude vs Gemini vs GPT',format:'WEREWOLF   /   FOUR SEATS',poster:showdown[0][0],edits:showdown,

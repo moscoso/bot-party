@@ -304,3 +304,9 @@ The local CPU diagnostic runs with node src/scripts/studio-clarity.ts collect-wa
 ### Claude vs Gemini vs GPT · the last defense
 
 Run node studio/loop.mjs --dry to inspect dependencies. The continuous queue renders showdown-counterplay after showdown-challenge, then showdown-pressure. The player retains both 97s edits and the shorter confrontation for rollback. Compare the debate at 39s with identical decoded audio. The synthetic performances use recorded public words. The pointing, listening and perfume gag are editorial staging. The producer preferred the reaction at 56.8s but found the matching GPT silhouettes confusing at 42s and the role reversal hard to hear at 87s. Blind judgment remains separate.
+
+### Who helped the village win?
+
+Use tts-server/.venv/Scripts/python.exe studio/perform.py showdown under an idle worker, then node studio/loop.mjs --dry and node studio/loop.mjs for the eligible showdown-call cycle. The host uses local Qwen speech. The three lines are editorial commentary after voting. Source events and direction are in studio/showdown.json. Return to showdown-pressure for the unhosted result.
+
+Producer listened to both endings from 86.95 through 96.94 with frames at 0.6 and 0.8 fps respectively. Decoded audio hashes match through 86.94. At 91s the spoken theft follows the crossing cards and GPT-1 is audible. The last line makes the irony clear, though the figures barely react and the first call sounds flatter than the last. Prefer the host for clarity pending independent listening. Test the original wolf celebrating before Gemini realizes who took the loss. This reaction would be staging, not a recorded emotion.

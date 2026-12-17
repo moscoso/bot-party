@@ -45,6 +45,7 @@ interface Game {
 interface Show {
     counterplay?: boolean;
     directed?: boolean;
+    commentary?: { start: number; text: string; file: string }[];
     duel: boolean;
     challenge: boolean;
     source: string;
@@ -152,7 +153,8 @@ export function stageShowdown(asset: string, line: (seq: number) => Line) {
         for (let i = 0; i < Math.round(rate * seconds); i++) track.push(0);
     };
     silence(0.18);
-    const directed = asset === 'match/showdown-pressure';
+    const hosted = asset === 'match/showdown-call';
+    const directed = hosted || asset === 'match/showdown-pressure';
     const counterplay = directed || asset === 'match/showdown-counterplay';
     for (const [seq, from, to] of edit(counterplay)) {
         const recording = line(seq);
@@ -198,7 +200,42 @@ export function stageShowdown(asset: string, line: (seq: number) => Line) {
         silence(seq === 90 || seq === 160 ? 0.43 : 0.17);
     }
     const voteAt = track.length / rate;
-    silence(10);
+    const commentary: Show['commentary'] = [];
+    if (hosted) {
+        const script = JSON.parse(readFileSync('studio/showdown.json', 'utf8'));
+        const folder = 'exports/studio/showdown/';
+        const { takes } = JSON.parse(readFileSync(folder + 'takes.json', 'utf8'));
+        assert.equal(script.source, source);
+        assert.equal(takes.length, 3);
+        // Keep host speech out of the recorded player timeline and its source checks.
+        for (const [index, offset] of [0.32, 2.94, 6.78].entries()) {
+            const { text, file, role } = takes[index];
+            assert.equal(role, 'host');
+            assert.equal(text, script.lines[index][1]);
+            assert.match(file, /^[a-f0-9]{16}\.wav$/);
+            const bytes = execFileSync('node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe', [
+                '-v',
+                'error',
+                '-i',
+                folder + file,
+                '-ac',
+                '1',
+                '-ar',
+                String(rate),
+                '-f',
+                'f32le',
+                '-',
+            ]);
+            const samples = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
+            const peak = samples.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0.1);
+            const start = voteAt + offset;
+            assert(track.length / rate <= start);
+            silence(start - track.length / rate);
+            samples.forEach((sample) => track.push((0.76 * sample) / peak));
+            commentary.push({ start, text, file });
+        }
+        silence(Math.max(0.55, voteAt + 10 - track.length / rate));
+    } else silence(10);
     const fps = 24;
     const amplitude = Array.from({ length: Math.ceil((track.length / rate) * fps) }, (_, i) => {
         const samples = track.slice(Math.floor((i * rate) / fps), Math.floor(((i + 1) * rate) / fps));
@@ -210,6 +247,7 @@ export function stageShowdown(asset: string, line: (seq: number) => Line) {
         challenge: counterplay || asset === 'match/showdown-challenge',
         counterplay,
         directed,
+        commentary: hosted ? commentary : undefined,
         mode: 'Recorded public AI dialogue excerpts with cached synthetic voices. Editorial staging and inferred gestures. Votes 184–187, public reveal 191–194 and result 198.',
         seats,
         votes,
@@ -646,7 +684,11 @@ export function drawShowdown(frame: number, film: Show) {
                 : ballot < 6.6
                   ? 'Gemini robbed GPT-1 and took the wolf card.'
                   : 'GPT-1 bluffed about Claude and still won.';
-        text(footer, 480, 482, 31, white);
+        if (film.commentary) {
+            const call = film.commentary.filter((line) => line.start <= t + 0.22).at(-1);
+            text('HOST   /   COMMENTARY', 480, 454, 16, white);
+            if (call) text(call.text.replace('G P T One', 'GPT-1'), 480, 497, 31, white);
+        } else text(footer, 480, 482, 31, white);
     }
     return ctx.canvas.toDataURL('image/jpeg', 0.93).split(',')[1];
 }

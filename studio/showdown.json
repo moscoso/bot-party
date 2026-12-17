@@ -1,0 +1,14 @@
+{
+  "seed": 87201,
+  "source": "99a292c9-3a24-4520-8f8d-a72661a726e6",
+  "events": [184, 185, 186, 187, 191, 192, 193, 194, 198],
+  "hypothesis": "One local host take per beat. Can listeners reconstruct the vote, swap and accidental win without reading the board? Keep pressure as the control.",
+  "voices": {
+    "host": ["aiden", "English. Live sports commentator. Quick, conversational, delighted by a good play."]
+  },
+  "lines": [
+    ["host", "Three to one. Gemini's out!", 0, "Call the vote crisply."],
+    ["host", "Gemini stole the wolf card from G P T One!", 0, "Surprise on wolf. Say each letter clearly."],
+    ["host", "The original wolf just helped the village win!", 0, "Amused disbelief. Quick and dry."]
+  ]
+}

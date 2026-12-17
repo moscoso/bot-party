@@ -1,5 +1,12 @@
 [
   {
+    "id": "showdown-call",
+    "asset": "match/showdown-call",
+    "after": "showdown-pressure",
+    "impact": 64,
+    "hypothesis": "Call the vote, theft and original wolf's win aloud. Verify attribution and intelligibility over unchanged cards. One offline render."
+  },
+  {
     "id": "showdown-pressure",
     "asset": "match/showdown-pressure",
     "after": "showdown-counterplay",
