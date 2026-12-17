@@ -1,5 +1,12 @@
 [
   {
+    "id":"office-gutter",
+    "asset":"match/office-gutter",
+    "after":"office-margin",
+    "impact":48,
+    "hypothesis":"The first margin stamp covers the final exchange number. Fit the callback to the first stamp's width, preserving both counters and expression."
+  },
+  {
     "id":"second-clues",
     "asset":"match/second-clues",
     "after":"second-early",

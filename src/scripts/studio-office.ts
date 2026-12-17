@@ -75,8 +75,10 @@ interface Film {
     fps: number;
     training: boolean;
     bonus: boolean;
+    margin?: boolean;
+    narrow?: boolean;
 }
-export function stageOffice(training: boolean, bonus = false, impact = false) {
+export function stageOffice(training: boolean, bonus = false, impact = false, margin = false, narrow = false) {
     const takes = read(root + 'takes.json').takes;
     let clock = 0.24;
     const timeline: Beat[] = lines.map(([role, text], index) => {
@@ -152,6 +154,8 @@ export function stageOffice(training: boolean, bonus = false, impact = false) {
         }
     }
     const film = {
+        narrow,
+        margin,
         impact,
         timeline,
         source,
@@ -161,7 +165,7 @@ export function stageOffice(training: boolean, bonus = false, impact = false) {
         fps: 18,
         mode: 'Legacy Spyfall, all four exchanges in order, newly performed. Turns 1 and 4 reuse the same question take. Host and graphics editorial. Specific wrong guess absent from record.',
     };
-    const path = 'exports/studio/match/office-' + (impact ? 'stamp' : bonus ? 'bonus' : training ? 'training' : 'plain');
+    const path = 'exports/studio/match/office-' + (narrow ? 'gutter' : margin ? 'margin' : impact ? 'stamp' : bonus ? 'bonus' : training ? 'training' : 'plain');
     writeFileSync(path + '.f32', Buffer.from(sound.map((x) => Math.tanh(x)).buffer));
     writeFileSync(path + '.json', JSON.stringify(film, null, 2));
     return { film, path };
@@ -293,8 +297,9 @@ export function drawOffice(frame: number, film: Film) {
                 stamp('“LET’S JUST SAY”', 166, 95, -0.04, 250);
             }
         } else {
-            if (index === 2 && progress > 0.6) stamp('CRUSHING IT', 480, 270, -0.13, 250);
-            if (index === 8 && progress > 0.6) stamp('STILL CRUSHING IT', 480, 270, -0.13, 302);
+            const position: [number, number, number] = film.margin ? [795, 90, 0.03] : [480, 270, -0.13];
+            if (index === 2 && progress > 0.6) stamp('CRUSHING IT', ...position, 250);
+            if (index === 8 && progress > 0.6) stamp('STILL CRUSHING IT', ...position, film.narrow ? 250 : 302);
         }
         if (verdict && progress >= 1) {
             box(0, 378, 960, 162, navy);

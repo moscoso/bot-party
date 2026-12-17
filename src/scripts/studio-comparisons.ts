@@ -12,6 +12,12 @@ interface Pair {
     question: string;
 }
 const pairs: Pair[] = [
+    {
+        ids: ['office-training', 'office-gutter'],
+        start: 47,
+        duration: 5,
+        question: 'Which version makes the speaker’s response and the visual joke easiest to follow together?',
+    },
     ...['robot-blue', 'robot-gold'].map((id): Pair => ({
         ids: [id, id + '-stakes'],
         start: 0,

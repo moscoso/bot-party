@@ -134,6 +134,17 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
         const probe = join(directory, 'articulation.json');
         const report = join(directory, 'report.json');
         const holds = join(directory, 'holds.json');
+        if (parent.id === 'office-training' && parent.asset === 'match/office-training') {
+            const screening = screenings.find(row => row.ids[0] === 'office-plain' && row.ids[1] === parent.id);
+            if (screening?.votes.some(vote => vote.selected === parent.id && !vote.priorExposure &&
+                /stamp/i.test(vote.recommendation) && /face/i.test(vote.recommendation))) {
+                slate.push({
+                    id: 'office-margin', asset: 'match/office-margin', after: parent.id, impact: 47,
+                    hypothesis: 'Screening ' + screening.key +
+                        ' flagged a covered face. Move both boasts into the margin. Preserve the spoken callback and end stamp.',
+                });
+            }
+        }
         if (/^midway-\d+-rush$/.test(parent.id) && existsSync(report)) {
             const id = parent.id.slice(0, -5);
             const original = screenings.find(row => row.ids[0] === id && row.ids[1] === id + '-inside');

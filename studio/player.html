@@ -154,7 +154,7 @@ async function loadHearings(){
    copy:'Two copies of Qwen 1.5B get different strategy prompts. Higher card takes the points. Ties carry forward. Numbered matches offer two calls of the same game.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
- const office=[['match/office-stamp','Stamped verdict'],['match/office-bonus','Bonus review'],['match/office-training','Performance review'],['match/office-plain','Staff badges']]
+ const office=[['match/office-stamp','Stamped verdict'],['match/office-bonus','Bonus review'],['match/office-training','Performance review'],['match/office-gutter','Margin notes'],['match/office-plain','Staff badges']]
   .filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
  if(office.length){
   addMovie({title:'Quarterly Goals',format:'SPYFALL   /   OFFICE COMEDY',poster:office[0][0],edits:office,

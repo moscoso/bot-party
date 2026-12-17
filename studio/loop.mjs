@@ -47,6 +47,8 @@ function evaluate(task) {
     else if(task.asset.startsWith("match/office-")) {
         assert.equal(edl.source, "game-1770576565819");
         assert.equal(edl.training, !task.asset.endsWith("-plain"));
+        assert.equal(Boolean(edl.margin), /-(margin|gutter)$/.test(task.asset));
+        assert.equal(Boolean(edl.narrow), task.asset.endsWith("-gutter"));
         assert.equal(Boolean(edl.bonus),/-(bonus|stamp)$/.test(task.asset));
         assert.equal(Boolean(edl.impact),task.asset.endsWith("-stamp"));
         assert.equal(edl.timeline.length, 10);
@@ -182,7 +184,8 @@ async function work(task) {
                             });
                         }
                         const {stageOffice, drawOffice} = await import("../src/scripts/studio-office.ts");
-                        const {path, film} = stageOffice(!task.asset.endsWith("-plain"),/-(bonus|stamp)$/.test(task.asset),task.asset.endsWith("-stamp"));
+                        const {path, film} = stageOffice(!task.asset.endsWith("-plain"),/-(bonus|stamp)$/.test(task.asset),
+                            task.asset.endsWith("-stamp"), /-(margin|gutter)$/.test(task.asset), task.asset.endsWith("-gutter"));
                         assert.equal(path,root+task.asset);
                         await encode(path,film,drawOffice);
                     }
