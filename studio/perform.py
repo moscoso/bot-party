@@ -12,7 +12,7 @@ project = sys.argv[1] if len(sys.argv) > 1 else "support"
 series = re.fullmatch(r"series-[1-9][0-9]{0,2}", project)
 midway = re.fullmatch(r"midway-[0-9]+", project)
 retake = re.fullmatch(r"retake-[0-9a-f]{16}", project)
-automatic = series or midway or retake or re.fullmatch(r"dissent-[0-9a-f]{8}", project)
+automatic = series or midway or retake or project in {"beach", "beach-pickups"} or re.fullmatch(r"dissent-[0-9a-f]{8}", project)
 if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match", "orbit", "theatre", "five", "campaign", "office", "toys", "second", "reckoning", "verdict"}:
     raise ValueError("Unknown script")
 folder = root / project

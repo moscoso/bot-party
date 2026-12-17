@@ -172,6 +172,13 @@ async function loadHearings(){
    copy:'Two players know the location. One has to bluff. All three exchanges from a saved game, with new voices and commentary.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
+ const beachCuts=[['match/beach-couch','Postcard · three exchanges'],['match/beach-file','Case file · all four exchanges']]
+  .filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
+ if(beachCuts.length){
+  addMovie({title:'Wish You Were Here',format:'SPYFALL   /   FOUR AIs',poster:beachCuts[0][0],edits:beachCuts,
+   copy:'Three players know where they are. The fourth is on vacation from the couch. Reperformed archive dialogue with new commentary and illustrated clues.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  const spyCuts=[['match/second-clues','How to help a spy'],['match/second-early','Open rules'],['match/second-late','Surprise rule']]
   .filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
  if(spyCuts.length){

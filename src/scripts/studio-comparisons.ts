@@ -91,6 +91,12 @@ const pairs: Pair[] = [
         question: 'Which opening makes the first payout easier to follow? What would keep you watching?',
     },
     {
+        ids: ['beach-file', 'beach-couch'],
+        start: 10,
+        duration: 10,
+        question: 'Which version makes the spy’s first answer more entertaining? What did the picture add or give away?',
+    },
+    {
         ids: ['fourth-seat', 'pact-linear'],
         start: 33,
         duration: 11,

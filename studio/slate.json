@@ -1,5 +1,25 @@
 [
   {
+    "id":"beach-couch",
+    "after":"beach-postcard",
+    "asset":"match/beach-couch",
+    "impact":50,
+    "hypothesis":"Restore the missing couch and headline panel, use the clearer explicit win rule and check the caption tail. Same legacy turns as postcard. No new voice generation."
+  },
+  {
+    "id":"beach-postcard",
+    "after":"beach-file",
+    "asset":"match/beach-postcard",
+    "impact":49,
+    "hypothesis":"Animate the spy's couch as a vacation postcard, omit the repetitive second exchange and keep the wrong addressee visible. Test the caught-spy reversal with a corrected spoken numeral. Local render only."
+  },
+  {
+    "id":"beach-file",
+    "asset":"match/beach-file",
+    "impact":48,
+    "hypothesis":"Does the surprise win survive four full exchanges? Use only the legacy turns and recorded outcome. Flag the third turn target conflict. One local recording session and one render."
+  },
+  {
     "id":"five-series-4-finish",
     "asset":"match/five-series-4-finish",
     "impact":46,
