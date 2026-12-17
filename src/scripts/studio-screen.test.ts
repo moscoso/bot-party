@@ -1,0 +1,37 @@
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { expect, it } from 'vitest';
+
+it('hides editions, separates identical files, skips unfinished reviews and verifies media on reveal', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'bot-party-ticket-'));
+    const root = join(cwd, 'exports/studio');
+    const run = (...args: string[]) => JSON.parse(execFileSync(process.execPath,
+        [resolve('src/scripts/studio-screen.ts'), ...args], { cwd, encoding: 'utf8', stdio: 'pipe' }));
+    try {
+        const sha256 = createHash('sha256').update('fixture').digest('hex');
+        for (const id of ['one', 'two', 'seen', 'partial', 'other']) {
+            const folder = join(root, 'cycles', id);
+            const asset = (id === 'other' ? 'quiz/' : 'match/') + id;
+            mkdirSync(folder, { recursive: true });
+            mkdirSync(join(root, asset, '..'), { recursive: true });
+            writeFileSync(join(root, asset + '.mp4'), 'fixture');
+            writeFileSync(join(folder, 'report.json'), id === 'partial' ? '{' : JSON.stringify({ asset, sha256, seconds: 5 }));
+            if (id === 'seen') writeFileSync(join(folder, 'independent.json'), '{}');
+        }
+        const tickets = run('--pending');
+        expect(tickets).toHaveLength(3);
+        expect(Object.keys(tickets[0]).sort()).toEqual(['seconds', 'ticket']);
+        const ids = tickets.map(({ ticket }: { ticket: string }) => run(ticket, '--reveal').id);
+        expect(ids.slice(0, 2).sort()).toEqual(['one', 'two']);
+        expect(ids[2]).toBe('other');
+        writeFileSync(join(root, 'quiz/other.mp4'), 'changed');
+        expect(() => run(tickets[2].ticket, '--reveal')).toThrow(/changed/);
+        writeFileSync(join(root, 'STOP'), '');
+        expect(() => run('--pending')).toThrow(/paused/);
+    } finally {
+        rmSync(cwd, { recursive: true, force: true });
+    }
+}, 20000);

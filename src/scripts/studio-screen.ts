@@ -1,22 +1,68 @@
-import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
+import { randomInt, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
 // Only completed, checksummed public films can be sampled. Never read a private replay lane.
-const [id, offset = '0', length = '8'] = process.argv.slice(2);
+const [request, offset = '0', length = '8'] = process.argv.slice(2).filter(value => !['--audio', '--reveal'].includes(value));
+const root = 'exports/studio/';
+if (existsSync(root + 'STOP')) throw Error('Studio paused');
+
+// Resolve opaque tickets locally. The viewer sees neither the hypothesis nor the edition name.
+function candidates() {
+    const films: { id: string; ticket: string; seconds: number; match: boolean }[] = [];
+    for (const id of readdirSync(root + 'cycles')) {
+        if (!/^[a-z0-9-]+$/.test(id)) continue;
+        const folder = root + 'cycles/' + id + '/';
+        if (!existsSync(folder + 'report.json')) continue;
+        let report;
+        try {
+            report = JSON.parse(readFileSync(folder + 'report.json', 'utf8'));
+        } catch (error) {
+            if (error instanceof SyntaxError) continue; // Publication may still be in progress.
+            throw error;
+        }
+        if (!report || !/^[a-z]+\/[a-z0-9-]+$/.test(report.asset)) continue;
+        if (!/^[a-f0-9]{64}$/.test(report.sha256) || !Number.isFinite(report.seconds) || report.seconds <= 0) continue;
+        if (request === '--pending' && existsSync(folder + 'independent.json')) continue;
+        // Separate cycle IDs can refer to identical media.
+        const key = createHash('sha256').update(id + ':' + report.sha256).digest('hex');
+        films.push({
+            id,
+            ticket: 'blind-' + key.slice(0, 20),
+            seconds: report.seconds,
+            match: report.asset.startsWith('match/'),
+        });
+    }
+    return films;
+}
+if (request === '--pending') {
+    const films = candidates();
+    for (let i = films.length - 1; i > 0; i--) {
+        const j = randomInt(i + 1);
+        [films[i], films[j]] = [films[j], films[i]];
+    }
+    films.sort((a, b) => Number(b.match) - Number(a.match));
+    console.log(JSON.stringify(films.map(({ticket, seconds}) => ({ticket, seconds}))));
+    process.exit(0);
+}
+const blind = request?.startsWith('blind-');
+const id = blind ? candidates().find(film => film.ticket === request)?.id : request;
 const start = Number(offset);
 const duration = Number(length);
-if (!/^[a-z0-9-]+$/.test(id) || !Number.isFinite(start) || start < 0 || !(duration > 0 && duration <= 12)) {
+if (!id || !/^[a-z0-9-]+$/.test(id) || !Number.isFinite(start) || start < 0 || !(duration > 0 && duration <= 12)) {
     throw Error('Usage: node src/scripts/studio-screen.ts TRIAL_ID START_SECONDS LENGTH_UP_TO_12');
 }
-const root = 'exports/studio/';
 const report = JSON.parse(readFileSync(root + 'cycles/' + id + '/report.json', 'utf8'));
 if (!/^[a-z]+\/[a-z0-9-]+$/.test(report.asset) || start >= report.seconds) throw Error('Invalid public clip');
 const input = root + report.asset + '.mp4';
 const hash = createHash('sha256').update(readFileSync(input)).digest('hex');
 if (hash !== report.sha256) throw Error('Film has changed since its review checkpoint');
-const base = root + 'screenings/' + id;
+if (process.argv.includes('--reveal')) {
+    console.log(JSON.stringify({id, hash, productionPath: input, seconds: report.seconds}));
+    process.exit(0);
+}
+const base = root + 'screenings/' + request;
 mkdirSync(base, { recursive: true });
 const stem = resolve(base, hash.slice(0, 12) + '-' + start + '-' + duration);
 const wav = stem + '.wav';
@@ -54,7 +100,7 @@ if (process.argv.includes('--audio')) console.log(bytes.toString('base64'));
 else
     console.log(
         JSON.stringify({
-            id,
+            id: request,
             hash,
             start,
             duration: Math.min(duration, report.seconds - start),
