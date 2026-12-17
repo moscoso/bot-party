@@ -1,5 +1,26 @@
 [
   {
+    "id":"side-stack",
+    "asset":"match/five-stack",
+    "after":"pot-preview",
+    "impact":33,
+    "hypothesis":"Bring the pot in from both players instead of falling through the headline at 0.67s. Hold dialogue and actual bids fixed."
+  },
+  {
+    "id":"wolf-first",
+    "asset":"duel/verdict",
+    "after":"spoken-price",
+    "impact":23,
+    "hypothesis":"Avoid the clipped opening consonant by placing the name after the role. Check recognition and the final callback."
+  },
+  {
+    "id":"spoken-price",
+    "asset":"duel/reckoning",
+    "after":"pact-linear",
+    "impact":22,
+    "hypothesis":"Identify the wolf and the cost aloud. Test recall from the soundtrack and check whether the new narrator weakens the ending."
+  },
+  {
     "id":"five-series-3-replay",
     "asset":"match/five-series-3-replay",
     "after":"five-series-3-callback",

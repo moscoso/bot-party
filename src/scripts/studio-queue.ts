@@ -48,6 +48,12 @@ export function reviewTrials(parent: Trial, review: Screening): Trial[] {
         .flatMap(value => Array.isArray(value) ? value : [])
         .filter(value => typeof value === 'string').join(' ');
     const trials: Trial[] = [];
+    if (parent.asset === 'match/five-unused' && /preview.{0,32}(accumulating|rising) pot/i.test(suggestions)) {
+        return [{
+            id: 'pot-preview', asset: 'match/five-preview', after: parent.id, impact: 32,
+            hypothesis: 'Show how the pot could grow before the first reveal. Hold the soundtrack, result and ironic unused card fixed.',
+        }];
+    }
     if (parent.asset === 'coaster/odds' && /tab image|turn-over|visual payoff/i.test(suggestions)) {
         return [{
             id: 'collect-wager', asset: 'coaster/wager', impact: 10, after: parent.id,

@@ -145,10 +145,18 @@ async function work(task) {
                         await encode(root + task.asset, stageCase(task.asset.split("/")[1]), drawCase);
                     else if (task.asset.startsWith("support/"))
                         await encode(root + task.asset, scoreCall(task.asset.split("/")[1]), drawCall);
-                    else
-                        execFileSync(process.execPath, ["studio/noir.mjs", task.asset.split("/")[1]], {
+                    else {
+                        const version = task.asset.split("/")[1];
+                        if (["reckoning", "verdict"].includes(version) && !exists(root + version + "/takes.json")) {
+                            execFileSync("tts-server/.venv/Scripts/python.exe", ["studio/perform.py", version], {
+                                timeout: 180000, windowsHide: true,
+                                env: { ...process.env, BOT_PARTY_WORKER_PID: String(process.pid) },
+                            });
+                        }
+                        execFileSync(process.execPath, ["studio/noir.mjs", version], {
                             timeout: 540000,
                         });
+                    }
                     break;
                 } catch (error) {
                     if (attempt) throw error;

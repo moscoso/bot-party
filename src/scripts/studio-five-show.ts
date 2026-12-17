@@ -21,6 +21,8 @@ interface Match {
     replay?: boolean;
     decisive?: { seat: number; card: number; opposing: number } | null;
     unusedCard?: boolean;
+    preview?: boolean;
+    stack?: boolean;
     source: string;
     mode: string;
     fps: number;
@@ -108,7 +110,7 @@ export function stageFive(edition: string) {
     const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay)$/);
     const plan = series ? seriesPlan(Number(series[1])) : null;
     const spare = edition !== 'five-classic';
-    const equal = edition === 'five-mirror' || edition === 'five-unused';
+    const equal = ['five-mirror', 'five-unused', 'five-preview', 'five-stack'].includes(edition);
     const source = plan?.source ?? (equal ? 'equal-1' : spare ? 'spare-0' : 'game-0');
     const record = read(folder + source + '.json');
     const voiceFolder = plan ? folder + plan.batch + '/' : folder;
@@ -123,7 +125,9 @@ export function stageFive(edition: string) {
         fps: 24,
         mode: 'Two local Qwen2.5 1.5B seats. Fixed prize order. Sampled legal moves. Scripted sports commentary.',
     };
-    if (edition === 'five-unused') film.unusedCard = true;
+    if (edition === 'five-stack') film.stack = true;
+    if (edition === 'five-preview' || film.stack) film.preview = true;
+    if (edition === 'five-unused' || film.preview) film.unusedCard = true;
     if (series) {
         film.series = Number(series[1]);
         film.analysis = series[2] === 'analysis';
@@ -419,6 +423,24 @@ export function drawFive(frame: number, film: Match) {
             text('POINT', 0, 51, 23, cream, 150);
             ctx.restore();
         }
+    }
+    if (film.preview && t < 2.45) {
+        // Show a possible pot, never a forecast of actual bids.
+        rect(0, 0, 960, 445, 0, felt);
+        text('QWEN    /    AGGRESSIVE', 210, 55, 23, colors[0], 380);
+        text('QWEN    /    PATIENT', 750, 55, 23, colors[1], 380);
+        text('One hand could win all five.', 480, 135, 51, cream, 885);
+        for (let i = 0; i < 5; i++) {
+            const drop = ease((t - i * 0.24) / 0.44);
+            const y = 312 - i * 24 - (1 - drop) * (film.stack ? 28 : 700);
+            ctx.save();
+            if (film.stack) ctx.translate((i % 2 ? 610 : -610) * (1 - drop), 0);
+            rect(373, y, 214, 32, 15, '#a56824');
+            rect(373, y - 6, 214, 29, 15, '#ffda75');
+            rect(396, y, 168, 16, 8, '#edaa3e');
+            ctx.restore();
+        }
+        text('Ties grow the pot', 480, 393, 30, cream, 750);
     }
     rect(0, 445, 960, 95, 0, ink);
     const caption = beat.reveal && age < 0.48 ? '' : beat.caption;

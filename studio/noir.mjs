@@ -11,8 +11,9 @@ const source = read("data/games/" + read(root + "intent.json").source + ".json")
 const version = process.argv[2] || "promise";
 assert(/^[a-z-]+$/.test(version));
 const path = root + version;
-const story = read("studio/" + (version === "pact" ? "fourth" : version) + ".json");
-if (version === "pact") {
+const linear = ["pact", "reckoning", "verdict"].includes(version);
+const story = read("studio/" + (linear ? "fourth" : version) + ".json");
+if (linear) {
     story.linear = true;
     story.interactive = false;
     story.mode = "Edited public speech. Simultaneous votes shown in two groups for dramatic effect. Opening line repeated.";
@@ -22,6 +23,19 @@ if (version === "pact") {
     assert.deepEqual(ballots.map(e => [e.data.voterId, e.data.choice]), [
         ["GPT-1","Claude-1"],["Claude-1","GPT-1"],["Claude-2","GPT-1"],["GPT-2","Claude-1"]
     ]);
+}
+if (version === "reckoning" || version === "verdict") {
+    const script = read("studio/" + version + ".json");
+    const [take] = read("exports/studio/" + version + "/takes.json").takes;
+    assert(take.text === script.lines[0][1] && /^[a-f0-9]{16}\.wav$/.test(take.file));
+    const roles = script.references.slice(2).map(seq =>
+        source.events.find(e => e.seq === seq && e.visibility.scope === "public")?.text);
+    assert(roles[0].includes("GPT-1: Seer") && roles[1].includes("Claude-1: Werewolf"));
+    story.commentary = { ...take, references: script.references };
+    story.mode += " Original editorial voiceover during the price card.";
+    const price = story.shots.find(([shot]) => shot === "price");
+    price[3] = Math.max(price[3], Math.ceil((take.duration + 0.45) * 1000));
+    price[5] = take.text;
 }
 const cast = ["GPT-1", "Claude-1", "Claude-2", "GPT-2"];
 let clock = 0;
@@ -96,6 +110,13 @@ for (let t = 0.18; t < climax; t += t < climax - 8 ? 0.73 : 0.47) {
 }
 for (const beat of timeline) {
     if (!beat.seq || beat.shot === "title") strike(beat.t, beat.shot === "title" ? 196 : 110, 0.055, 0.7, 1);
+    if (beat.shot === "price" && story.commentary) {
+        const pcm = ff("-i", "exports/studio/" + version + "/" + story.commentary.file, "-ac", "1", "-ar", String(rate), "-f", "f32le", "-");
+        const voice = new Float32Array(pcm.buffer, pcm.byteOffset, pcm.length / 4);
+        const gain = Math.min(2, 0.125 / Math.sqrt(voice.reduce((sum, x) => sum + x * x, 0) / voice.length));
+        const offset = Math.round((beat.t + 0.15) * rate);
+        voice.forEach((value, i) => mix[offset + i] += gain * value);
+    }
     if (!beat.seq) continue;
     const pcm = ff(
         "-i",

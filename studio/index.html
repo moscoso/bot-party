@@ -62,6 +62,8 @@ compareShows('Last Bid · the six','match/five-series-3-callback','match/five-se
 compareShows('The Alibi · opening','campaign/chain','campaign/plea')
 compareShows('The Alibi · swaps','campaign/alibi','campaign/exchange',18)
 compareShows('The Pact · vote reveal','duel/fourth','duel/pact',30)
+compareShows('The Pact · spoken verdict','duel/pact','duel/verdict',40)
+compareShows('Last Bid · opening stakes','match/five-unused','match/five-stack')
 for(const trial of cycles){
  const series=/^match\/five-series-(\d+)-call$/.exec(trial.asset)
  const ending=/^match\/five-series-(\d+)-finish$/.exec(trial.asset)

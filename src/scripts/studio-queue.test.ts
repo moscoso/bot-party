@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { comedyTrials, eligibleTrials, reviewTrials, type Trial } from './studio-queue';
 import { publicBallots } from './studio-casebook';
 
+it('only uses a pot preview recommendation for the reviewed match', () => {
+    const parent = { id: 'five-unused', asset: 'match/five-unused', impact: 1, hypothesis: 'ending' };
+    const review = {
+        productionPath: 'exports/studio/match/five-unused.mp4',
+        recommendations: ['Preview the accumulating pot'],
+    };
+    expect(reviewTrials(parent, review)[0].asset).toBe('match/five-preview');
+    expect(reviewTrials(parent, { ...review, productionPath: 'other' })).toEqual([]);
+    expect(reviewTrials(parent, { ...review, recommendations: [] })).toEqual([]);
+});
+
 const opening: Trial = { id: 'first', asset: 'quiz/recap', hypothesis: 'find repeats', impact: 5 };
 const sequel: Trial = {
     id: 'second',
@@ -15,11 +26,16 @@ const sequel: Trial = {
 describe('continuous creative queue', () => {
     it('turns a ballot-split screening into a single follow-up tied to the correct baseline', () => {
         const parent = { ...opening, id: 'voting-blocs', asset: 'casebook/sides' };
-        const trial = reviewTrials(parent, { productionPath: 'exports/studio/casebook/sides.mp4',
-            recommendations: ['Lead with the ballot split.'] });
-        expect(trial.map(item=>item.asset)).toEqual(['casebook/swing']);
-        const complete = new Map([[parent.id, {flags:[]}], [trial[0].id, {flags:[]}]]);
-        expect(eligibleTrials(trial,complete,new Set(),[])).toEqual([]);
+        const trial = reviewTrials(parent, {
+            productionPath: 'exports/studio/casebook/sides.mp4',
+            recommendations: ['Lead with the ballot split.'],
+        });
+        expect(trial.map((item) => item.asset)).toEqual(['casebook/swing']);
+        const complete = new Map([
+            [parent.id, { flags: [] }],
+            [trial[0].id, { flags: [] }],
+        ]);
+        expect(eligibleTrials(trial, complete, new Set(), [])).toEqual([]);
     });
     it('binds each suggestion to the reviewed asset and its completed trial', () => {
         const parent = { ...opening, asset: 'casebook/tight' };
@@ -29,17 +45,25 @@ describe('continuous creative queue', () => {
             weaknesses: ['Missing a character turn'],
         };
         const trials = reviewTrials(parent, evidence);
-        expect(trials.map(trial => trial.asset)).toEqual(['casebook/floor', 'casebook/taunt']);
-        expect(trials.every(trial => trial.after === parent.id)).toBe(true);
+        expect(trials.map((trial) => trial.asset)).toEqual(['casebook/floor', 'casebook/taunt']);
+        expect(trials.every((trial) => trial.after === parent.id)).toBe(true);
         expect(reviewTrials(opening, evidence)).toEqual([]);
         expect(reviewTrials(parent, { ...evidence, recommendations: {}, weaknesses: null })).toEqual([]);
     });
 
     it('uses only public final votes and subsequent public reveals', () => {
-        const vote = { seq: 1, type: 'vote.cast', visibility: { scope: 'public' },
-            data: { ballot: 'final', voterId: 'A', choice: 'B' } };
-        const reveal = { seq: 2, type: 'player.revealed', visibility: { scope: 'public' },
-            data: { playerId: 'A', role: 'Villager' } };
+        const vote = {
+            seq: 1,
+            type: 'vote.cast',
+            visibility: { scope: 'public' },
+            data: { ballot: 'final', voterId: 'A', choice: 'B' },
+        };
+        const reveal = {
+            seq: 2,
+            type: 'player.revealed',
+            visibility: { scope: 'public' },
+            data: { playerId: 'A', role: 'Villager' },
+        };
         expect(publicBallots([vote, reveal])).toEqual([
             { voter: 'A', target: 'B', role: 'Villager', voteSeq: 1, revealSeq: 2 },
         ]);
@@ -51,7 +75,7 @@ describe('continuous creative queue', () => {
         const productionPath = 'exports/studio/support/vote.mp4';
         const recommendations = ['End immediately and add a vote-stamp payoff.', '../unexpected'];
         const trials = comedyTrials({ productionPath, recommendations });
-        expect(trials.map(trial => trial.asset)).toEqual(['support/snap', 'support/counted']);
+        expect(trials.map((trial) => trial.asset)).toEqual(['support/snap', 'support/counted']);
         expect(comedyTrials({ productionPath: 'other', recommendations })).toEqual([]);
         expect(comedyTrials({ productionPath, recommendations: ['Use a new character'] })).toEqual([]);
         expect(eligibleTrials(trials, new Map(), new Set(), [])).toEqual([]);

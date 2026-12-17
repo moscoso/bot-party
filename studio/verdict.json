@@ -1,0 +1,25 @@
+{
+  "seed": 48131,
+  "voices": {
+    "commentator": [
+      "aiden",
+      "English. A quiet, grave documentary narrator."
+    ]
+  },
+  "lines": [
+    [
+      "commentator",
+      "The wolf was Claude One. But the tie killed the real Seer too.",
+      0.3,
+      "Clear, measured broadcast English. Stress Claude One."
+    ]
+  ],
+  "references": [
+    213,
+    214,
+    216,
+    217
+  ],
+  "hypothesis": "Does the outcome survive looking away from the picture? Preserve the earlier pact and the last callback.",
+  "test": "Decode both soundtracks independently and ask which player the ending confirms was a wolf, reversing answer order. A wrong or unstable answer is not a pass. Screen for loss of the quiet beat. No paid calls."
+}

@@ -1,4 +1,4 @@
-export function draw(frame, { timeline, fps, cast, interactive, linear }) {
+export function draw(frame, { timeline, fps, cast, interactive, linear, commentary }) {
     const canvas = document.querySelector("canvas"),
         c = canvas.getContext("2d"),
         img = document.images[0];
@@ -105,8 +105,10 @@ export function draw(frame, { timeline, fps, cast, interactive, linear }) {
         portrait(2, 0, 0, 960, 540, 1.16, 0.42);
         snow();
         shade();
-        text(linear ? "Voting with GPT-2 would kill the wolf." : "She broke the pact.", 480, 419, 36);
-        text(linear ? "The split killed the Seer too." : "She took them both.", 480, 474, 43, gold);
+        if (commentary) label("COMMENTARY", 480, 362, paper);
+        const lines = commentary?.text.replace("Claude One", "Claude-1").split(". ");
+        text(lines ? lines[0] + "." : linear ? "Voting with GPT-2 would kill the wolf." : "She broke the pact.", 480, 419, 36);
+        text(lines ? lines[1] : linear ? "The split killed the Seer too." : "She took them both.", 480, 474, 43, gold);
     } else if ((interactive || linear) && ["ballots", "fourth", "tie"].includes(k)) {
         duel();
         const last = k === "tie" || (k === "fourth" && u > 1.35);

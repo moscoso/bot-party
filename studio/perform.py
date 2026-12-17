@@ -11,7 +11,7 @@ root = Path("exports/studio")
 project = sys.argv[1] if len(sys.argv) > 1 else "support"
 series = re.fullmatch(r"series-[1-9][0-9]{0,2}", project)
 automatic = series or re.fullmatch(r"dissent-[0-9a-f]{8}", project)
-if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match", "orbit", "theatre", "five", "campaign"}:
+if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match", "orbit", "theatre", "five", "campaign", "reckoning", "verdict"}:
     raise ValueError("Unknown script")
 folder = root / "five" / project if series else root / "dissent" / project if automatic else root / project
 folder.mkdir(exist_ok=True, parents=True)
@@ -20,7 +20,8 @@ script = json.loads(script_path.read_text(encoding="utf8"))
 revision = "0c0e3051f131929182e2c023b9537f8b1c68adfe"
 path = Path.home()/".cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-1.7B-CustomVoice/snapshots"/revision
 lock = root / "worker.lock"
-if automatic:
+worker_owned = automatic or (project in {"reckoning", "verdict"} and os.environ.get("BOT_PARTY_WORKER_PID"))
+if worker_owned:
     # Windows venv launches an intermediate process, so the immediate parent is not Node.
     if lock.read_text().strip() != os.environ.get("BOT_PARTY_WORKER_PID"):
         raise RuntimeError("Voice generation requires a worker-owned lease")
@@ -54,5 +55,5 @@ try:
     manifest.write_text(json.dumps(dict(revision=revision,takes=takes),indent=2),encoding="utf8")
     manifest.replace(folder/"takes.json")
 finally:
-    if not automatic:
+    if not worker_owned:
         lock.unlink()
