@@ -119,6 +119,8 @@ interface Cue {
     turn: number | null;
 }
 interface Film {
+    carnival?: boolean;
+    encore?: boolean;
     rush?: boolean;
     source: string;
     spy: string;
@@ -133,7 +135,20 @@ interface Film {
 export function verifyMidway(film: Film, game: Archive, asset: string) {
     const script = midwayScript(film.source, game);
     assert(script);
-    const suffix = film.rush ? (film.inside ? '-open' : '-rush') : film.inside ? '-inside' : '';
+    if (film.carnival)
+        assert(film.inside && film.rush && film.source === 'game-1771825131319' && film.location === 'Carnival');
+    if (film.encore) assert(film.carnival);
+    const suffix = film.encore
+        ? '-encore'
+        : film.carnival
+          ? '-carnival'
+          : film.rush
+            ? film.inside
+                ? '-open'
+                : '-rush'
+            : film.inside
+              ? '-inside'
+              : '';
     assert.equal(asset, 'match/midway-' + film.source.slice(5) + suffix);
     assert.equal(film.location, script.location);
     assert.equal(film.spy, script.spy);
@@ -144,7 +159,7 @@ export function verifyMidway(film: Film, game: Archive, asset: string) {
 }
 
 export function stageMidway(asset: string) {
-    const match = asset.match(/^match\/(midway-(\d+))(-inside|-rush|-open)?$/);
+    const match = asset.match(/^match\/(midway-(\d+))(-inside|-rush|-open|-carnival|-encore)?$/);
     assert(match);
     const source = 'game-' + match[2];
     const game = read('data/games/' + source + '.json');
@@ -161,7 +176,9 @@ export function stageMidway(asset: string) {
         });
     }
     const takes: Cue[] = read(directory + 'takes.json').takes;
-    const rush = match[3] === '-rush' || match[3] === '-open';
+    const encore = match[3] === '-encore';
+    const carnival = encore || match[3] === '-carnival';
+    const rush = carnival || match[3] === '-rush' || match[3] === '-open';
     let clock = 0.15;
     const timeline = takes.map(({ role, text, file, duration }, i) => {
         const start = clock;
@@ -174,7 +191,9 @@ export function stageMidway(asset: string) {
         source,
         spy: script.spy,
         location: script.location,
-        inside: match[3] === '-inside' || match[3] === '-open',
+        carnival,
+        encore,
+        inside: carnival || match[3] === '-inside' || match[3] === '-open',
         rush,
         timeline,
         clock,
@@ -255,9 +274,35 @@ export function drawMidway(frame: number, film: Film) {
         ctx.fillText(text, x, y, max);
     }
     box(0, 0, 960, 540, 0, ink);
+    // The stage answers two spoken clues. Only the audience sees these illustrations.
+    const dark = film.carnival && time > 16.8 && time < 21.8;
+    const flame = film.carnival ? Math.max(0, Math.min(1, (time - 25.1) * 3, (29.8 - time) * 2)) : 0;
+    if (film.carnival) {
+        const sky = ctx.createLinearGradient(0, 90, 0, 405);
+        sky.addColorStop(0, dark ? '#100e27' : '#35244b');
+        sky.addColorStop(1, dark ? '#281436' : '#cb4257');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 111, 960, 294);
+        for (const x of [142, 818]) {
+            ctx.save();
+            ctx.translate(x, 258);
+            ctx.rotate(time * 0.14);
+            for (let spoke = 0; spoke < 16; spoke++) {
+                ctx.rotate(Math.PI / 8);
+                box(-2, -134, 4, 134, 2, '#ffffff26');
+                box(-27, -135, 54, 4, 2, '#ffb56888');
+                oval(0, -133, 7, 7, dark ? '#584466' : gold);
+            }
+            ctx.restore();
+        }
+        for (let i = 0; i < 24; i++) {
+            box(i * 40, 111, 40, 25, 9, dark ? ink : i % 2 ? '#bc304b' : '#ffd493');
+        }
+        if (dark) title('LIGHTS OUT', 480, 150, 20, gold);
+    }
     for (let i = 0; i < 36; i++) {
         const x = 12 + i * 27;
-        oval(x, 12, 6, 6, (i + Math.floor(time * 4)) % 3 === 0 ? cream : '#9a493c');
+        oval(x, 12, 6, 6, dark ? '#433047' : (i + Math.floor(time * 4)) % 3 === 0 ? cream : '#9a493c');
     }
     const revealed = film.inside || index === 9;
     const location = revealed ? film.location.toUpperCase() : '???';
@@ -271,8 +316,29 @@ export function drawMidway(frame: number, film: Film) {
         film.rush &&
         index <= 7 &&
         ['fire-breathing', 'atmosphere', 'soundtrack', 'buzzing'].find((word) => heard.toLowerCase().includes(word));
+    const stageCue =
+        film.carnival &&
+        [
+            'KEEP IT SECRET',
+            'FISHING FOR CLUES',
+            'PLAY IT COOL',
+            'THE LIGHTS',
+            'NICE DODGE',
+            flame ? 'TOO MUCH DETAIL?' : 'ONE LAST CLUE',
+            'THE EXCUSE',
+            'GUESS LOCKED',
+            'WRONG!',
+            'SPY LOSES',
+        ][index];
     title(
-        index === 8 ? 'WRONG!' : index === 9 ? 'SPY LOSES' : clue ? '“' + clue.toUpperCase() + '”' : 'UNDER COVER',
+        stageCue ||
+            (index === 8
+                ? 'WRONG!'
+                : index === 9
+                  ? 'SPY LOSES'
+                  : clue
+                    ? '“' + clue.toUpperCase() + '”'
+                    : 'UNDER COVER'),
         480,
         74,
         42,
@@ -292,9 +358,14 @@ export function drawMidway(frame: number, film: Film) {
         const bounce = won ? 12 * Math.abs(Math.sin(age * 6)) : 0;
         ctx.save();
         ctx.translate(194 + seat * 286, 259 + (active ? -10 : 3) - bounce);
-        box(-130, -119, 260, 256, 18, active ? gold : '#52334c');
-        box(-125, -114, 250, 246, 15, active ? '#6c2438' : '#321930');
-        for (let stripe = 0; stripe < 9; stripe++) box(-119 + stripe * 27, -109, 12, 182, 5, '#ffffff08');
+        if (film.carnival) {
+            ctx.translate(0, 20);
+            ctx.scale(active ? 0.96 : 0.8, active ? 0.96 : 0.8);
+        } else {
+            box(-130, -119, 260, 256, 18, active ? gold : '#52334c');
+            box(-125, -114, 250, 246, 15, active ? '#6c2438' : '#321930');
+            for (let stripe = 0; stripe < 9; stripe++) box(-119 + stripe * 27, -109, 12, 182, 5, '#ffffff08');
+        }
         ctx.save();
         ctx.translate(0, lost ? 32 : Math.sin(time * 3 + seat) * 3);
         ctx.rotate(lost ? 0.24 : speaking ? 0.055 * Math.sin(age * 8) : 0);
@@ -326,6 +397,30 @@ export function drawMidway(frame: number, film: Film) {
         box(-121, 66, 242, 64, 10, ink);
         title(name + (spy ? '  •  SPY' : ''), 0, 98, 28, active ? cream : color, 222);
         ctx.restore();
+    }
+    // A second burst punctuates "too busy" after a short quiet beat.
+    const burst = film.encore && index === 6 ? Math.max(0, Math.min(1, (age - 1.53) * 6, (5.46 - age) * 3)) : 0;
+    if (flame || burst) {
+        for (const x of [48, 337, 623, 912]) {
+            if (burst && Math.abs(x - 480) > 160) continue;
+            box(x - 20, 373, 40, 32, 6, ink);
+            const height = flame * 146 + burst * 223;
+            const aim = burst * Math.sign(480 - x) * 43;
+            if (burst) {
+                for (let spark = 0; spark < 14; spark++) {
+                    const phase = (time * 1.7 + spark / 14) % 1;
+                    const spread = Math.sin(spark * 75) * 52;
+                    oval(x + phase * (aim + spread), 370 - height * phase, 2, 4, gold);
+                }
+            }
+            for (let i = 0; i < 24; i++) {
+                const rise = i / 24;
+                const drift = (Math.sin(time * 11 - rise * 6 + x) * 15 + aim) * rise;
+                const y = 373 - rise * height * (1 + 0.09 * Math.sin(time * 9 + x));
+                oval(x + drift, y, 25 * (1 - rise), 12, '#ff612d');
+                oval(x + drift, y, 14 * (1 - rise), 8, '#ffe980');
+            }
+        }
     }
     box(0, 405, 960, 135, 0, '#100916');
     const lines = [''];

@@ -23,6 +23,7 @@ export function digest(root: string, now: number, revision: string) {
     const links = new Map<string, string>();
     const films: string[] = [],
         failures: string[] = [],
+        producerNotes: string[] = [],
         reviews: string[] = [];
     let seconds = 0,
         worker = 0,
@@ -60,6 +61,9 @@ export function digest(root: string, now: number, revision: string) {
             links.set(id, link);
             if (!current) continue;
             const evidence = screeningEvidence(dir, trial, root);
+            if (evidence.producer) {
+                producerNotes.push('- ' + link + ' · ' + literal(evidence.producer.verdict));
+            }
             if (evidence.review) audio++;
             else if (evidence.visualReview) visual++;
             const assessment = evidence.review ?? evidence.visualReview;
@@ -136,7 +140,7 @@ export function digest(root: string, now: number, revision: string) {
         '',
         'Of these edits, ' +
             audio +
-            ' have audio review evidence and ' +
+            ' have independent audio review evidence and ' +
             visual +
             ' have only visual reviews, including legacy records. Short comparisons are separate.',
         '',
@@ -153,6 +157,12 @@ export function digest(root: string, now: number, revision: string) {
         'Selections from visual screenings without reported prior exposure. Single passes remain provisional. No audience performance is inferred.',
         '',
         ...(watch.length ? watch : ['No qualifying selections.']),
+        '',
+        '## Producer screenings with sound',
+        '',
+        'Full listening passes for recent edits. Excluded from independent counts.',
+        '',
+        ...(producerNotes.length ? producerNotes : ['No recorded full passes.']),
         '',
         '## Viewer feedback',
         '',

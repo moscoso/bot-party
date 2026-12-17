@@ -73,6 +73,12 @@ const pairs: Pair[] = [
         question: 'Which team won more with a lower card? Which version makes that easiest to see on first viewing?',
     },
     {
+        ids: ['midway-1771825131319-carnival', 'midway-1771825131319-encore'],
+        start: 26,
+        duration: 10,
+        question: 'Which version makes the excuse land better? Describe any distraction during the reply.',
+    },
+    {
         ids: ['fourth-seat', 'pact-linear'],
         start: 33,
         duration: 11,

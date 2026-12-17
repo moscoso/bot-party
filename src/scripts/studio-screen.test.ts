@@ -69,6 +69,10 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
         writeFileSync(join(root, 'cycles/other/independent.json'), JSON.stringify(visual));
         expect(run('--pending', '--visual')).toHaveLength(2);
         expect(run('--pending')).toHaveLength(3);
+        const producer = { ...visual, role: 'producer', hash: sha256, scores: { sound: 4 } };
+        writeFileSync(join(root, 'cycles/other/producer.json'), JSON.stringify(producer));
+        writeFileSync(join(root, 'cycles/other/audiovisual.json'), JSON.stringify(producer));
+        expect(run('--pending')).toHaveLength(3);
         writeFileSync(
             join(root, 'cycles/other/audiovisual.json'),
             JSON.stringify({ ...visual, hash: sha256, scores: { sound: 4 } }),

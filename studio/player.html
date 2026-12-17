@@ -163,6 +163,8 @@ async function loadHearings(){
  }
  for(const trial of cycles.filter(c=>c.stage==='report'&&/^match\/midway-\d+$/.test(c.asset))){
   const edits=[[trial.asset,'Hidden location']]
+  if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-encore'))edits.unshift([trial.asset+'-encore','Too busy to notice'])
+  if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-carnival'))edits.push([trial.asset+'-carnival','The carnival stage'])
   if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-rush'))edits.unshift([trial.asset+'-rush','Fast clues'])
   if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-open'))edits.push([trial.asset+'-open','Fast clues · audience knows'])
   if(cycles.some(c=>c.stage==='report'&&c.asset===trial.asset+'-inside'))edits.push([trial.asset+'-inside','Audience knows'])

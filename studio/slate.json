@@ -1,5 +1,19 @@
 [
   {
+    "id":"midway-1771825131319-encore",
+    "asset":"match/midway-1771825131319-encore",
+    "after":"midway-1771825131319-carnival",
+    "impact":48,
+    "hypothesis":"Let the fire die down, then bring it back beside the spy on too busy. Does the picture undermine the excuse? Keep speech, framing and archival ending identical. One local render."
+  },
+  {
+    "id":"midway-1771825131319-carnival",
+    "asset":"match/midway-1771825131319-carnival",
+    "after":"midway-1771825131319-open",
+    "impact":47,
+    "hypothesis":"Stage the carnival as an accomplice. Dim the bulbs and fire the jets when the contestants give away clues. Compare with open, same performances and reveal. One local render."
+  },
+  {
     "id":"five-series-3-compact",
     "asset":"match/five-series-3-compact",
     "after":"five-series-3-split",
