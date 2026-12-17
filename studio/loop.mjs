@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { read, ff, line } from "./capture.mjs";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
+import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
 import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
 import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
@@ -29,7 +30,8 @@ function evaluate(task) {
     const seconds = samples.length / 8000;
     assert(Math.abs(seconds - edl.clock) < 0.18 && samples.some((x) => Math.abs(x) > 200));
     const game = read("data/games/" + edl.source + ".json");
-    if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
+    if(task.asset.startsWith("match/orbit-")) validateOrbit(edl,game);
+    else if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
         const e = game.events.find((e) => e.seq === shot.seq && e.visibility.scope === "public");
@@ -121,7 +123,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("match/")) await encode(root + task.asset, stageMatch(task.asset.split("/")[1],line), drawMatch);
+                    if (task.asset.startsWith("match/orbit-")) await encode(root + task.asset, stageOrbit(task.asset.split("/")[1]), drawOrbit);
+                    else if (task.asset.startsWith("match/")) await encode(root + task.asset, stageMatch(task.asset.split("/")[1],line), drawMatch);
                     else if (task.asset.startsWith("dissent/")) await encode(root + task.asset, stageDissent(task), drawDissent);
                     else if (task.asset.startsWith("archive/")) await produceHearing(task);
                     else if (task.asset.startsWith("coaster/"))

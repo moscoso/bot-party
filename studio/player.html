@@ -123,6 +123,16 @@ function addMovie(movie){
 films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
+ const orbit=[]
+ for(const [asset,label] of [['match/orbit-reveal','The getaway'],['match/orbit-open','Spy revealed'],['match/orbit-hidden','Mystery']]){
+  const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')
+  if(trial)orbit.push([asset,label+' · '+Math.round(trial.seconds)+'s'])
+ }
+ if(orbit.length){
+  addMovie({title:'Define Drop',format:'SPYFALL   /   ARCHIVE MATCH',poster:orbit[0][0],edits:orbit,
+   copy:'Three AIs share a secret location. Only two know where they are. All three exchanges from a legacy game, performed again with new commentary.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  const matchEdits=[]
  for(const [asset,label] of [['match/cast','Four players'],['match/rally','Match point'],['match/callback','Spoken recap'],['match/broadcast','From the first turn']]){
   const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')

@@ -63,6 +63,16 @@ try {
         }
         console.log("Linear matches loaded and sought to match point", editions);
     }
+    const orbit = page.locator("#movies button").filter({hasText:"Define Drop"});
+    if (await orbit.count()) {
+        await orbit.click();
+        await page.waitForFunction(() => {
+            const video = document.querySelector("#film");
+            return video.currentSrc.includes("orbit-") && video.duration > 50;
+        });
+        assert.equal(await page.locator("#decision button:visible").count(), 0);
+        console.log("Spyfall loaded", await page.locator("#versions option").allTextContents());
+    }
     await page.locator("#movies button").filter({hasText:"Don’t Split"}).click();
     await page.locator("#pause").check();
     await choose(38, 1);

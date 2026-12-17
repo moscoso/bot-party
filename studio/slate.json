@@ -1,5 +1,25 @@
 [
   {
+    "id":"orbit-reveal",
+    "asset":"match/orbit-reveal",
+    "after":"orbit-open",
+    "impact":18,
+    "hypothesis":"Separate the spy's failed guess from the actual location in speech and text. Keep the previous 49.41 seconds unchanged."
+  },
+  {
+    "id":"orbit-open",
+    "asset":"match/orbit-open",
+    "after":"orbit-hidden",
+    "impact":17,
+    "hypothesis":"Reveal the spy and follow the wrong addressee explicitly. Give the wandering snack a comic return. Compare the full package with the mystery, preserving all six dialogue takes."
+  },
+  {
+    "id":"orbit-hidden",
+    "asset":"match/orbit-hidden",
+    "impact":16,
+    "hypothesis":"Can newcomers infer a location and spot a spy from three complete exchanges? Preserve the wrong addressee. Local re-performance of legacy dialogue, one render."
+  },
+  {
     "id":"word-race-cast",
     "asset":"match/cast",
     "impact":15,

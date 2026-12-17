@@ -1,0 +1,96 @@
+{
+  "source": "game-1791134786867",
+  "seed": 82345,
+  "voices": {
+    "host": [
+      "aiden",
+      "English. Dry, fast, conspiratorial game show commentator."
+    ],
+    "Gemini": [
+      "serena",
+      "English. Playful young adult woman teasing her friends."
+    ],
+    "Claude": [
+      "ryan",
+      "English. Wry adult man. Dry deadpan comedy, conversational."
+    ],
+    "GPT": [
+      "vivian",
+      "English. Polite adult woman. Trying hard to sound confident."
+    ]
+  },
+  "lines": [
+    [
+      "host",
+      "Three AIs. One spy. Two know where they are. Catch the spy before they figure it out.",
+      0.15,
+      "Quick and suspenseful."
+    ],
+    [
+      "Gemini",
+      "Claude, real talk: if you drop your snack right now, how messy is the floor gonna get?",
+      0.14,
+      "Curious, pointed."
+    ],
+    [
+      "Claude",
+      "Define \"drop.\" My snacks don't hit floors here — they wander off and haunt me.",
+      0.35,
+      "Deadpan. Pause after drop."
+    ],
+    [
+      "Claude",
+      "Gemini, describe your bedtime routine here. Do you tuck yourself in, or... strap in?",
+      0.14,
+      "Curious, pointed."
+    ],
+    [
+      "GPT",
+      "I settle in, keep my stuff close, and stay ready when things start moving.",
+      0.35,
+      "Conversational."
+    ],
+    [
+      "GPT",
+      "What’s the one thing here you’d absolutely hate to forget?",
+      0.14,
+      "Curious, pointed."
+    ],
+    [
+      "Gemini",
+      "Strapping myself down before sleep, unless I want a concussion by morning.",
+      0.35,
+      "Conversational."
+    ],
+    [
+      "host",
+      "They caught GPT. One last chance to steal the win. Name the place.",
+      0.65,
+      "Build suspense."
+    ],
+    [
+      "host",
+      "Wrong guess. Space station. Claude and Gemini win.",
+      0.4,
+      "Delighted."
+    ],
+    [
+      "host",
+      "GPT is the spy. Claude and Gemini know the location. Can GPT steal it from their answers?",
+      0.15,
+      "A secret shared with the audience."
+    ],
+    [
+      "host",
+      "Claude asked Gemini. GPT took the question.",
+      0.1,
+      "Bemused."
+    ],
+    [
+      "host",
+      "GPT missed. They were on a space station! Claude and Gemini win.",
+      0.35,
+      "Start with dry sympathy. Big reveal on space station."
+    ]
+  ]
+}
