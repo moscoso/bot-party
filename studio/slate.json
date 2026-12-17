@@ -1,5 +1,25 @@
 [
   {
+    "id":"second-clues",
+    "asset":"match/second-clues",
+    "after":"second-early",
+    "impact":48,
+    "hypothesis":"Cut the opening explanation. Start on the giveaway, then accumulate the civilians' public clues above the spy. Check for reading overload."
+  },
+  {
+    "id":"second-late",
+    "asset":"match/second-late",
+    "impact":46,
+    "hypothesis":"Withhold the spy's escape rule until the capture. Does the reversal feel earned through the public clues?"
+  },
+  {
+    "id":"second-early",
+    "asset":"match/second-early",
+    "after":"second-late",
+    "impact":47,
+    "hypothesis":"Disclose the escape rule from the opening so viewers can worry about the clues civilians leak. Keep identical performances."
+  },
+  {
     "id":"robot-blue",
     "asset":"match/five-series-1-rivals",
     "after":"five-series-1-close",

@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['second-early', 'second-clues'],
+        start: 0,
+        duration: 10,
+        question: 'Which opening makes the competition clearer and gives a newcomer a reason to keep watching?',
+    },
+    {
         ids: ['toy-stage', 'toy-payoff'],
         start: 25,
         duration: 10,

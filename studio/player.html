@@ -161,6 +161,13 @@ async function loadHearings(){
    copy:'Claude has to talk like an employee while figuring out where everyone works. Gemini has one very important question.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
+ const spyCuts=[['match/second-clues','How to help a spy'],['match/second-early','Open rules'],['match/second-late','Surprise rule']]
+  .filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
+ if(spyCuts.length){
+  addMovie({title:'Second Chance',format:'SPYFALL   /   THREE EXCHANGES',poster:spyCuts[0][0],edits:spyCuts,
+   copy:'GPT needs to figure out where everyone is. Gemini and Claude keep talking. A saved match with new performances and commentary.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  const campaign=[]
  for(const [cut,label] of [['exchange','Moving cards'],['alibi','Short cut'],['plea','Cold open'],['chain','Chronological']]){
   const trial=cycles.find(c=>c.asset==='campaign/'+cut&&c.stage==='report')

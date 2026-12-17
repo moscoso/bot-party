@@ -75,6 +75,7 @@ compareShows('Word Race · complete match','match/rally','match/broadcast')
 compareShows('Last Bid · different prize rules','match/five-mirror','match/five-spare')
 compareShows('Last Bid · final play','match/five-mirror','match/five-unused',15)
 compareShows('Last Bid · the six','match/five-series-3-callback','match/five-series-3-replay',13)
+compareShows('Second Chance · when to explain the rule','match/second-late','match/second-early')
 for(const game of [1,2]){
  const base='match/five-series-'+game
  compareShows('Last Bid · robot rivals '+game,base+'-close',base+'-rivals',12)

@@ -11,16 +11,16 @@ root = Path("exports/studio")
 project = sys.argv[1] if len(sys.argv) > 1 else "support"
 series = re.fullmatch(r"series-[1-9][0-9]{0,2}", project)
 automatic = series or re.fullmatch(r"dissent-[0-9a-f]{8}", project)
-if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match", "orbit", "theatre", "five", "campaign", "office", "toys", "reckoning", "verdict"}:
+if not automatic and project not in {"support", "casebook", "coaster", "ratings", "match", "orbit", "theatre", "five", "campaign", "office", "toys", "second", "reckoning", "verdict"}:
     raise ValueError("Unknown script")
 folder = root / "five" / project if series else root / "dissent" / project if automatic else root / project
 folder.mkdir(exist_ok=True, parents=True)
-script_path = folder / "script.json" if automatic or project in {"ratings", "campaign", "office"} else Path("studio", project+".json")
+script_path = folder / "script.json" if automatic or project in {"ratings", "campaign", "office", "second"} else Path("studio", project+".json")
 script = json.loads(script_path.read_text(encoding="utf8"))
 revision = "0c0e3051f131929182e2c023b9537f8b1c68adfe"
 path = Path.home()/".cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-1.7B-CustomVoice/snapshots"/revision
 lock = root / "worker.lock"
-worker_owned = automatic or (project in {"office", "toys", "reckoning", "verdict"} and os.environ.get("BOT_PARTY_WORKER_PID"))
+worker_owned = automatic or (project in {"office", "toys", "second", "reckoning", "verdict"} and os.environ.get("BOT_PARTY_WORKER_PID"))
 if worker_owned:
     # Windows venv launches an intermediate process, so the immediate parent is not Node.
     if lock.read_text().strip() != os.environ.get("BOT_PARTY_WORKER_PID"):

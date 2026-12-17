@@ -15,6 +15,7 @@ import { stagePub, drawPub } from "../src/scripts/studio-coaster.ts";
 import { stageDissent, drawDissent, audition, referenceCheck } from "../src/scripts/studio-dissent.ts";
 import { scoreCall, drawCall } from "../src/scripts/studio-support.ts";
 import assert from "node:assert/strict";
+import { stageSecondChance, drawSecondChance, verifySecondChance } from "../src/scripts/studio-second-chance.ts";
 const root = "exports/studio/",
     dir = root + "cycles/";
 fs.mkdirSync(dir, { recursive: true });
@@ -36,6 +37,11 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if (task.asset.startsWith("match/second-")) {
+        verifySecondChance(edl, game);
+        assert.equal(edl.early, !task.asset.endsWith("-late"));
+        assert.equal(Boolean(edl.clues), task.asset.endsWith("-clues"));
+    }
     else if(task.asset.startsWith("match/office-")) {
         assert.equal(edl.source, "game-1770576565819");
         assert.equal(edl.training, !task.asset.endsWith("-plain"));
@@ -147,7 +153,10 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("match/five-")) {
+                    if (task.asset.startsWith("match/second-")) {
+                        const path = root + task.asset;
+                        await encode(path, stageSecondChance(path, !task.asset.endsWith("-late")), drawSecondChance);
+                    } else if (task.asset.startsWith("match/five-")) {
                         const series = task.asset.match(/^match\/five-series-([1-9]\d{0,2})-/);
                         if (series) await prepareSeries(Number(series[1]));
                         if (["match/five-comeback","match/five-toys","match/five-encore"].includes(task.asset) && !exists(root+"toys/takes.json")) {
