@@ -1,0 +1,92 @@
+import fs from 'node:fs';
+import { discoverStories } from '../src/scripts/studio-discovery.ts';
+import { hearing, drawHearing } from '../src/scripts/studio-hearing.ts';
+import { pending as scheduled } from '../src/scripts/studio-queue.ts';
+import { read, line, ff } from './capture.mjs';
+import { encode } from './encode.mjs';
+
+export function pending(root = 'exports/studio') {
+	const trials = [];
+	for (const story of discoverStories()) {
+		const id = 'hearing-b-' + story.source.slice(0, 8);
+		const source = read('data/games/' + story.source + '.json');
+		try {
+			for (const seq of [
+				story.confession,
+				story.protest,
+				story.threat,
+				story.retort,
+				story.retaliation,
+				story.payoff,
+			]) {
+				if (seq) line(seq, source);
+			}
+		} catch {
+			continue;
+		}
+		trials.push({
+			id,
+			asset: 'archive/' + id,
+			story,
+			impact: 8,
+			hypothesis: 'An accusation survives the witness. Track the same evidence across both eliminations.',
+		});
+		trials.push({
+			id: id + '-edit',
+			asset: 'archive/' + id + '-edit',
+			story,
+			impact: 9,
+			hypothesis: 'Remove procedural detail before the retaliation. Check whether the threat still has a cause.',
+			after: id,
+			trigger: 'late-retaliation',
+		});
+		trials.push({
+			id: id + '-jury',
+			asset: 'archive/' + id + '-jury',
+			story,
+			impact: 9,
+			hypothesis: 'Name the target, conceal team colors and give the witness the last word.',
+			after: id + '-edit',
+		});
+	}
+	return scheduled(root, trials);
+}
+
+export async function produceHearing(task) {
+	const game = read('data/games/' + task.story.source + '.json');
+	const film = hearing(task.story, game.events, (seq) => line(seq, game), !!task.after, task.id.endsWith('-jury'));
+	const path = 'exports/studio/' + task.asset;
+	fs.mkdirSync('exports/studio/archive', { recursive: true });
+	const samples = new Float32Array(Math.ceil(44100 * film.clock));
+	for (const beat of film.timeline) {
+		if (!beat.id) continue;
+		const sound = ff(
+			'-i',
+			'data/voice/' + beat.id + '.mp3',
+			'-ss',
+			String(beat.offset),
+			'-t',
+			String(beat.duration),
+			'-ac',
+			'1',
+			'-ar',
+			'44100',
+			'-f',
+			'f32le',
+			'-',
+		);
+		const data = new Float32Array(sound.buffer, sound.byteOffset, sound.length / 4);
+		const gain = Math.min(2, 0.13 / Math.sqrt(data.reduce((sum, x) => sum + x * x, 0) / data.length));
+		for (let i = 0; i < data.length; i++)
+			samples[Math.round(44100 * beat.t) + i] = data[i] * gain * Math.min(1, i / 200, (data.length - i) / 320);
+	}
+	for (let i = 0; i < samples.length; i++) {
+		const t = i / 44100,
+			beat = t % 0.66;
+		const bass = 0.05 * Math.sin(2 * Math.PI * beat * 73.42) * Math.exp(-beat * 7);
+		samples[i] = Math.tanh(samples[i] + bass);
+	}
+	fs.writeFileSync(path + '.f32', Buffer.from(samples.buffer));
+	fs.writeFileSync(path + '.json', JSON.stringify(film, null, 2));
+	await encode(path, film, drawHearing);
+}

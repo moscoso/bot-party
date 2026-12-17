@@ -16,7 +16,20 @@ const $=id=>document.getElementById(id)
 const {runs,findings,notes,cycles}=await fetch('/data').then(r=>r.json())
 function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 const pairs=[]
-for(const item of cycles){const panel=add($('history'),'article',''); add(panel,'b',item.id.toUpperCase());add(panel,'p',item.hypothesis);add(panel,'small',item.reason||item.status||'In progress');if(item.seconds)add(panel,'p',item.seconds.toFixed(1)+'s · '+item.voiceLines+' voice lines · '+item.choices+' viewer prompts')}
+for(const item of cycles){
+ const panel=add($('history'),'article','')
+ add(panel,'b',item.id.toUpperCase())
+ add(panel,'p',item.hypothesis)
+ add(panel,'small',item.reason||item.status||'In progress')
+ if(item.seconds)add(panel,'p',item.seconds.toFixed(1)+'s · '+item.voiceLines+' voice lines · '+item.choices+' viewer prompts')
+ if(item.review){
+  add(panel,'b','Independent screening')
+  add(panel,'p',item.review.verdict)
+  for(const suggestion of item.review.recommendations||[])add(panel,'p',suggestion)
+  add(panel,'small',item.review.limitations)
+  if(item.review.clockMismatch)add(panel,'p','Review timestamp is later than the saved file. Timing unverified.')
+ }
+}
 for(const r of runs.sort((a,b)=>b.id.localeCompare(a.id))){
  const box=add($('history'),'article','')
  add(box,'b',r.id)

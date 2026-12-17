@@ -1,5 +1,11 @@
 [
   {
+    "id": "Who Killed Blue?",
+    "verdict": "prefer witness replay provisionally",
+    "evidence": "c84d2380. At 45s the extended hearing gets a genuine laugh from Claude-3's sarcastic Weird, but the reply at 48s arrives late. The 55s edit brings it to 27s while losing the target of the threat. Both color-code loyalties prematurely. The 57s version names GPT-1, neutralizes the labels and replays 367 at 55s. A dead witness vindicated is a stronger ending than the winner alone. The 47–55s wait on two cards drains momentum. One creator's judgment from sampled audio and frames, no audience test.",
+    "queue": []
+  },
+  {
     "id": "Critic calibration",
     "verdict": "do not promote",
     "evidence": "The small language model failed five of six open comparisons. Reversing order flipped every forced choice for the pilot and the second game. Wav2vec2 treated peek and peak as different. No audience preference has been recorded.",

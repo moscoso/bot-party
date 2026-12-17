@@ -14,7 +14,7 @@ const pilot = process.argv.includes("--pilot"),
     smoke = process.argv.includes("--smoke");
 if (!pilot && !smoke && !gaze && !process.argv.includes("--benchmark")) {
     const { drain } = await import("./loop.mjs");
-    const { pending } = await import("../src/scripts/studio-queue.ts");
+    const { pending } = await import("./discovery.mjs");
     if (process.argv.includes("--dry")) console.log(pending());
     else await drain();
     process.exit(0);

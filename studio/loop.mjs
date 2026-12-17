@@ -16,7 +16,7 @@ const save = (f, x) => {
     fs.writeFileSync(f + ".tmp", JSON.stringify(x, null, 2));
     fs.renameSync(f + ".tmp", f);
 };
-import { pending } from "../src/scripts/studio-queue.ts";
+import { pending, produceHearing } from "./discovery.mjs";
 function evaluate(task) {
     const file = root + task.asset;
     const edl = read(file + ".json");
@@ -35,6 +35,7 @@ function evaluate(task) {
     }
     const choices = edl.timeline.filter((e) => e.kind === "predict" || e.shot === "ballots");
     const flags = [];
+    if (edl.story && spoken.find(s=>s.seq===edl.story.retaliation)?.t > 40) flags.push("late-retaliation");
     if (task.asset.startsWith("support/")) {
         const script = read("studio/support.json");
         assert(edl.mode.startsWith("Fully scripted") && edl.source === script.source);
@@ -88,7 +89,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("quiz/")) await produce(task.asset.split("/")[1]);
+                    if (task.asset.startsWith("archive/")) await produceHearing(task);
+                    else if (task.asset.startsWith("quiz/")) await produce(task.asset.split("/")[1]);
                     else if (task.asset.startsWith("casebook/"))
                         await encode(root + task.asset, stageCase(task.asset.split("/")[1]), drawCase);
                     else if (task.asset.startsWith("support/"))

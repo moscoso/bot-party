@@ -1,4 +1,4 @@
-import { pending } from "../src/scripts/studio-queue.ts";
+import { pending } from "./discovery.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
@@ -46,7 +46,7 @@ const server = http.createServer(async (req, res) => {
             const runs = [];
             for (const d of fs
                 .readdirSync(root)
-                .filter((x) => /^(pilot|gaze|duel|quiz|support|casebook|\d{4}-\d\d-\d\d(?:-\d{13})?)$/.test(x))) {
+                .filter((x) => /^(pilot|gaze|duel|quiz|support|casebook|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)$/.test(x))) {
                 const get = (n) =>
                     fs.existsSync(root + "/" + d + "/" + n + ".json") ? read(root + "/" + d + "/" + n + ".json") : null;
                 const report = get("report");
@@ -75,7 +75,7 @@ const server = http.createServer(async (req, res) => {
                     .replace('<main id="shows"></main>', () => fs.readFileSync("studio/player.html", "utf8")),
             );
         }
-        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
+        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
             throw Error();
         const size = fs.statSync(root + p).size;
         const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
@@ -104,7 +104,24 @@ function cycleReports() {
         for (const filename of ["report", "failed", "intent"]) {
             const file = directory + id + "/" + filename + ".json";
             if (!fs.existsSync(file)) continue;
-            reports.push({ ...read(file), stage: filename });
+            const trial = { ...read(file), stage: filename };
+            const reviewFile = directory + id + "/independent.json";
+            if (filename === "report" && fs.existsSync(reviewFile)) {
+                try {
+                    const review = read(reviewFile);
+                    if (review.productionPath === root + "/" + trial.asset + ".mp4") {
+                        trial.review = {
+                            verdict: review.verdict,
+                            limitations: review.limitations,
+                            recommendations: review.recommendations,
+                            clockMismatch: Date.parse(review.reviewedAtUtc) > fs.statSync(reviewFile).mtimeMs + 60000,
+                        };
+                    }
+                } catch {
+                    // A reviewer may still be writing. Retry on the next page load.
+                }
+            }
+            reports.push(trial);
             break;
         }
     }

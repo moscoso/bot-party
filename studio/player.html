@@ -58,6 +58,9 @@ let current, asset, prompts=[], answered=new Map()
 function change(){
  const [path,label]=current.edits[get('versions').selectedIndex]
  asset=path
+ get('synopsis').textContent=path==='duel/fourth'
+  ? 'You’re Claude-2. Two players claim to be the Seer. One is a wolf. At 0:38, vote with your partner or force a tie that kills both suspects.'
+  : current.copy
  video.pause()
  video.poster='/'+(path==='pilot/thief'?current.poster:path)+'.jpg'
  video.src='/'+path+'.mp4'
@@ -66,7 +69,7 @@ function change(){
  response.textContent=''
  answered=new Map()
  prompts=[]
- if(path==='duel/fourth') prompts=[{time:37.5,resume:40.43,choices:['Vote GPT-1 · force a tie','Vote Claude-1 · stay together'],text:'Your partner chose Claude-1. A tie eliminates both suspects. What would you do?'}]
+ if(path==='duel/fourth') prompts=[{time:37.5,resume:40.43,choices:['Vote GPT-1 · force a tie','Vote Claude-1 · stay together'],text:'If everyone votes as promised, your partner will vote Claude-1. A tie eliminates both suspects. What would you do?'}]
  if(['quiz/predict','quiz/sprint'].includes(path)){
   const fast=path.endsWith('sprint')
   const times=fast?[6.679,17.38,34.872]:[10.276,22.077,40.669]
@@ -92,7 +95,7 @@ function select(movie){
  get('versions').replaceChildren(...movie.edits.map(([path,label])=>new Option(label,path)))
  change()
 }
-for(const movie of films){
+function addMovie(movie){
  const button=document.createElement('button'), img=document.createElement('img'), label=document.createElement('span')
  img.src='/'+movie.poster+'.jpg'
  img.alt=''
@@ -101,6 +104,23 @@ for(const movie of films){
  button.onclick=()=>{select(movie);get('feature').scrollIntoView({behavior:'smooth'})}
  get('movies').append(button)
 }
+films.forEach(addMovie)
+async function loadHearings(){
+ const {cycles}=await fetch('/data').then(response=>response.json())
+ const archives=new Map()
+ for(const trial of cycles){
+  if(trial.stage!=='report'||!/^archive\/hearing-[a-z0-9-]+$/.test(trial.asset)||!trial.story)continue
+  const key=trial.story.source
+  if(!archives.has(key))archives.set(key,[])
+  const edition=trial.id.endsWith('-jury')?'Witness replay':trial.after?'Short cut':'Extended hearing'
+  archives.get(key).push([trial.asset,edition+' · '+Math.round(trial.seconds)+'s'])
+ }
+ for(const [key,edits] of archives){
+  addMovie({title:'Who Killed Blue? · '+key.slice(0,8),format:'ARCHIVE   /   POLITICAL THRILLER',
+   poster:edits[0][0],edits,copy:'Someone threw away a blue card. The witness has two suspects and a very bad sense of timing. Edited game audio with editorial titles.'})
+ }
+}
+loadHearings().catch(error=>console.warn('Archive unavailable',error))
 video.ontimeupdate=()=>{
  const time=video.currentTime
  if(time<.2){answered.clear();response.textContent=''}

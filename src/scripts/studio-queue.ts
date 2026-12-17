@@ -31,7 +31,7 @@ export function eligibleTrials(
         if (
             ids.has(trial.id) ||
             !/^[a-z0-9-]+$/.test(trial.id) ||
-            !/^(quiz|duel|support|casebook)\/[a-z-]+$/.test(trial.asset)
+            !/^(quiz|duel|support|casebook|archive)\/[a-z0-9-]+$/.test(trial.asset)
         ) {
             throw new Error('Invalid or duplicate studio trial');
         }
@@ -51,8 +51,9 @@ export function eligibleTrials(
         .sort((a, b) => b.priority - a.priority);
 }
 
-export function pending(root = 'exports/studio') {
+export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     const slate: Trial[] = JSON.parse(readFileSync('studio/slate.json', 'utf8'));
+    slate.push(...discoveries);
     const completed = new Map<string, Evidence>();
     const failed = new Set<string>();
     for (const trial of slate) {

@@ -28,6 +28,15 @@ try {
     await page.locator("#film").evaluate((video) => (video.currentTime = video.duration - 0.35));
     await page.waitForFunction(() => document.querySelector("#film").ended);
     assert.match(await page.locator("#after").innerText(), /3 of 3/);
+    const hearing = page.locator("#movies button").filter({ hasText: "Who Killed Blue?" });
+    if (await hearing.count()) {
+        await hearing.first().click();
+        await page.waitForFunction(() => {
+            const film = document.querySelector("#film");
+            return film.currentSrc.includes("/archive/") && film.readyState >= 1;
+        });
+        console.log("Archive loaded", await page.locator("#versions option").count(), "edits");
+    }
     await page.setViewportSize({ width: 380, height: 760 });
     assert.equal(await page.evaluate(() => document.body.scrollWidth), 380);
     assert.deepEqual(errors, []);
