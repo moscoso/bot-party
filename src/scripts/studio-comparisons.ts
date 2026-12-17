@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['toy-stage', 'toy-payoff'],
+        start: 25,
+        duration: 10,
+        question: 'Which ending makes the last play and its consequence easier to follow? Which reaction lands better?',
+    },
+    {
         ids: ['five-unused', 'side-stack'],
         start: 0,
         duration: 5,

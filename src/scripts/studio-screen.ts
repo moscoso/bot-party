@@ -7,7 +7,7 @@ import { screeningEvidence } from './studio-reviews.ts';
 // Only completed, checksummed public films can be sampled. Never read a private replay lane.
 const [request, offset = '0', length = '8'] = process.argv
     .slice(2)
-    .filter((value) => !['--audio', '--reveal', '--packet', '--visual'].includes(value));
+    .filter((value) => !['--audio', '--reveal', '--packet', '--visual', '--watch'].includes(value));
 const root = 'exports/studio/';
 if (existsSync(root + 'STOP')) throw Error('Studio paused');
 
@@ -64,7 +64,8 @@ if (!id || !/^[a-z0-9-]+$/.test(id) || !Number.isFinite(start) || start < 0 || !
 const report = JSON.parse(readFileSync(root + 'cycles/' + id + '/report.json', 'utf8'));
 if (!/^[a-z]+\/[a-z0-9-]+$/.test(report.asset) || start >= report.seconds) throw Error('Invalid public clip');
 const input = root + report.asset + '.mp4';
-const hash = createHash('sha256').update(readFileSync(input)).digest('hex');
+const movie = readFileSync(input);
+const hash = createHash('sha256').update(movie).digest('hex');
 if (hash !== report.sha256) throw Error('Film has changed since its review checkpoint');
 if (process.argv.includes('--reveal')) {
     console.log(JSON.stringify({ id, hash, productionPath: input, seconds: report.seconds }));
@@ -72,6 +73,16 @@ if (process.argv.includes('--reveal')) {
 }
 const base = root + 'screenings/' + request;
 mkdirSync(base, { recursive: true });
+if (process.argv.includes('--watch')) {
+    if (!blind) throw Error('Use an anonymous ticket from --pending');
+    // A separate copy keeps decoder paths anonymous and protects the master from edits.
+    const path = resolve(base, 'screening.mp4');
+    if (!existsSync(path)) writeFileSync(path, movie, { flag: 'wx' });
+    if (createHash('sha256').update(readFileSync(path)).digest('hex') !== hash)
+        throw Error('Screening copy failed verification');
+    console.log(JSON.stringify({ path, seconds: report.seconds, hash }));
+    process.exit(0);
+}
 if (process.argv.includes('--packet')) {
     const cache = resolve(base, hash.slice(0, 12) + '-speech-v1.json');
     let words: [number, number, string][] = [];

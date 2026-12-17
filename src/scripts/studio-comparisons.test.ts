@@ -43,6 +43,14 @@ it('keeps the anonymous sheet order stable until submission and reverses only in
             for (const ext of ['wav', 'jpg']) writeFileSync(join(cache, sha256.slice(0, 12) + '-0-5.' + ext), id);
         }
         const first = JSON.parse(run('--next', session));
+        const watch = () => JSON.parse(execFileSync(process.execPath,
+            ['src/scripts/studio-screen.ts', first.A.split(/[\\/]/).at(-2), '--watch'],
+            { cwd, encoding: 'utf8', stdio: 'pipe' }));
+        const movie = watch();
+        expect(movie.path).toMatch(/blind-[a-f0-9]+[\\/]screening\.mp4$/);
+        expect(watch()).toEqual(movie);
+        writeFileSync(movie.path, 'corrupted screening copy');
+        expect(watch).toThrow();
         expect(JSON.parse(run('--next', session))).toEqual(first);
         const note = {
             choice: 'A',
