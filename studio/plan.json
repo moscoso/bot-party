@@ -26,6 +26,18 @@
       "hypothesis": "Balance line widths to remove isolated words",
       "pass": "Fewer single-word wraps, no lost words or added rows on either scene. Same audio and upper image.",
       "rollback": "phrases"
+    },
+    {
+      "id": "gaze",
+      "base": "balance",
+      "candidate": "gaze",
+      "scenes": [
+        84,
+        124
+      ],
+      "hypothesis": "Look to the last named player just ahead of their name, instead of staring at the original addressee.",
+      "pass": "Eye direction follows the reference on two lines with no pre-cue change, matched audio, readable captions and no false turn to self.",
+      "rollback": "balance"
     }
   ]
 }

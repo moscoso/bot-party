@@ -13,7 +13,7 @@ export function line(seq){
  return {...e.data,seq,words:a.words,duration:a.durationMs,id:a.id}
 }
 export function ff(...args){
- return execFileSync('node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',['-hide_banner','-loglevel','error','-y',...args],{timeout:60000})
+ return execFileSync('node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',['-hide_banner','-loglevel','error','-y',...args],{timeout:60000,maxBuffer:48*1024*1024})
 }
 export async function render(seq,variant,dir){
  const data=line(seq), fps=12, frames=Math.ceil(data.duration*fps/1000)
@@ -44,7 +44,7 @@ export async function render(seq,variant,dir){
  if(variant!=='base'){
   if(spans.length!==data.words.length)throw Error('Timing mismatch')
   stage.subtitle.style.cssText='font:600 26px/1.25 Segoe UI;text-align:center;min-height:125px;padding:18px'
-  if(variant==='balance')stage.subtitle.style.textWrap='balance'
+  if(['balance','gaze'].includes(variant))stage.subtitle.style.textWrap='balance'
   let start=0
   for(let i=0;i<spans.length;i++){
    if((i-start>=2 && /[.!?]$/.test(data.words[i].text)) || i-start>=7 || i===spans.length-1){
@@ -53,8 +53,15 @@ export async function render(seq,variant,dir){
    }
   }
  }
+ const cue=data.words.findLast(w=>seats.some(s=>s.id!==data.playerId && s.name===w.text.replace(/[.,?!]+$/,'')))
+ let turned=false
  window.draw=t=>{
  time=t
+ if(variant==='gaze' && cue && !turned && t>=cue.startMs-250){
+  const target=stage.byName(cue.text.replace(/[.,?!]+$/,''))
+  stage.focus(data.playerId,target.player.id)
+  turned=true
+ }
  callbacks.splice(0).forEach(f=>f(t))
  if(groups.length){
   const g=groups.findLast(x=>x.at<=t)||groups[0]
@@ -75,4 +82,3 @@ export async function render(seq,variant,dir){
  for(let i=0;i<frames;i++)fs.unlinkSync(dst+i+'.png')
  return {seq,variant,frames,voice:data.id,duration:data.duration}
 }
-

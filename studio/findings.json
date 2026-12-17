@@ -3,19 +3,36 @@
     "id": "phrases",
     "evidence": "84 at 0s hides crowbar until 1.509s. 106 at 1.67s strands still on a line. Static shoulders and fixed gaze even as Claude turns his argument to Gemini at 4.70s.",
     "verdict": "hold",
+    "queue": []
+  },
+  {
+    "id": "balance",
+    "verdict": "local fix, more evidence needed",
+    "evidence": "At 2s in 106, balancing removes the orphan word still. At 2s in 142, neither version wraps. No extra line observed. Identical decoded speech. The silent ending at 2:23–2:40 is the next pacing risk.",
     "queue": [
       {
-        "id": "balance",
+        "id": "Shorter end cards with a held reaction",
         "impact": 4,
-        "confidence": 0.95,
-        "cost": 1
-      },
-      {
-        "id": "gaze",
-        "impact": 3,
-        "confidence": 0.6,
-        "cost": 2
+        "confidence": 0.8
       }
     ]
+  },
+  {
+    "id": "gaze",
+    "verdict": "cue verified, audience effect unknown",
+    "evidence": "Claude turns right at 4.50s in 84 and 1.50s in 124. In 84 the blink briefly conceals the turn. The second line mentions GPT-2 in the third person, so a forced look might misdirect attention.",
+    "queue": [
+      {
+        "id": "Compare direct address with third-person mentions",
+        "impact": 3,
+        "confidence": 0.75
+      }
+    ]
+  },
+  {
+    "id": "table",
+    "verdict": "revise",
+    "evidence": "861 to 502 public words. The six-turn sprint loses the crowbar. Both trims lose the setup for 119. Film restores 113 at 1:34. Final cards explain how the fake Robber wound up holding the real Robber card.",
+    "queue": []
   }
 ]

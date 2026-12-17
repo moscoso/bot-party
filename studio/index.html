@@ -1,0 +1,63 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Bot Party • Screening room</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1190px;background:#101017;color:#f4f1e9;font:16px/1.55 "Segoe UI",sans-serif;padding:24px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:20px;border-bottom:1px solid #393643}b,small,label{font:600 13px Consolas;letter-spacing:1px;color:#87ead1}h1,h2{font:normal clamp(35px,5vw,64px)/1.07 Georgia;margin:16px 0}h2{font-size:32px}p,summary,details{color:#c2bed2}a{color:#e2c6ff;text-decoration:none}section{padding:32px 0;border-bottom:1px solid #383546}article{background:#1d1c29;border:1px solid #343344;border-radius:16px;padding:20px}video{display:block;width:100%;border-radius:13px;background:#090911}button,select,textarea{background:#282538;border:1px solid #464359;padding:10px 14px;color:white;font:inherit;border-radius:9px;max-width:100%}textarea{width:100%;margin:14px 0}button,summary,select{cursor:pointer}button{background:#95ead4;color:#101017;font-weight:bold}button:hover{background:white}.grid,.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}.hero{grid-template-columns:1fr 1.45fr;align-items:center;gap:35px}summary{padding:10px 0}strong{color:#f1ca88}#screen{max-height:540px;margin:18px auto}.line{border-bottom:1px solid #393547;padding:10px 0}#saved{color:#8aecd1}#book{max-height:450px;overflow:auto} @media(max-width:740px){.hero{grid-template-columns:1fr}body{padding:16px}}
+</style>
+<header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
+<section class=hero><div><small>01 &nbsp; / &nbsp; ONE NIGHT WEREWOLF</small><h1>The counterfeit thief</h1><p>Two players claim the same card. One of them changes their story. Watch who gets away with it.</p><strong>02:40 &nbsp; · &nbsp; Staff pick</strong><p>Real play, nine selected turns, cached voices and four editorial cards. Spoilers after the vote.</p></div><video controls poster="/pilot/still.jpg" preload=metadata src="/pilot/thief.mp4"></video></section>
+<section id=lab><div class=row><h2>Screening room</h2><select id=trial aria-label="Comparison"></select></div><div class=row><b>A &nbsp; / &nbsp; LEFT</b><small>SAME VOICE &nbsp; • &nbsp; 12 FPS</small><b>B &nbsp; / &nbsp; RIGHT</b></div><video id=screen preload=auto controls></video>
+<article><div class=row><select id=choice aria-label="Preferred cut"><option>Skip</option><option>A</option><option>B</option><option>Neither</option></select><label><input type=checkbox id=again> Would watch again</label><select id=kind aria-label="Note type"><option>Preference</option><option>Instruction</option><option>Experiment</option><option>Observation</option></select></div>
+<textarea id=note placeholder="What landed? What should we try next?" maxlength=900></textarea><div class=row><button id=send>Save direction</button><span id=saved></span><details id=key><summary>Reveal versions</summary><div id=answer></div></details></div></article><div id=notes></div></section>
+<section id=daily><h2>Morning report</h2><div id=history class=grid></div><h2>Research notebook</h2><div id=lessons></div></section>
+<section id=reviews><h2>Critics’ table</h2><p>Exploratory judgments. The pilot used one model session across lenses. Audience retention and independent preferences remain unknown.</p><div id=scores class=grid></div></section>
+<section id=edit><h2>From the cutting room</h2><p>Public transcript • same game, chronological excerpts. The film restores event 113 to the table cut so the objection at 119 has a setup.</p><select id=cut aria-label="Transcript edition"></select><div id=book></div></section>
+<script type=module>
+const $=id=>document.getElementById(id)
+const {runs,findings,notes}=await fetch('/data').then(r=>r.json())
+function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+const pairs=[]
+for(const r of runs.sort((a,b)=>b.id.localeCompare(a.id))){
+ const box=add($('history'),'article','')
+ add(box,'b',r.id)
+ if(r.failure)add(box,'p','Attempt failed • '+r.failure.error)
+ if(!r.report){add(box,'p','No completion checkpoint');continue}
+ const m=r.report
+ add(box,'h2',m.pairs.length+' comparisons')
+ add(box,'p',m.status)
+ add(box,'small','Gameplay Highlights '+m.highlights+' • $'+m.costUSD+' incremental API')
+ add(box,'p',m.seconds.toFixed(1)+'s worker time '+(r.id==='pilot'?'(excludes capture)':'')+' · '+m.revision.slice(0,7))
+ for(const c of m.cycles)add(box,'p',c.hypothesis)
+ for(const p of m.pairs){
+ pairs.push({...p,run:r.id})
+ add($('trial'),'option',r.id+' / event '+p.seq+' / trial '+pairs.length)
+ add(box,'div','#'+p.seq+' · '+p.frames+' frames · matched PCM')
+ if(p.check)add(box,'small','Narrow last row in A / B • '+p.check.layout.sides.map(x=>x.narrowEndFrames).join(' / ')+' frames')
+ }
+ for(const c of r.review||[])for(const [id,score,refs,plus,minus,effect,test,severity,confidence] of c.rows){
+ const card=add($('scores'),'article','')
+ add(card,'b',id.toUpperCase()+'   '+score+'/5')
+ add(card,'p',plus+'. '+minus+'.')
+ const detail=add(card,'details','')
+ add(detail,'summary',r.id+' · #'+refs.join(', '))
+ add(detail,'p',effect+'. '+test+'.')
+ add(detail,'small',c.model+' v'+c.version+' · '+severity+' · '+confidence+' confidence')
+ }
+}
+function select(){const p=pairs[$('trial').selectedIndex];$('key').open=false;$('screen').src='/'+p.run+'/'+p.name+'.mp4';$('answer').textContent='A = '+p.left+'   /   B = '+p.right;$('choice').selectedIndex=0;$('again').checked=false}
+$('trial').onchange=select
+if(pairs.length)select()
+for(const f of findings){add($('lessons'),'b',f.id.toUpperCase()+' / '+f.verdict);add($('lessons'),'p',f.evidence);for(const q of f.queue)add($('lessons'),'div','Next • '+q.id+' · impact '+q.impact+' · confidence '+q.confidence)}
+function show(n){add($('notes'),'div',n.kind+' · '+n.run+' / '+n.pair+' · '+n.choice+' '+n.note).className='line'}
+notes.forEach(show)
+$('send').onclick=async()=>{
+ const p=pairs[$('trial').selectedIndex]
+ const n={kind:$('kind').value,choice:$('choice').value,again:$('again').checked,note:$('note').value,run:p.run,pair:p.name}
+ const result=await fetch('/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(n)})
+ $('saved').textContent=result.ok?'Saved locally':'Could not save'
+ if(result.ok){show(n);$('note').value=''}
+}
+const pilot=runs.find(r=>r.id==='pilot')
+for(const m of pilot.report.metrics)add($('cut'),'option',m.name+' · '+m.turns+' turns · '+m.words+' words').value=m.name
+function transcript(){$('book').replaceChildren();for(const row of pilot.cuts[$('cut').value])add($('book'),'div','#'+row.seq+'   '+row.text).className='line'}
+$('cut').onchange=transcript;transcript()
+</script></html>

@@ -39,4 +39,3 @@ export function validate(review){
  }
  return review
 }
-
