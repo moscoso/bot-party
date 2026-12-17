@@ -11,14 +11,43 @@
 <video id=screen preload=metadata controls></video>
 <article><div class=row><select id=choice aria-label="Preferred cut"><option>Skip</option><option>A</option><option>B</option><option>Neither</option></select><label><input type=checkbox id=again> Would watch again</label><select id=kind aria-label="Note type"><option>Preference</option><option>Instruction</option><option>Experiment</option><option>Observation</option></select></div>
 <textarea id=note placeholder="What landed? What should we try next?" maxlength=900></textarea><div class=row><button id=send>Save direction</button><span id=saved></span><details id=key><summary>Reveal versions</summary><div id=answer></div></details></div></article><div id=notes></div></section>
-<section id=daily><h2>Morning report</h2><div id=history class=grid></div><h2>Research notebook</h2><div id=lessons></div></section>
+<section id=daily><h2>Morning report</h2>
+<div id="summary" class="grid"></div>
+<h2>Production desk</h2><div id="queue"></div>
+<details><summary>Story leads · contains game spoilers</summary><div id="leads" class="grid"></div></details>
+<details><summary>Production history by UTC date</summary><div id="trend"></div></details>
+<h2>Experiments</h2><div id=history class=grid></div><h2>Research notebook</h2><div id=lessons></div></section>
 <section id=reviews><h2>Critics’ table</h2><p>Exploratory judgments. The pilot used one model session across lenses. Audience retention and independent preferences remain unknown.</p><div id=scores class=grid></div></section>
 <section id=edit><h2>From the cutting room</h2><p>Public transcript • same game, chronological excerpts. The film restores event 113 to the table cut so the objection at 119 has a setup.</p><select id=cut aria-label="Transcript edition"></select><div id=book></div></section>
 <script type=module>
 const $=id=>document.getElementById(id)
-const {runs,findings,notes,cycles}=await fetch('/data').then(r=>r.json())
+const {runs,findings,notes,cycles,desk}=await fetch('/data').then(r=>r.json())
 function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 const pairs=[]
+const day=desk.lastDay
+function metric(title,value,detail){
+ const card=add($('summary'),'article','')
+ add(card,'small',title)
+ add(card,'h2',value)
+ add(card,'p',detail)
+}
+metric('LAST 24 HOURS',day.renders+' cuts',day.failed+' failed trials · '+(day.seconds/60).toFixed(1)+' minutes of finished footage across versions')
+metric('RECORDED COST · 24 HOURS','$'+day.costUSD.toFixed(2)+' API',(day.workerSeconds/60).toFixed(1)+' minutes in successful workers. Separate voice generation and creative time excluded.')
+metric('INDEPENDENT SCREENING',desk.pendingReviews.length+' awaiting review',cycles.filter(c=>c.review).length+' reviews on file. These are critic judgments, not audience ratings.')
+add($('queue'),'strong',desk.state)
+if(desk.lastLab)add($('queue'),'p','Latest lab record · '+desk.lastLab.file.replace('.md','')+(desk.lastLab.skipped?' · Creative changes skipped':' · Run recorded'))
+for(const job of desk.queue)add($('queue'),'p',job.id+' · '+job.hypothesis)
+if(!desk.queue.length)add($('queue'),'p','No eligible renders. '+desk.ranked.length+' story leads available for editorial review.')
+if(desk.unreadable)add($('queue'),'p',desk.unreadable+' unreadable records excluded.')
+for(const lead of desk.ranked){
+ const card=add($('leads'),'article','')
+ add(card,'small',lead.source.slice(0,8)+' · '+(lead.fresh?'New game for the studio':'Previously produced game'))
+ add(card,'h3',lead.premise)
+ add(card,'blockquote',lead.line)
+ add(card,'p',lead.test)
+ add(card,'small','Public events '+lead.evidence.join(', '))
+}
+for(const [date,row] of desk.history)add($('trend'),'p',date+' · '+row.completed+' rendered · '+row.reviewed+' reviewed · '+row.failed+' failed')
 function compareShows(label,first,second,start=0){
  if(![first,second].every(asset=>cycles.some(c=>c.stage==='report'&&c.asset===asset)))return
  const [left,right]=crypto.getRandomValues(new Uint8Array(1))[0]<128?[first,second]:[second,first]
@@ -28,6 +57,7 @@ function compareShows(label,first,second,start=0){
 compareShows('Comedy · last 10 seconds','support/snap','support/counted',29)
 compareShows('Comedy · full episode','support/vote','support/counted')
 compareShows('Pub story · full episode','coaster/tab','coaster/odds')
+compareShows('Pub story · short endings','coaster/wager','coaster/odds',22)
 compareShows('Pub story · final joke','coaster/tab','coaster/house')
 compareShows('Mystery · full episode','casebook/tight','casebook/irony')
 compareShows('Mystery · vote reveal','casebook/tight','casebook/floor',27)
@@ -39,7 +69,12 @@ for(const item of cycles){
  const panel=add($('history'),'article','')
  add(panel,'b',item.id.toUpperCase())
  add(panel,'p',item.hypothesis)
- add(panel,'small',item.reason||item.status||'In progress')
+ add(panel,'small',item.reason||(item.review?'Independent review received':item.status)||'Intent recorded')
+ if(item.stage==='report'){
+  const watch=add(panel,'a','Watch this cut')
+  watch.href='/'+item.asset+'.mp4'
+  watch.style.display='block'
+ }
  if(item.seconds)add(panel,'p',item.seconds.toFixed(1)+'s · '+item.voiceLines+' voice lines · '+item.choices+' viewer prompts')
  if(item.review){
   add(panel,'b','Independent screening')

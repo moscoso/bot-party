@@ -49,6 +49,7 @@ export function stagePub(variant: string, output = variant): Film {
     const orders: Record<string, number[]> = {
         house: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         odds: [13, 4, 5, 6, 7, 8, 10, 11],
+        wager: [13, 4, 5, 6, 7, 8, 10, 11, 12],
         tab: [0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 12],
     };
     const order = orders[variant];
@@ -63,7 +64,7 @@ export function stagePub(variant: string, output = variant): Film {
         clock += take.duration + take.gap;
         if (index === 10) clock += 0.72;
     }
-    clock += variant === 'tab' ? 1.6 : 0.8;
+    clock += variant === 'tab' || variant === 'wager' ? 1.6 : 0.8;
     const film: Film = {
         timeline,
         source: script.source,
@@ -178,7 +179,7 @@ export function drawPub(frame: number, film: Film) {
             text('FINAL TAB', 0, -38, 22, ink);
             ctx.fillStyle = ink;
             ctx.fillRect(-64, -26, 128, 3);
-            text('1 BEER', 0, 3, 25, ink);
+            text(film.variant === 'wager' ? '1 BET' : '1 BEER', 0, 3, 25, ink);
             text('1 LIFE', 0, 32, 25, ink);
             text('PAID', 0, 63, 22, '#8c1f27');
         } else if (face === 'wolf') {
@@ -205,7 +206,7 @@ export function drawPub(frame: number, film: Film) {
         ctx.restore();
     }
     const reveal = scene === 11 || scene === 12;
-    if (scene === 12 && film.variant === 'tab') {
+    if (scene === 12 && (film.variant === 'tab' || film.variant === 'wager')) {
         const turn = Math.min(1, elapsed / 0.48) * Math.PI;
         ctx.save();
         ctx.translate(480, 211);

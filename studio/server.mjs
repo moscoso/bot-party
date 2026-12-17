@@ -1,4 +1,5 @@
 import { pending } from "./discovery.mjs";
+import { researchDesk } from "../src/scripts/studio-desk.ts";
 import http from "node:http";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
@@ -53,13 +54,16 @@ const server = http.createServer(async (req, res) => {
                 for (const pair of report?.pairs || []) {
                     if (/^[a-z0-9-]+$/.test(pair.name)) pair.check = get(pair.name + ".mp4");
                 }
-                runs.push({ id: d, report, failure: get("failure"), review: get("review"), cuts: get("audience") });
+                const failure = get("failure");
+                if (report || failure) runs.push({ id: d, report, failure, review: get("review"), cuts: get("audience") });
             }
             res.setHeader("Content-Type", "application/json");
+            const cycles = cycleReports();
             return res.end(
                 JSON.stringify({
                     runs,
-                    cycles: cycleReports(),
+                    cycles,
+                    desk: studioBrief(cycles),
                     findings: read("studio/findings.json"),
                     notes: fs.existsSync(feedback)
                         ? fs.readFileSync(feedback, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse)
@@ -126,6 +130,18 @@ function cycleReports() {
         }
     }
     return reports.sort((a, b) => b.started.localeCompare(a.started));
+}
+
+function studioBrief(cycles) {
+    const desk = researchDesk(cycles, test ? root + "/games" : "data/games");
+    const jobs = root + "/automation-runs";
+    const records = fs.existsSync(jobs) ? fs.readdirSync(jobs).filter(name => /^[\dTZ-]+\.md$/.test(name)).sort() : [];
+    const latest = records.at(-1);
+    const skipped = latest && /outcome: skipped/i.test(fs.readFileSync(jobs + "/" + latest, "utf8"));
+    const queue = test ? [] : pending(root).map(({id, hypothesis}) => ({id, hypothesis}));
+    const state = fs.existsSync(root + "/STOP") ? "Stop requested" :
+        worker?.exitCode === null ? "Rendering" : queue.length ? "Work queued" : "Queue clear";
+    return {...desk, queue, state, lastLab: latest ? {file:latest, skipped} : null};
 }
 
 let worker;

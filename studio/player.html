@@ -114,13 +114,13 @@ films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
  const pub=[]
- for(const [path,label] of [['coaster/tab','Final tab'],['coaster/house','Bartender’s story'],['coaster/odds','The wager']]){
+ for(const [path,label] of [['coaster/wager','Double or nothing'],['coaster/tab','Final tab'],['coaster/house','Bartender’s story'],['coaster/odds','The wager']]){
   const episode=cycles.find(trial=>trial.asset===path&&trial.stage==='report')
   if(episode)pub.push([path,label+' · '+Math.round(episode.seconds)+'s'])
  }
  if(pub.length)addMovie({
   title:'The Last Round',format:'PUB STORY   /   COMEDY',poster:'coaster/house',edits:pub,
-  copy:'Someone stole her beer. Now the table wants her head. A bartender retells a real game with newly performed dialogue and illustrated odds.'
+  copy:'Two wolves. One safe card. She knows the odds. So does everyone voting against her. Newly performed game dialogue with a fictional bartender.'
  })
  const editions=[
   ['support/snap','Hard cut · 0:39'],['support/counted','The receipt · 0:40'],

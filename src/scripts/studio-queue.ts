@@ -43,11 +43,17 @@ interface Screening {
 export function reviewTrials(parent: Trial, review: Screening): Trial[] {
     if (review.productionPath !== 'exports/studio/' + parent.asset + '.mp4') return [];
     if (parent.asset === 'support/vote') return comedyTrials(review).map(trial => ({ ...trial, after: parent.id }));
-    if (parent.asset !== 'casebook/tight') return [];
     const suggestions = [review.recommendations, review.weaknesses]
         .flatMap(value => Array.isArray(value) ? value : [])
         .filter(value => typeof value === 'string').join(' ');
     const trials: Trial[] = [];
+    if (parent.asset === 'coaster/odds' && /tab image|turn-over|visual payoff/i.test(suggestions)) {
+        return [{
+            id: 'collect-wager', asset: 'coaster/wager', impact: 10, after: parent.id,
+            hypothesis: 'Keep the entire short wager. Add the bartender coda and make the tab charge for one bet and one life.',
+        }];
+    }
+    if (parent.asset !== 'casebook/tight') return [];
     if (/verdict|vote reveal/i.test(suggestions)) {
         trials.push({
             id: 'jury-floor', asset: 'casebook/floor', impact: 10, after: parent.id,

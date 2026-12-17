@@ -8,6 +8,14 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("http://127.0.0.1:4187/");
     await page.waitForSelector("#movies button");
+    await page.waitForSelector("#summary article");
+    assert.equal(await page.locator("#summary article").count(), 3);
+    await page.locator("#daily details").first().evaluate(element => element.open = true);
+    await page.locator("#daily").scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.querySelector("#daily").scrollIntoView());
+    await page.screenshot({path:"exports/studio/production-desk.jpg"});
+    await page.locator("#daily details").first().evaluate(element => element.open = false);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForSelector("#trial option", { state: "attached" });
     if (await page.locator("#trial").inputValue() === "Comedy · last 10 seconds") {
         const paths = new Set();
