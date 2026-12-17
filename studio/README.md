@@ -316,3 +316,9 @@ Producer listened to both endings from 86.95 through 96.94 with frames at 0.6 an
 With showdown-call and its cached host takes present, use node studio/loop.mjs --dry then node studio/loop.mjs for the eligible showdown-reaction cycle. The prior cut stays available in the player. Both use the same vote, timing, host and decoded soundtrack. The last gestures are editorial inventions after the vote.
 
 Producer screening of the call at 86.95–96.94s and reaction at 89.6–96.94s used sound and frames at 0.8 and 1.7 fps respectively. At 91.95s Gemini recoils. At 92.54s GPT-1 raises both fists before the other winners. By 93.13s Gemini covers its forehead. That contrast reads sooner than the spoken punch line. The group pump at 95.48s looks rehearsed. Prefer the contrast provisionally. The independent comparison asks who benefited. Preserve the original audio and use the call as rollback. Local review file exports/studio/match/showdown-reveal-pair.mp4 stacks call above reaction from 85.8s.
+
+### Two Villagers
+
+The next eligible cycle after showdown-reaction is showdown-listener. Use the same local cache and loop commands. For a synchronized nine-second review, open exports/studio/match/showdown-listener-pair.mp4 with the previous version above the new one. Both soundtrack hashes match the hosted cut.
+
+Producer watched baseline samples at 14–21s, candidate samples at 15–20.5s at 2 fps and listened across the reveal at 17–22s. Claude drops the point by 16.5s. Gemini jolts at 18s, dips toward the cards at 18.5s and sinks on “group activity” by 20.5s. Prefer the silence before the joke. The incoming card is briefly obscured behind Claude at 17s before settling by 17.5s. This is a single-scene staging test. Independent pair judgment and transfer to a different matchup are pending.

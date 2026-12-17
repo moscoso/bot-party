@@ -97,6 +97,12 @@ const pairs: Pair[] = [
         question: 'Which version makes the spy’s first answer more entertaining? What did the picture add or give away?',
     },
     {
+        ids: ['showdown-reaction', 'showdown-listener'],
+        start: 13,
+        duration: 9,
+        question: 'What does Gemini do when Claude claims the same card? Which timing helps the joke land?',
+    },
+    {
         ids: ['showdown-call', 'showdown-reaction'],
         start: 87,
         duration: 9.8,

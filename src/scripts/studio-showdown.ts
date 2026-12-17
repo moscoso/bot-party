@@ -46,6 +46,7 @@ interface Show {
     counterplay?: boolean;
     directed?: boolean;
     reactions?: boolean;
+    listening?: boolean;
     commentary?: { start: number; text: string; file: string }[];
     duel: boolean;
     challenge: boolean;
@@ -154,7 +155,8 @@ export function stageShowdown(asset: string, line: (seq: number) => Line) {
         for (let i = 0; i < Math.round(rate * seconds); i++) track.push(0);
     };
     silence(0.18);
-    const reactions = asset === 'match/showdown-reaction';
+    const listening = asset === 'match/showdown-listener';
+    const reactions = listening || asset === 'match/showdown-reaction';
     const hosted = reactions || asset === 'match/showdown-call';
     const directed = hosted || asset === 'match/showdown-pressure';
     const counterplay = directed || asset === 'match/showdown-counterplay';
@@ -250,6 +252,7 @@ export function stageShowdown(asset: string, line: (seq: number) => Line) {
         counterplay,
         directed,
         reactions,
+        listening,
         commentary: hosted ? commentary : undefined,
         mode: 'Recorded public AI dialogue excerpts with cached synthetic voices. Editorial staging and inferred gestures. Votes 184–187, public reveal 191–194 and result 198.',
         seats,
@@ -480,8 +483,9 @@ export function drawShowdown(frame: number, film: Show) {
     const hearing = film.directed && [113, 119, 124, 137, 142, 148].includes(cue.seq);
     if (film.duel && (cue.seq === 90 || cue.seq === 97 || hearing)) {
         const pulse = (start: number, end: number) => ease((t - start) / 0.32) * ease((end - t) / 0.42);
-        const point = pulse(14.61, 18.35);
-        const recoil = pulse(15.18, 20.98);
+        const collision = film.listening && cue.seq === 90;
+        const point = collision ? pulse(14.61, 16.35) : pulse(14.61, 18.35);
+        const recoil = collision ? 0.48 * pulse(15.18, 16.56) + pulse(17.61, 18.42) : pulse(15.18, 20.98);
         const rebuttal = pulse(21.04, 23.36);
         const replace = ease((t - 25.39) / 0.52);
         const redirect = pulse(26.65, 32.88);
@@ -642,8 +646,12 @@ export function drawShowdown(frame: number, film: Show) {
                   ? point
                   : Math.max(rebuttal, redirect, push);
             const flinch = hearing ? (onLeft ? leftReaction : rightReaction) : onLeft ? rebuttal : recoil;
-            const headX = x + side * (gesture * 20 - flinch * 24 + Math.sin(t * 2.8) * 3);
-            const headY = 198 + flinch * 11 - gesture * 9 + Math.sin(t * 2.2 + seat) * 4;
+            // Gemini reads the second claim, then looks up at Claude before the punchline.
+            const listening = collision && !onLeft;
+            const inspect = listening ? pulse(18.23, 19.08) : 0;
+            const sink = listening ? pulse(19.95, 21.32) : 0;
+            const headX = x + side * (gesture * 20 - flinch * 24 + inspect * 21 + Math.sin(t * 2.8) * 3);
+            const headY = 198 + flinch * 11 - gesture * 9 + inspect * 19 + sink * 26 + Math.sin(t * 2.2 + seat) * 4;
             const casing = ctx.createLinearGradient(0, 119, 0, 330);
             casing.addColorStop(0, '#e8eff5');
             casing.addColorStop(0.35, '#8499ab');
@@ -665,13 +673,13 @@ export function drawShowdown(frame: number, film: Show) {
             const blink = hearing
                 ? Math.max(0, 1 - Math.abs(((t + seat * 0.9) % 3.9) - 0.17) / 0.14)
                 : pulse(onLeft ? 21.42 : 15.12, onLeft ? 22.02 : 15.74);
-            const watchBoard = hearing ? lookDown : pulse(16.9, 18.8) + pulse(25.1, 26.8);
+            const watchBoard = hearing ? lookDown : collision ? inspect : pulse(16.9, 18.8) + pulse(25.1, 26.8);
             for (const eye of [-1, 1]) {
-                const ex = eye * 39 + side * (17 - 12 * watchBoard);
-                const height = (31 + flinch * 13 - gesture * 9) * (1 - blink * 0.93);
+                const ex = eye * 39 + side * (17 - 12 * watchBoard - 17 * sink);
+                const height = (31 + flinch * 13 - gesture * 9 - 19 * sink) * (1 - blink * 0.93);
                 const ey = watchBoard * 20 - 12;
                 panel(ex - 9, ey - height / 2, 18, height, 9, accent);
-                const brow = eye * (gesture - flinch) * (refined ? -9 : 9);
+                const brow = eye * (gesture - flinch - 0.7 * sink) * (refined ? -9 : 9);
                 line(ex - 18, ey - 31 - brow, ex + 18, ey - 31 + brow, 6, accent);
             }
             for (let k = -6; k <= 6; k++) {

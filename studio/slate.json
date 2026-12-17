@@ -1,5 +1,12 @@
 [
   {
+    "id": "showdown-listener",
+    "asset": "match/showdown-listener",
+    "after": "showdown-reaction",
+    "impact": 66,
+    "hypothesis": "Shorten Claude's point and let Gemini read the second claim, glance back, then sink on the joke. Keep audio and evidence fixed. One local render, check whether the joke has space."
+  },
+  {
     "id": "showdown-reaction",
     "asset": "match/showdown-reaction",
     "after": "showdown-call",
