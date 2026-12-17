@@ -67,6 +67,12 @@ const pairs: Pair[] = [
         question: 'Which cut makes the change in score easier to follow without introducing a second interpretation?',
     },
     {
+        ids: ['five-series-3-replay', 'five-series-3-compact'],
+        start: 18,
+        duration: 6,
+        question: 'Which team won more with a lower card? Which version makes that easiest to see on first viewing?',
+    },
+    {
         ids: ['fourth-seat', 'pact-linear'],
         start: 33,
         duration: 11,

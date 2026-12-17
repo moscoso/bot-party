@@ -1,5 +1,19 @@
 [
   {
+    "id":"five-series-3-compact",
+    "asset":"match/five-series-3-compact",
+    "after":"five-series-3-split",
+    "impact":44,
+    "hypothesis":"Protect team names and hand rows during the two-round comparison at phone size. Keep commentary, scores and timing identical."
+  },
+  {
+    "id":"five-series-3-split",
+    "asset":"match/five-series-3-split",
+    "after":"five-series-3-replay",
+    "impact":44,
+    "hypothesis":"Show the last two winning bids beside their payouts through the callback. Can viewers see why a six was worth less than a five without losing the score? One local render with identical audio."
+  },
+  {
     "id":"desk-pause",
     "asset":"support/pause",
     "after":"counted-no",

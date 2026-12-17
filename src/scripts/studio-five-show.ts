@@ -22,6 +22,8 @@ export interface Match {
     finish?: boolean;
     callback?: boolean;
     replay?: boolean;
+    split?: boolean;
+    compact?: boolean;
     decisive?: { seat: number; card: number; opposing: number } | null;
     unusedCard?: boolean;
     preview?: boolean;
@@ -134,7 +136,7 @@ export function checkFive(film: Match) {
 }
 export function stageFive(edition: string) {
     const comeback = ['five-comeback', 'five-toys', 'five-encore'].includes(edition);
-    const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay|rivals|stakes)$/);
+    const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay|split|compact|rivals|stakes)$/);
     const plan = series ? seriesPlan(Number(series[1])) : null;
     const spare = edition !== 'five-classic';
     const equal = ['five-mirror', 'five-unused', 'five-preview', 'five-stack'].includes(edition);
@@ -160,9 +162,11 @@ export function stageFive(edition: string) {
         film.analysis = series[2] === 'analysis';
         if (series[2] === 'stakes') film.stakes = true;
         if (series[2] === 'rivals' || film.stakes) film.toySet = true;
-        if (['close', 'finish', 'callback', 'replay', 'rivals', 'stakes'].includes(series[2])) {
+        if (['close', 'finish', 'callback', 'replay', 'split', 'compact', 'rivals', 'stakes'].includes(series[2])) {
             film.replay = series[2] === 'replay';
-            film.callback = series[2] === 'callback' || film.replay;
+            film.compact = series[2] === 'compact';
+            film.split = series[2] === 'split' || film.compact;
+            film.callback = series[2] === 'callback' || film.replay || film.split;
             film.finish = series[2] === 'finish' || film.callback;
             film.close = true;
             film.decisive = plan?.last;
@@ -434,6 +438,33 @@ export function drawFive(frame: number, film: Match) {
             text('ROUND 6', 819, 382, 22, cream, 194);
             text('DOES NOT EXIST', 819, 412, 20, colors[1], 198);
         }
+    }
+    if (film.split && scored && previous && beat.caption.includes('spent a six')) {
+        // Keep the score and both hands visible. Compare winning bids only after the flip.
+        const firstWinner = previous.moves.indexOf(6);
+        const opacity = ease((age - 0.9) / 0.18);
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        if (film.compact) {
+            ctx.translate(480, 220);
+            ctx.scale(0.88, 0.96);
+            ctx.translate(-480, -220);
+        }
+        rect(160, 68, 640, 307, 24, ink);
+        text('WINNING BIDS', 480, 100, 25, cream, 400);
+        for (const seat of [0, 1]) {
+            const earlier = seat === firstWinner;
+            const round = earlier ? previous : r;
+            const x = seat === 0 ? 325 : 635;
+            const color = colors[seat];
+            text(earlier ? 'LAST ROUND' : 'THIS ROUND', x, 144, 23, color, 260);
+            rect(x - 98, 181, 88, 125, 12, color);
+            text(String(round.moves[seat]), x - 54, 241, 72, ink, 77);
+            text('+' + round.pot, x + 65, 223, 64, color, 126);
+            text(round.pot === 1 ? 'POINT' : 'POINTS', x + 65, 279, 22, cream, 115);
+            text(names[seat], x, 341, 24, color, 240);
+        }
+        ctx.restore();
     }
     if (film.replay && scored && previous && beat.caption.includes('spent a six')) {
         const seat = previous.moves.indexOf(6);
