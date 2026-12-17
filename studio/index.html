@@ -81,6 +81,7 @@ function compareShows(label,first,second,start=0){
  add($('trial'),'option',label)
 }
 compareShows('Comedy · last 10 seconds','support/snap','support/counted',29)
+compareShows('Comedy · the hesitation','support/counted','support/pause',34)
 compareShows('The Last Round · the odds','coaster/wager','coaster/clean-odds',14)
 for(const trial of cycles.filter(c=>c.stage==='report'&&/^coaster\/retake-[0-9a-f]{16}$/.test(c.asset))){
  compareShows('The Last Round · voice trial '+trial.id.slice(7,13),'coaster/wager',trial.asset,trial.listenFrom||0)
@@ -158,6 +159,11 @@ for(const item of cycles){
   watch.style.display='block'
  }
  if(item.seconds)add(panel,'p',item.seconds.toFixed(1)+'s · '+item.voiceLines+' voice lines · '+item.choices+' viewer prompts')
+ for(const sound of item.onsets||[]){
+  const link=add(panel,'a','Listen at '+sound.at+'s · short sound before speech, possibly intentional')
+  link.href='/'+item.asset+'.mp4#t='+Math.max(0,sound.at-1)
+  link.style.display='block'
+ }
  for(const review of [item.visualReview,item.review].filter(Boolean)){
   add(panel,'b',review.visual?(review.legacy?'Visual review · legacy, no media hash':'Visual review only'):'Audiovisual screening')
   add(panel,'p',review.verdict)

@@ -111,6 +111,12 @@ function cycleReports() {
             const file = directory + id + "/" + filename + ".json";
             if (!fs.existsSync(file)) continue;
             const trial = { ...read(file), stage: filename };
+            const onsets = directory + id + "/onsets.json";
+            if (filename === "report" && fs.existsSync(onsets)) {
+                const probe = read(onsets);
+                if (probe.hash === trial.sha256 && probe.asset === trial.asset && probe.probe === "speech-onset-v1")
+                    trial.onsets = probe.findings;
+            }
             if (filename === "report" && /^dissent\/dissent-[a-f0-9]{8}(-(inside|reference|spread))?$/.test(trial.asset)) {
                 const edit = read(root + "/" + trial.asset + ".json");
                 trial.interview = {

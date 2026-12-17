@@ -30,7 +30,7 @@ const directory = 'exports/studio/support/';
 const rate = 44100;
 
 /** The same performances and timing let the second ending change just the last joke. */
-export function scoreCall(variant: 'appeal' | 'callback' | 'vote' | 'snap' | 'counted'): Performance {
+export function scoreCall(variant: 'appeal' | 'callback' | 'vote' | 'snap' | 'counted' | 'pause'): Performance {
     const { takes }: { takes: Take[] } = JSON.parse(readFileSync(directory + 'takes.json', 'utf8'));
     const script = JSON.parse(readFileSync('studio/support.json', 'utf8'));
     const timeline: Cue[] = [];
@@ -44,7 +44,7 @@ export function scoreCall(variant: 'appeal' | 'callback' | 'vote' | 'snap' | 'co
         clock += take.duration + take.gap;
     }
     const last = timeline.at(-1)!;
-    const hardCut = variant === 'snap' || variant === 'counted';
+    const hardCut = variant === 'snap' || variant === 'counted' || variant === 'pause';
     clock = hardCut ? last.t + last.duration + (variant === 'snap' ? 0.05 : 0.85) : clock + 1.65;
     const track = new Float32Array(Math.ceil(clock * rate));
     function tone(at: number, length: number, hz: number, volume: number) {
@@ -72,6 +72,11 @@ export function scoreCall(variant: 'appeal' | 'callback' | 'vote' | 'snap' | 'co
         ]);
         const samples = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
         const rms = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+        // Isolate the desk's unplanned hesitation. Keep the original gain and question onset.
+        if (variant === 'pause' && cue.index === 14) {
+            if (cue.file !== '137410a7e2f86bb4.wav') throw Error('Recheck the hesitation against this performance');
+            samples.fill(0, 0, Math.round(rate * 0.32));
+        }
         const gain = Math.min(3, 0.13 / rms);
         for (let j = 0; j < samples.length; j++) {
             const position = Math.round(cue.t * rate) + j;
@@ -86,7 +91,7 @@ export function scoreCall(variant: 'appeal' | 'callback' | 'vote' | 'snap' | 'co
         }
     }
     if (!hardCut) for (const hz of [480, 620]) tone(clock - 1.46, 0.32, hz, 0.044);
-    if (variant === 'counted') {
+    if (variant === 'counted' || variant === 'pause') {
         // The system accepts her refusal as the first ballot.
         tone(last.t + 0.32, 0.08, 1175, 0.065);
         tone(last.t + 0.4, 0.12, 1568, 0.05);
@@ -114,8 +119,9 @@ export function drawCall(frame: number, show: Performance): string {
     const cue = [...show.timeline].reverse().find((c) => c.t <= time);
     const elapsed = time - (cue?.t || 0);
     const index = cue?.index ?? -1;
-    const closing = show.variant !== 'snap' && show.variant !== 'counted' && time >= show.clock - 1.6;
-    const counted = show.variant === 'counted' && index === 15 && elapsed >= 0.32;
+    const receipt = show.variant === 'counted' || show.variant === 'pause';
+    const closing = show.variant !== 'snap' && !receipt && time >= show.clock - 1.6;
+    const counted = receipt && index === 15 && elapsed >= 0.32;
     const ink = '#1b2642',
         sand = '#f3eedc',
         coral = '#fa694e',

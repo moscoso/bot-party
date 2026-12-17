@@ -1,5 +1,12 @@
 [
   {
+    "id":"desk-pause",
+    "asset":"support/pause",
+    "after":"counted-no",
+    "impact":45,
+    "hypothesis":"The speech onset probe found a small hesitation at 36.78 seconds. Compare the original against dead silence before the desk offers another ballot. Preserve the refusal, stamp and timing."
+  },
+  {
     "id":"clean-odds",
     "asset":"coaster/clean-odds",
     "after":"retake-f015dc9a4db124f0",

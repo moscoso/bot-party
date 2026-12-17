@@ -8,6 +8,7 @@ import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
 import { stageFive, drawFive, checkFive } from "../src/scripts/studio-five-show.ts";
 import { prepareSeries } from "../src/scripts/studio-five-producer.ts";
 import { measureHolds } from "../src/scripts/studio-holds.ts";
+import { inspectOnsets } from "../src/scripts/studio-onsets.ts";
 import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
 import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
@@ -235,6 +236,11 @@ async function work(task) {
             }
         }
         const result = evaluate(task);
+        try {
+            save(folder + "onsets.json", inspectOnsets(task.asset, result.sha256));
+        } catch (error) {
+            save(folder + "onsets-error.json", { reason: error.message.split("\n")[0].slice(0, 160) });
+        }
         try {
             save(folder + "holds.json", measureHolds(task.asset, result.sha256));
         } catch (error) {
