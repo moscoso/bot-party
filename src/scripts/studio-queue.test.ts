@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { comedyTrials, eligibleTrials, type Trial } from './studio-queue';
+import { comedyTrials, eligibleTrials, reviewTrials, type Trial } from './studio-queue';
+import { publicBallots } from './studio-casebook';
 
 const opening: Trial = { id: 'first', asset: 'quiz/recap', hypothesis: 'find repeats', impact: 5 };
 const sequel: Trial = {
@@ -12,6 +13,32 @@ const sequel: Trial = {
 };
 
 describe('continuous creative queue', () => {
+    it('binds each suggestion to the reviewed asset and its completed trial', () => {
+        const parent = { ...opening, asset: 'casebook/tight' };
+        const evidence = {
+            productionPath: 'exports/studio/casebook/tight.mp4',
+            recommendations: ['Try a distinct verdict'],
+            weaknesses: ['Missing a character turn'],
+        };
+        const trials = reviewTrials(parent, evidence);
+        expect(trials.map(trial => trial.asset)).toEqual(['casebook/floor', 'casebook/taunt']);
+        expect(trials.every(trial => trial.after === parent.id)).toBe(true);
+        expect(reviewTrials(opening, evidence)).toEqual([]);
+        expect(reviewTrials(parent, { ...evidence, recommendations: {}, weaknesses: null })).toEqual([]);
+    });
+
+    it('uses only public final votes and subsequent public reveals', () => {
+        const vote = { seq: 1, type: 'vote.cast', visibility: { scope: 'public' },
+            data: { ballot: 'final', voterId: 'A', choice: 'B' } };
+        const reveal = { seq: 2, type: 'player.revealed', visibility: { scope: 'public' },
+            data: { playerId: 'A', role: 'Villager' } };
+        expect(publicBallots([vote, reveal])).toEqual([
+            { voter: 'A', target: 'B', role: 'Villager', voteSeq: 1, revealSeq: 2 },
+        ]);
+        expect(() => publicBallots([vote, { ...reveal, visibility: { scope: 'private' } }])).toThrow();
+        expect(() => publicBallots([vote, { ...reveal, seq: 0 }])).toThrow();
+        expect(publicBallots([{ ...vote, visibility: { scope: 'private' } }, reveal])).toEqual([]);
+    });
     it('selects fixed experiments from review evidence and ignores unrelated recommendations', () => {
         const productionPath = 'exports/studio/support/vote.mp4';
         const recommendations = ['End immediately and add a vote-stamp payoff.', '../unexpected'];

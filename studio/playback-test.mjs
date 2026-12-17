@@ -48,6 +48,17 @@ try {
     await page.locator("#film").evaluate((video) => (video.currentTime = video.duration - 0.35));
     await page.waitForFunction(() => document.querySelector("#film").ended);
     assert.match(await page.locator("#after").innerText(), /3 of 3/);
+    await page.locator("#movies button").filter({hasText: "The Impossible Alibi"}).click();
+    if (await page.locator('option[value="casebook/sides"]').count()) {
+        await page.locator("#versions").selectOption("casebook/sides");
+        await page.waitForFunction(() => document.querySelector("#film").readyState >= 1);
+        await choose(19.6, 1);
+        await choose(31.5, 0);
+        await page.locator("#film").evaluate(video => video.currentTime = video.duration - 0.35);
+        await page.waitForFunction(() => document.querySelector("#film").ended);
+        assert.match(await page.locator("#after").innerText(), /2 of 2 correct/);
+        console.log("Mystery prompts and verdict scoring passed");
+    }
     const hearing = page.locator("#movies button").filter({ hasText: "Who Killed Blue?" });
     if (await hearing.count()) {
         await hearing.first().click();

@@ -34,6 +34,35 @@ export function comedyTrials(review: { productionPath?: string; recommendations?
     return trials;
 }
 
+interface Screening {
+    productionPath?: string;
+    recommendations?: unknown;
+    weaknesses?: unknown;
+}
+
+export function reviewTrials(parent: Trial, review: Screening): Trial[] {
+    if (review.productionPath !== 'exports/studio/' + parent.asset + '.mp4') return [];
+    if (parent.asset === 'support/vote') return comedyTrials(review).map(trial => ({ ...trial, after: parent.id }));
+    if (parent.asset !== 'casebook/tight') return [];
+    const suggestions = [review.recommendations, review.weaknesses]
+        .flatMap(value => Array.isArray(value) ? value : [])
+        .filter(value => typeof value === 'string').join(' ');
+    const trials: Trial[] = [];
+    if (/verdict|vote reveal/i.test(suggestions)) {
+        trials.push({
+            id: 'jury-floor', asset: 'casebook/floor', impact: 10, after: parent.id,
+            hypothesis: 'Hold the mix constant. Reveal who helped the wolves by flipping all eight ballots to roles.',
+        });
+    }
+    if (/character turn|reaction beat/i.test(suggestions)) {
+        trials.push({
+            id: 'last-laugh', asset: 'casebook/taunt', impact: 9, after: parent.id,
+            hypothesis: 'Restore the witness taunting the wolf before the vote. Does confidence make the defeat hurt?',
+        });
+    }
+    return trials;
+}
+
 interface Direction {
     kind: string;
     note: string;
@@ -74,10 +103,13 @@ export function eligibleTrials(
 export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     const slate: Trial[] = JSON.parse(readFileSync('studio/slate.json', 'utf8'));
     slate.push(...discoveries);
-    const review = join(root, 'cycles', 'revote', 'independent.json');
-    if (existsSync(review)) {
+    for (const parent of [...slate]) {
+        if (!/^[a-z0-9-]+$/.test(parent.id)) throw new Error('Invalid trial identifier');
+        const review = join(root, 'cycles', parent.id, 'independent.json');
+        if (!existsSync(review)) continue;
         try {
-            slate.push(...comedyTrials(JSON.parse(readFileSync(review, 'utf8'))));
+            const evidence = JSON.parse(readFileSync(review, 'utf8'));
+            if (evidence) slate.push(...reviewTrials(parent, evidence));
         } catch (error) {
             if (!(error instanceof SyntaxError)) throw error;
         }

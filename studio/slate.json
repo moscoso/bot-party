@@ -1,5 +1,12 @@
 [
   {
+    "id": "voting-blocs",
+    "asset": "casebook/sides",
+    "impact": 10,
+    "after": "last-laugh",
+    "hypothesis": "Distinguish the truthful starting Seer from the final Villager. Keep the taunt and audio fixed, show voting alliances and let viewers predict the verdict."
+  },
+  {
     "id": "quiz-recap",
     "asset": "quiz/recap",
     "impact": 9,

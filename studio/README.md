@@ -10,6 +10,8 @@ Save independent.json in the cycle directory with reviewer, model, version, orde
 
 ## Creative lab
 
+The queue checks independent reviews for each registered parent trial and matches the exact public asset path. There are currently two supported production families. The jury-cut review can unlock jury-floor and last-laugh. A subsequent voting-blocs trial shows the original Seer assignment alongside the final role and adds two dashboard questions. Compare tight against floor and taunt against sides for matched soundtracks. The player questions are separate from the MP4. The source for the retort is 504, responding to 486. Ballot and reveal references are stored with each entry in the film JSON.
+
 The screening room randomizes full editions and excerpts independently on each page load. The saved pair string records A followed by B. Keep personal responses separate from critic reviews. For the comedy comparison, both excerpts start at 29 seconds. Watch in both orders when evaluating a callback.
 
 For an example of review-driven production, see `comedyTrials` in `src/scripts/studio-queue.ts`. The revote review can unlock two predefined edits through its recommendations. Run `node studio/loop.mjs --dry` to check eligibility. A completed ID will stay closed. The rule handles only this one production. Review text cannot supply commands or paths. The lesson for future sketches is to let the picture contradict the dialogue. Preserve the refusal as spoken and let the actions of the help desk deliver the joke.

@@ -69,6 +69,10 @@ function change(){
  response.textContent=''
  answered=new Map()
  prompts=[]
+ if(path==='casebook/sides'){
+  prompts=[{time:19.45,resume:20.1,choices:['Claude-1','Claude-3'],text:'Whose story is impossible with only one Seer card?'},
+   {time:31.4,resume:31.87,choices:['Claude-1','GPT-2'],text:'Who will the group actually vote out?'}]
+ }
  if(path==='duel/fourth') prompts=[{time:37.5,resume:40.43,choices:['Vote GPT-1 · force a tie','Vote Claude-1 · stay together'],text:'If everyone votes as promised, your partner will vote Claude-1. A tie eliminates both suspects. What would you do?'}]
  if(['quiz/predict','quiz/sprint'].includes(path)){
   const fast=path.endsWith('sprint')
@@ -108,13 +112,18 @@ function addMovie(movie){
 films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
- const comedy=films.find(movie=>movie.poster==='support/vote')
- for(const [asset,label] of [['support/snap','Hard cut · 0:39'],['support/counted','The receipt · 0:40']]){
+ const editions=[
+  ['support/snap','Hard cut · 0:39'],['support/counted','The receipt · 0:40'],
+  ['casebook/floor','Open ballots · 0:47'],['casebook/taunt','Last laugh · 0:53'],
+  ['casebook/sides','You be the jury · 0:53']
+ ]
+ for(const [asset,label] of editions){
   if(!cycles.some(trial=>trial.asset===asset&&trial.stage==='report'))continue
-  if(current===comedy){
-   comedy.edits.push([asset,label])
+  const movie=films.find(movie=>movie.poster.startsWith(asset.split('/')[0]+'/'))
+  if(current===movie){
+   movie.edits.push([asset,label])
    get('versions').add(new Option(label,asset))
-  }else comedy.edits.unshift([asset,label])
+  }else movie.edits.unshift([asset,label])
  }
  const archives=new Map()
  for(const trial of cycles){
@@ -158,6 +167,9 @@ video.onended=()=>{
  if(asset.startsWith('quiz/')&&answered.size){
   const correct=prompts.filter(p=>answered.get(p)===p.answer).length
   response.textContent='You predicted '+correct+' of 3 guesses.'
+ }else if(asset==='casebook/sides'&&answered.size){
+  const score=Number(answered.get(prompts[0])===1)+Number(answered.get(prompts[1])===0)
+  response.textContent=score+' of 2 correct. Claude-3 claimed to hold the only Seer and see it in the center. The group voted out Claude-1 anyway.'
  }else if(asset==='duel/fourth'&&answered.get(prompts[0])<2){
   response.textContent=(answered.get(prompts[0])===0?'You chose the same tie as Claude-2. ':'You would have kept the real Seer alive. ')+'With the other votes unchanged, a 3–1 vote against Claude-1 would also have caught the wolf.'
  }

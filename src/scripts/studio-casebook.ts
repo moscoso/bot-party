@@ -19,6 +19,8 @@ interface Shot {
     offset: number;
 }
 interface Film {
+    clarifySwap?: boolean;
+    ballots?: Ballot[];
     timeline: Shot[];
     fps: number;
     clock: number;
@@ -28,6 +30,33 @@ interface Film {
 
 const directory = 'exports/studio/casebook/';
 const source = '216836d8-aa40-4e4d-91b7-93bf7cba6d62';
+
+interface Ballot {
+    voter: string;
+    target: string;
+    role: string;
+    voteSeq: number;
+    revealSeq: number;
+}
+
+interface PublicRecord {
+    seq: number;
+    type: string;
+    visibility: { scope: string };
+    data: Record<string, string>;
+}
+
+export function publicBallots(events: PublicRecord[]): Ballot[] {
+    const visible = events.filter(event => event.visibility.scope === 'public');
+    const votes = visible.filter(event => event.type === 'vote.cast' && event.data.ballot === 'final');
+    return votes.map(vote => {
+        const voter = vote.data.voterId;
+        const reveal = visible.find(event => event.type === 'player.revealed' &&
+            event.seq > vote.seq && event.data.playerId === voter);
+        assert(reveal?.data.role, 'Missing public role reveal for final ballot');
+        return { voter, target: vote.data.choice, role: reveal.data.role, voteSeq: vote.seq, revealSeq: reveal.seq };
+    });
+}
 
 export function stageCase(variant: string): Film {
     const takes: Speech[] = JSON.parse(readFileSync(directory + 'takes.json', 'utf8')).takes;
@@ -60,7 +89,9 @@ export function stageCase(variant: string): Film {
         timeline.push({ seq, id, t: clock, title, caption, speaker, file: id + '.mp3', duration, offset });
         clock += duration + 0.23;
     }
-    const tight = variant === 'tight';
+    const clarifySwap = variant === 'sides';
+    const showBallots = variant === 'floor' || variant === 'taunt' || clarifySwap;
+    const tight = variant === 'tight' || showBallots;
     if (variant === 'solve' || tight) narration(0, 'SPOT THE LIE');
     else {
         narration(8, 'THE IMPOSSIBLE ALIBI');
@@ -91,6 +122,10 @@ export function stageCase(variant: string): Film {
             'If Claude-3 really saw the Seer in the center, Claude-1 couldn’t have been the Seer who peeked GPT-2.',
             6.8,
         );
+    if (variant === 'taunt' || clarifySwap) {
+        excerpt(504, 'c7c2f7597e5cd0764bdb061e', 'CLAUDE-1', 'GPT-2 BACKS A VOTE AGAINST CLAUDE-1',
+            'Of course the wolf votes the Seer who caught him. Thanks for confirming, GPT-2.', 5.04);
+    }
     narration(5, 'CLAUDE-1 OUT');
     narration(6, 'CLAUDE-3 WAS THE MINION');
     narration(7, 'EARLIER');
@@ -109,7 +144,22 @@ export function stageCase(variant: string): Film {
         clock -= removed;
     }
     clock += 0.75;
-    const film = { timeline, fps: 18, clock, source, mode: script.mode };
+    const film: Film = { timeline, fps: 18, clock, source, mode: script.mode };
+    if (showBallots) {
+        const game = JSON.parse(readFileSync('data/games/' + source + '.json', 'utf8'));
+        film.ballots = publicBallots(game.events);
+        assert.equal(new Set(film.ballots.map(b => b.voter)).size, 8);
+        assert.equal(film.ballots.filter(b => b.target === 'Claude-1').length, 5);
+        assert.equal(film.ballots.filter(b => b.target === 'GPT-2').length, 3);
+        if (clarifySwap) {
+            const reveal = game.events.find((event: PublicRecord) =>
+                event.visibility.scope === 'public' && event.type === 'player.revealed' &&
+                event.data.playerId === 'Claude-1');
+            assert.equal(reveal.data.detail, 'dealt Seer');
+            assert.equal(reveal.data.role, 'Villager');
+            film.clarifySwap = true;
+        }
+    }
     const rate = 44100;
     const audio = new Float32Array(Math.ceil(clock * rate));
     for (const shot of timeline) {
@@ -210,6 +260,34 @@ export function drawCase(frame: number, film: Film) {
         const reveal = title === 'CENTER CARDS' ? 2.5 : 0.15;
         card(670, 'SEER', 0.08, reveal, 'CLAIMED CENTER');
         if (elapsed > reveal + 0.25) text(title === 'DID YOU CATCH IT?' ? '?' : '+', 480, 254, 72, paper);
+    } else if (film.ballots && (title === 'CLAUDE-1 OUT' || title.includes('MINION'))) {
+        // Everyone points at once. Keep each voter in place when their team is exposed.
+        const revealed = title.includes('MINION');
+        for (const [side, target] of ['Claude-1', 'GPT-2'].entries()) {
+            const x = 250 + 460 * side;
+            const votes = film.ballots.filter(ballot => ballot.target === target);
+            text(votes.length + ' AGAINST ' + target.toUpperCase(), x, 108, 30, '#ffc069');
+            const entry = revealed ? 0 : Math.exp(-elapsed * 13);
+            for (const [row, ballot] of votes.entries()) {
+                const y = 148 + row * 47;
+                const wolf = ['Werewolf', 'Minion'].includes(ballot.role);
+                const flipped = revealed && elapsed > 0.25 + row * 0.12;
+                const left = x - 200 + (side ? 1 : -1) * 460 * entry;
+                ctx.fillStyle = flipped && wolf ? red : paper;
+                ctx.fillRect(left, y - 26, 400, 40);
+                const color = flipped && wolf ? paper : ink;
+                text(ballot.voter, left + 92, y + 2, 25, color);
+                const label = film.clarifySwap && !wolf ? 'Village' : ballot.role;
+                text(flipped ? label : '●', left + 290, y + 2, 23, color, 195);
+            }
+        }
+        if (film.clarifySwap && !revealed && elapsed > 0.6) {
+            text('CLAUDE-1 WAS DEALT SEER', 710, 313, 26, paper);
+            text('THEN SWAPPED TO VILLAGER', 710, 350, 26, '#ffc069');
+        } else if (revealed && elapsed > 1.2) {
+            text('TWO VILLAGE VOTES', 710, 313, 29, paper);
+            text('HELPED THE WOLVES', 710, 350, 29, '#ffc069');
+        }
     } else if (title === 'CLAUDE-1 OUT') {
         card(300, '5 VOTES', -0.08, 0, 'CLAUDE-1');
         card(660, '3 VOTES', 0.08, 0.25, 'GPT-2');
