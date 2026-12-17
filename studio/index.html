@@ -33,7 +33,7 @@ function metric(title,value,detail){
 }
 metric('LAST 24 HOURS',day.renders+' cuts',day.failed+' failed trials · '+(day.seconds/60).toFixed(1)+' minutes of finished footage across versions')
 metric('RECORDED COST · 24 HOURS','$'+day.costUSD.toFixed(2)+' API',(day.workerSeconds/60).toFixed(1)+' minutes in successful workers. Separate voice generation and creative time excluded.')
-metric('INDEPENDENT SCREENING',desk.pendingReviews.length+' awaiting review',cycles.filter(c=>c.review).length+' reviews on file. These are critic judgments, not audience ratings.')
+metric('INDEPENDENT SCREENING',desk.pendingReviews.length+' awaiting audio review',cycles.filter(c=>c.review).length+' audiovisual · '+cycles.filter(c=>c.visualReview&&!c.review).length+' visual only. Critic judgments, not audience ratings.')
 add($('queue'),'strong',desk.state)
 if(desk.lastLab)add($('queue'),'p','Latest lab record · '+desk.lastLab.file.replace('.md','')+(desk.lastLab.skipped?' · Creative changes skipped':' · Run recorded'))
 for(const job of desk.queue)add($('queue'),'p',job.id+' · '+job.hypothesis)
@@ -58,6 +58,9 @@ compareShows('Comedy · last 10 seconds','support/snap','support/counted',29)
 compareShows('Word Race · complete match','match/rally','match/broadcast')
 compareShows('Last Bid · different prize rules','match/five-mirror','match/five-spare')
 compareShows('Last Bid · final play','match/five-mirror','match/five-unused',15)
+compareShows('Last Bid · the six','match/five-series-3-callback','match/five-series-3-replay',13)
+compareShows('The Alibi · opening','campaign/chain','campaign/plea')
+compareShows('The Alibi · swaps','campaign/alibi','campaign/exchange',18)
 for(const trial of cycles){
  const series=/^match\/five-series-(\d+)-call$/.exec(trial.asset)
  const ending=/^match\/five-series-(\d+)-finish$/.exec(trial.asset)
@@ -106,12 +109,12 @@ for(const item of cycles){
   watch.style.display='block'
  }
  if(item.seconds)add(panel,'p',item.seconds.toFixed(1)+'s · '+item.voiceLines+' voice lines · '+item.choices+' viewer prompts')
- if(item.review){
-  add(panel,'b','Independent screening')
-  add(panel,'p',item.review.verdict)
-  for(const suggestion of item.review.recommendations||[])add(panel,'p',suggestion)
-  add(panel,'small',item.review.limitations)
-  if(item.review.clockMismatch)add(panel,'p','Review timestamp is later than the saved file. Timing unverified.')
+ for(const review of [item.visualReview,item.review].filter(Boolean)){
+  add(panel,'b',review.visual?(review.legacy?'Visual review · legacy, no media hash':'Visual review only'):'Audiovisual screening')
+  add(panel,'p',review.verdict)
+  for(const suggestion of review.recommendations||[])add(panel,'p',suggestion)
+  add(panel,'small',review.limitations)
+  if(review.clockMismatch)add(panel,'p','Review timestamp is later than the saved file. Timing unverified.')
  }
 }
 for(const r of runs.sort((a,b)=>b.id.localeCompare(a.id))){

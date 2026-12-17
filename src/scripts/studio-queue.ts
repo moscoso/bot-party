@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { screeningEvidence } from './studio-reviews.ts';
 
 export interface Trial {
     id: string;
@@ -132,11 +133,16 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
                 });
             }
         }
-        const review = join(root, 'cycles', parent.id, 'independent.json');
-        if (!existsSync(review)) continue;
+        if (!existsSync(report)) continue;
         try {
-            const evidence = JSON.parse(readFileSync(review, 'utf8'));
-            if (evidence) slate.push(...reviewTrials(parent, evidence));
+            const production = JSON.parse(readFileSync(report, 'utf8'));
+            if (production.asset !== parent.asset) continue;
+            const { review, visualReview } = screeningEvidence(directory, production);
+            if (review || visualReview) slate.push(...reviewTrials(parent, {
+                productionPath: 'exports/studio/' + parent.asset + '.mp4',
+                recommendations: [...(review?.recommendations ?? []), ...(visualReview?.recommendations ?? [])],
+                weaknesses: [...(review?.weaknesses ?? []), ...(visualReview?.weaknesses ?? [])],
+            }));
         } catch (error) {
             if (!(error instanceof SyntaxError)) throw error;
         }

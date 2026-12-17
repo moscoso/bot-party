@@ -31,6 +31,7 @@ interface Cycle {
     seconds?: number;
     costUSD?: number;
     review?: { verdict: string };
+    visualReview?: { verdict: string; recommendations: string[]; legacy: boolean };
 }
 
 export interface Lead {
@@ -172,6 +173,12 @@ export function researchDesk(cycles: Cycle[], games = 'data/games', now = Date.n
             costUSD: recent.reduce((sum, c) => sum + (c.costUSD ?? 0), 0),
         },
         pendingReviews: reports.filter((c) => !c.review).map((c) => c.id),
+        visualFindings: reports
+            .filter((c) => c.visualReview && !c.review)
+            .map((c) => ({
+                id: c.id,
+                ...c.visualReview,
+            })),
         history: [...dates].sort(([a], [b]) => b.localeCompare(a)),
     };
 }

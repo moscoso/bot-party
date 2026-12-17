@@ -2,6 +2,7 @@ import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 
 import { randomInt, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { screeningEvidence } from './studio-reviews.ts';
 
 // Only completed, checksummed public films can be sampled. Never read a private replay lane.
 const [request, offset = '0', length = '8'] = process.argv
@@ -26,9 +27,10 @@ function candidates() {
         }
         if (!report || !/^[a-z]+\/[a-z0-9-]+$/.test(report.asset)) continue;
         if (!/^[a-f0-9]{64}$/.test(report.sha256) || !Number.isFinite(report.seconds) || report.seconds <= 0) continue;
-        if (request === '--pending' && existsSync(folder + 'independent.json')) continue;
-        if (request === '--pending' && process.argv.includes('--visual') && existsSync(folder + 'visual-only.json'))
-            continue;
+        if (request === '--pending') {
+            const { review, visualReview } = screeningEvidence(folder, report);
+            if (review || (process.argv.includes('--visual') && visualReview)) continue;
+        }
         // Separate cycle IDs can refer to identical media.
         const key = createHash('sha256')
             .update(id + ':' + report.sha256)
@@ -37,7 +39,7 @@ function candidates() {
             id,
             ticket: 'blind-' + key.slice(0, 20),
             seconds: report.seconds,
-            match: report.asset.startsWith('match/'),
+            match: /^(match|campaign)\//.test(report.asset),
         });
     }
     return films;

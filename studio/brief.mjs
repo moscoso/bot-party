@@ -1,3 +1,4 @@
+import { screeningEvidence } from '../src/scripts/studio-reviews.ts';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { researchDesk } from '../src/scripts/studio-desk.ts';
@@ -12,15 +13,7 @@ for (const id of readdirSync(directory)) {
         const file = join(directory, id, stage + '.json');
         if (!existsSync(file)) continue;
         const trial = JSON.parse(readFileSync(file, 'utf8'));
-        const review = join(directory, id, 'independent.json');
-        if (stage === 'report' && existsSync(review)) {
-            try {
-                const record = JSON.parse(readFileSync(review, 'utf8'));
-                if (record.productionPath === 'exports/studio/' + trial.asset + '.mp4') trial.review = record;
-            } catch {
-                // Reviewer may still be writing.
-            }
-        }
+        if (stage === "report") Object.assign(trial, screeningEvidence(join(directory, id), trial));
         cycles.push({ ...trial, stage });
         break;
     }

@@ -1,3 +1,4 @@
+import { screeningEvidence } from '../src/scripts/studio-reviews.ts';
 import { pending } from "./discovery.mjs";
 import { researchDesk } from "../src/scripts/studio-desk.ts";
 import http from "node:http";
@@ -47,7 +48,7 @@ const server = http.createServer(async (req, res) => {
             const runs = [];
             for (const d of fs
                 .readdirSync(root)
-                .filter((x) => /^(pilot|gaze|duel|quiz|support|casebook|coaster|match|dissent|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)$/.test(x))) {
+                .filter((x) => /^(pilot|gaze|duel|quiz|support|casebook|coaster|match|campaign|dissent|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)$/.test(x))) {
                 const get = (n) =>
                     fs.existsSync(root + "/" + d + "/" + n + ".json") ? read(root + "/" + d + "/" + n + ".json") : null;
                 const report = get("report");
@@ -79,7 +80,7 @@ const server = http.createServer(async (req, res) => {
                     .replace('<main id="shows"></main>', () => fs.readFileSync("studio/player.html", "utf8")),
             );
         }
-        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|coaster|match|dissent|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
+        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|coaster|match|campaign|dissent|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
             throw Error();
         const size = fs.statSync(root + p).size;
         const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
@@ -129,22 +130,7 @@ function cycleReports() {
                     trial.movement = { quiet: pair.quietOpen, loud: pair.loudOpen };
                 }
             }
-            const reviewFile = directory + id + "/independent.json";
-            if (filename === "report" && fs.existsSync(reviewFile)) {
-                try {
-                    const review = read(reviewFile);
-                    if (review.productionPath === root + "/" + trial.asset + ".mp4") {
-                        trial.review = {
-                            verdict: review.verdict,
-                            limitations: review.limitations,
-                            recommendations: review.recommendations,
-                            clockMismatch: Date.parse(review.reviewedAtUtc) > fs.statSync(reviewFile).mtimeMs + 60000,
-                        };
-                    }
-                } catch {
-                    // A reviewer may still be writing. Retry on the next page load.
-                }
-            }
+            if (filename === "report") Object.assign(trial, screeningEvidence(directory + id, trial, root));
             reports.push(trial);
             break;
         }

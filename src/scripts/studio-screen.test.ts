@@ -28,7 +28,18 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
                 join(folder, 'report.json'),
                 id === 'partial' ? '{' : JSON.stringify({ asset, sha256, seconds: 5 }),
             );
-            if (id === 'seen') writeFileSync(join(folder, 'independent.json'), '{}');
+            if (id === 'seen')
+                writeFileSync(
+                    join(folder, 'independent.json'),
+                    JSON.stringify({
+                        productionPath: 'exports/studio/match/seen.mp4',
+                        hash: sha256,
+                        windows: ['0–5'],
+                        scores: { sound: 3 },
+                        verdict: 'tested',
+                        limitations: 'fixture',
+                    }),
+                );
         }
         const tickets = run('--pending');
         expect(tickets).toHaveLength(3);
@@ -36,9 +47,23 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
         const ids = tickets.map(({ ticket }: { ticket: string }) => run(ticket, '--reveal').id);
         expect(ids.slice(0, 2).sort()).toEqual(['one', 'two']);
         expect(ids[2]).toBe('other');
-        writeFileSync(join(root, 'cycles/other/visual-only.json'), '{}');
+        const visual = {
+            productionPath: 'exports/studio/quiz/other.mp4',
+            windows: ['0–5'],
+            scores: { performances: null },
+            verdict: 'tested',
+            limitations: 'fixture',
+        };
+        writeFileSync(join(root, 'cycles/other/visual-only.json'), JSON.stringify({ ...visual, hash: 'wrong' }));
+        expect(run('--pending', '--visual')).toHaveLength(3);
+        writeFileSync(join(root, 'cycles/other/independent.json'), JSON.stringify(visual));
         expect(run('--pending', '--visual')).toHaveLength(2);
         expect(run('--pending')).toHaveLength(3);
+        writeFileSync(
+            join(root, 'cycles/other/audiovisual.json'),
+            JSON.stringify({ ...visual, hash: sha256, scores: { sound: 4 } }),
+        );
+        expect(run('--pending')).toHaveLength(2);
         writeFileSync(join(root, 'quiz/other.mp4'), 'changed');
         expect(() => run(tickets[2].ticket, '--reveal')).toThrow(/changed/);
         writeFileSync(join(root, 'STOP'), '');
