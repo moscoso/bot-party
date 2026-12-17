@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eligibleTrials, type Trial } from './studio-queue';
+import { comedyTrials, eligibleTrials, type Trial } from './studio-queue';
 
 const opening: Trial = { id: 'first', asset: 'quiz/recap', hypothesis: 'find repeats', impact: 5 };
 const sequel: Trial = {
@@ -12,6 +12,15 @@ const sequel: Trial = {
 };
 
 describe('continuous creative queue', () => {
+    it('selects fixed experiments from review evidence and ignores unrelated recommendations', () => {
+        const productionPath = 'exports/studio/support/vote.mp4';
+        const recommendations = ['End immediately and add a vote-stamp payoff.', '../unexpected'];
+        const trials = comedyTrials({ productionPath, recommendations });
+        expect(trials.map(trial => trial.asset)).toEqual(['support/snap', 'support/counted']);
+        expect(comedyTrials({ productionPath: 'other', recommendations })).toEqual([]);
+        expect(comedyTrials({ productionPath, recommendations: ['Use a new character'] })).toEqual([]);
+        expect(eligibleTrials(trials, new Map(), new Set(), [])).toEqual([]);
+    });
     it('unlocks a follow-up immediately after supporting evidence arrives', () => {
         const completed = new Map<string, { flags: string[] }>();
         const next = () => eligibleTrials([opening, sequel], completed, new Set(), []).map((t) => t.id);

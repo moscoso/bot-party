@@ -14,6 +14,26 @@ interface Evidence {
     flags: string[];
 }
 
+/** Review text can select a known experiment, never an executable or an output path. */
+export function comedyTrials(review: { productionPath?: string; recommendations?: unknown }): Trial[] {
+    if (review.productionPath !== 'exports/studio/support/vote.mp4' || !Array.isArray(review.recommendations)) return [];
+    const notes = review.recommendations.filter(value => typeof value === 'string').join(' ');
+    const trials: Trial[] = [];
+    if (/end immediately|hard cut|cut immediately/i.test(notes)) {
+        trials.push({
+            id: 'hard-stop', asset: 'support/snap', after: 'revote', impact: 10,
+            hypothesis: 'End on the refusal. Preserve all sixteen takes and remove the disconnect tone and card.',
+        });
+    }
+    if (/vote.stamp|ballot stamp/i.test(notes)) {
+        trials.push({
+            id: 'counted-no', asset: 'support/counted', after: 'revote', impact: 9,
+            hypothesis: 'Turn the refusal into a recorded vote. Can a visual contradiction beat the hard cut?',
+        });
+    }
+    return trials;
+}
+
 interface Direction {
     kind: string;
     note: string;
@@ -54,6 +74,14 @@ export function eligibleTrials(
 export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     const slate: Trial[] = JSON.parse(readFileSync('studio/slate.json', 'utf8'));
     slate.push(...discoveries);
+    const review = join(root, 'cycles', 'revote', 'independent.json');
+    if (existsSync(review)) {
+        try {
+            slate.push(...comedyTrials(JSON.parse(readFileSync(review, 'utf8'))));
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+        }
+    }
     const completed = new Map<string, Evidence>();
     const failed = new Set<string>();
     for (const trial of slate) {

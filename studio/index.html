@@ -5,7 +5,10 @@
 </style>
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
-<section id=lab><div class=row><h2>Screening room</h2><select id=trial aria-label="Comparison"></select></div><div class=row><b>A &nbsp; / &nbsp; LEFT</b><small>SAME VOICE &nbsp; • &nbsp; 12 FPS</small><b>B &nbsp; / &nbsp; RIGHT</b></div><video id=screen preload=auto controls></video>
+<section id=lab><div class=row><h2>Screening room</h2><select id=trial aria-label="Comparison"></select></div>
+<div id="matched" class=row><b>A &nbsp; / &nbsp; LEFT</b><small>SAME VOICE &nbsp; • &nbsp; 12 FPS</small><b>B &nbsp; / &nbsp; RIGHT</b></div>
+<div id="switcher" class=row><button id="playA">Play A</button><strong id="playing"></strong><button id="playB">Play B</button></div>
+<video id=screen preload=metadata controls></video>
 <article><div class=row><select id=choice aria-label="Preferred cut"><option>Skip</option><option>A</option><option>B</option><option>Neither</option></select><label><input type=checkbox id=again> Would watch again</label><select id=kind aria-label="Note type"><option>Preference</option><option>Instruction</option><option>Experiment</option><option>Observation</option></select></div>
 <textarea id=note placeholder="What landed? What should we try next?" maxlength=900></textarea><div class=row><button id=send>Save direction</button><span id=saved></span><details id=key><summary>Reveal versions</summary><div id=answer></div></details></div></article><div id=notes></div></section>
 <section id=daily><h2>Morning report</h2><div id=history class=grid></div><h2>Research notebook</h2><div id=lessons></div></section>
@@ -16,6 +19,17 @@ const $=id=>document.getElementById(id)
 const {runs,findings,notes,cycles}=await fetch('/data').then(r=>r.json())
 function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 const pairs=[]
+function compareShows(label,first,second,start=0){
+ if(![first,second].every(asset=>cycles.some(c=>c.stage==='report'&&c.asset===asset)))return
+ const [left,right]=crypto.getRandomValues(new Uint8Array(1))[0]<128?[first,second]:[second,first]
+ pairs.push({run:'shows',name:left+' vs '+right,left,right,start})
+ add($('trial'),'option',label)
+}
+compareShows('Comedy · last 10 seconds','support/snap','support/counted',29)
+compareShows('Comedy · full episode','support/vote','support/counted')
+compareShows('Mystery · full episode','casebook/tight','casebook/irony')
+compareShows('Thriller · full episode','duel/fourth','duel/promise')
+compareShows('Hearing · full episode','archive/hearing-b-c84d2380-jury','archive/hearing-b-c84d2380')
 for(const item of cycles){
  const panel=add($('history'),'article','')
  add(panel,'b',item.id.toUpperCase())
@@ -57,11 +71,36 @@ for(const r of runs.sort((a,b)=>b.id.localeCompare(a.id))){
  add(detail,'small',c.model+' v'+c.version+' · '+severity+' · '+confidence+' confidence')
  }
 }
-function select(){const p=pairs[$('trial').selectedIndex];$('key').open=false;$('screen').src='/'+p.run+'/'+p.name+'.mp4';$('answer').textContent='A = '+p.left+'   /   B = '+p.right;$('choice').selectedIndex=0;$('again').checked=false}
+function select(){
+ const p=pairs[$('trial').selectedIndex]
+ const episode=p.run==='shows'
+ $('matched').style.display=episode?'none':'flex'
+ $('switcher').style.display=episode?'flex':'none'
+ $('key').open=false
+ const screen=$('screen')
+ function loadSide(side,play){
+  $('playing').textContent='Cut '+side
+  const asset=side==='A'?p.left:p.right
+  screen.src='/'+asset+'.mp4#t='+p.start
+  if(play)screen.play().catch(()=>{$('playing').textContent='Press play for '+side})
+ }
+ if(episode){
+  $('playA').onclick=()=>loadSide('A',true)
+  $('playB').onclick=()=>loadSide('B',true)
+  loadSide('A',false)
+ }else screen.src='/'+p.run+'/'+p.name+'.mp4'
+ $('answer').textContent='A = '+p.left+'   /   B = '+p.right
+ $('choice').selectedIndex=0
+ $('again').checked=false
+ $('saved').textContent=''
+}
 $('trial').onchange=select
 if(pairs.length)select()
 for(const f of findings){add($('lessons'),'b',f.id.toUpperCase()+' / '+f.verdict);add($('lessons'),'p',f.evidence);for(const q of f.queue)add($('lessons'),'div','Next • '+q.id+' · impact '+q.impact+' · confidence '+q.confidence)}
-function show(n){add($('notes'),'div',n.kind+' · '+n.run+' / '+n.pair+' · '+n.choice+' '+n.note).className='line'}
+function show(n){
+ const label=n.run==='shows'?'Blind show comparison':n.run+' / '+n.pair
+ add($('notes'),'div',n.kind+' · '+label+' · '+n.choice+' '+n.note).className='line'
+}
 notes.forEach(show)
 $('send').onclick=async()=>{
  const p=pairs[$('trial').selectedIndex]

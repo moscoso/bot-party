@@ -80,6 +80,7 @@ function change(){
  get('playAlong').style.display=prompts.length?'block':'none'
 }
 function movieLabel(){
+ if(asset.startsWith('archive/'))return 'Secret Hitler · edited game audio'
  if(asset.startsWith('casebook/'))return 'Recorded excerpts · original commentary'
  if(asset.startsWith('support/'))return 'Original script · local synthetic cast'
  return asset.startsWith('quiz/')?'Word association · recorded play':'One Night Werewolf · recorded play'
@@ -107,6 +108,14 @@ function addMovie(movie){
 films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
+ const comedy=films.find(movie=>movie.poster==='support/vote')
+ for(const [asset,label] of [['support/snap','Hard cut · 0:39'],['support/counted','The receipt · 0:40']]){
+  if(!cycles.some(trial=>trial.asset===asset&&trial.stage==='report'))continue
+  if(current===comedy){
+   comedy.edits.push([asset,label])
+   get('versions').add(new Option(label,asset))
+  }else comedy.edits.unshift([asset,label])
+ }
  const archives=new Map()
  for(const trial of cycles){
   if(trial.stage!=='report'||!/^archive\/hearing-[a-z0-9-]+$/.test(trial.asset)||!trial.story)continue

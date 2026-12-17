@@ -10,6 +10,10 @@ Save independent.json in the cycle directory with reviewer, model, version, orde
 
 ## Creative lab
 
+The screening room randomizes full editions and excerpts independently on each page load. The saved pair string records A followed by B. Keep personal responses separate from critic reviews. For the comedy comparison, both excerpts start at 29 seconds. Watch in both orders when evaluating a callback.
+
+For an example of review-driven production, see `comedyTrials` in `src/scripts/studio-queue.ts`. The revote review can unlock two predefined edits through its recommendations. Run `node studio/loop.mjs --dry` to check eligibility. A completed ID will stay closed. The rule handles only this one production. Review text cannot supply commands or paths. The lesson for future sketches is to let the picture contradict the dialogue. Preserve the refusal as spoken and let the actions of the help desk deliver the joke.
+
 Read the latest user steering, AGENTS.md, studio/findings.json, exports/studio/cycles reports, independent reviews and exports/studio/feedback.jsonl if present. Discover unexplored stories in data/games. Work from laughter, stakes, reversals and baffling choices. Watch and listen, then change one important variable or design a fully different alternative. Avoid a succession of tiny visual tweaks. Preserve the source. Distinguish raw excerpts, reordering, original editorial material and fiction.
 
 Acquire an exclusive writer lease before changing studio files with New-Item -ItemType File -Path exports/studio/lab.lock -ErrorAction Stop. Write your unique run identifier and UTC start time there. Skip a competing live lab. Only release your own lease in finally. If an abandoned lease is suspected, verify the originating session first. Production uses its own worker.lock with PID and runs serially. Do not commit runtime assets or overwrite human edits.

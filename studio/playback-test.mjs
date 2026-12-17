@@ -8,6 +8,26 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("http://127.0.0.1:4187/");
     await page.waitForSelector("#movies button");
+    await page.waitForSelector("#trial option", { state: "attached" });
+    if (await page.locator("#trial").inputValue() === "Comedy · last 10 seconds") {
+        const paths = new Set();
+        for (const side of ["A", "B"]) {
+            await page.locator("#play" + side).click();
+            await page.waitForFunction(() => {
+                const screen = document.querySelector("#screen");
+                return !screen.paused && screen.currentTime >= 29 && screen.currentTime < 31;
+            }, null, {timeout: 5000});
+            paths.add(await page.locator("#screen").evaluate(video => video.currentSrc));
+        }
+        assert.equal(paths.size, 2);
+        assert.equal(await page.locator("#key").evaluate(key => key.open), false);
+        await page.locator("#screen").evaluate(video => video.pause());
+        await page.locator("#trial").selectOption({label: "Comedy · full episode"});
+        await page.waitForFunction(() => document.querySelector("#screen").readyState >= 1);
+        assert.equal(await page.locator("#screen").evaluate(video => video.currentTime), 0);
+        console.log("Blind endings played at 29s, full episode resets to zero");
+        await page.evaluate(() => window.scrollTo(0, 0));
+    }
     await page.screenshot({ path: "exports/studio/screening.jpg" });
     async function choose(time, index) {
         await page.locator("#film").evaluate((video, seconds) => {

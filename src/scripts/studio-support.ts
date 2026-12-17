@@ -30,20 +30,22 @@ const directory = 'exports/studio/support/';
 const rate = 44100;
 
 /** The same performances and timing let the second ending change just the last joke. */
-export function scoreCall(variant: 'appeal' | 'callback' | 'vote'): Performance {
+export function scoreCall(variant: 'appeal' | 'callback' | 'vote' | 'snap' | 'counted'): Performance {
     const { takes }: { takes: Take[] } = JSON.parse(readFileSync(directory + 'takes.json', 'utf8'));
     const script = JSON.parse(readFileSync('studio/support.json', 'utf8'));
     const timeline: Cue[] = [];
     let clock = 1.15;
     for (const [index, take] of takes.entries()) {
-        if (index >= 14 && variant !== 'vote') break;
+        if (index >= 14 && (variant === 'appeal' || variant === 'callback')) break;
         if (take.text !== script.lines[index][1] || !/^[a-f0-9]{16}\.wav$/.test(take.file)) {
             throw new Error('Script and cached performance disagree');
         }
         timeline.push({ ...take, index, t: clock, level: [] });
         clock += take.duration + take.gap;
     }
-    clock += 1.65;
+    const last = timeline.at(-1)!;
+    const hardCut = variant === 'snap' || variant === 'counted';
+    clock = hardCut ? last.t + last.duration + (variant === 'snap' ? 0.05 : 0.85) : clock + 1.65;
     const track = new Float32Array(Math.ceil(clock * rate));
     function tone(at: number, length: number, hz: number, volume: number) {
         for (let frame = 0; frame < length * rate; frame++) {
@@ -83,7 +85,12 @@ export function scoreCall(variant: 'appeal' | 'callback' | 'vote'): Performance 
                 tone(cue.t + cue.duration + 0.09 * step, 0.076, hz, 0.048);
         }
     }
-    for (const hz of [480, 620]) tone(clock - 1.46, 0.32, hz, 0.044);
+    if (!hardCut) for (const hz of [480, 620]) tone(clock - 1.46, 0.32, hz, 0.044);
+    if (variant === 'counted') {
+        // The system accepts her refusal as the first ballot.
+        tone(last.t + 0.32, 0.08, 1175, 0.065);
+        tone(last.t + 0.4, 0.12, 1568, 0.05);
+    }
     const performance = {
         variant,
         timeline,
@@ -107,7 +114,8 @@ export function drawCall(frame: number, show: Performance): string {
     const cue = [...show.timeline].reverse().find((c) => c.t <= time);
     const elapsed = time - (cue?.t || 0);
     const index = cue?.index ?? -1;
-    const closing = time >= show.clock - 1.6;
+    const closing = show.variant !== 'snap' && show.variant !== 'counted' && time >= show.clock - 1.6;
+    const counted = show.variant === 'counted' && index === 15 && elapsed >= 0.32;
     const ink = '#1b2642',
         sand = '#f3eedc',
         coral = '#fa694e',
@@ -172,10 +180,15 @@ export function drawCall(frame: number, show: Performance): string {
         ctx.save();
         ctx.translate(622, 241);
         ctx.rotate(-0.102);
+        if (counted) {
+            const scale = 1 + 0.25 * Math.exp(-20 * (elapsed - 0.32));
+            ctx.scale(scale, scale);
+        }
         box(-225, -62, 450, 124, coral);
         box(-218, -55, 436, 110, sand);
         ctx.textAlign = 'center';
-        text(closing ? 'CASE CLOSED' : 'NEW BALLOT?', 0, 15, 50, '#bd3325', 'Arial Black', 405);
+        const stamp = counted ? 'VOTE RECORDED' : closing ? 'CASE CLOSED' : 'NEW BALLOT?';
+        text(stamp, 0, 15, 50, '#bd3325', 'Arial Black', 405);
         ctx.restore();
     }
     const words = closing ? 'Thank you for winning.' : cue?.text || 'Please hold.';
