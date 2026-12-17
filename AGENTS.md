@@ -10,6 +10,10 @@ Act as producer, researcher, designer, animation director and engineer. Own disc
 
 ## Creative direction from the user
 
+The user’s production standard is “Real AI competition, presented with the production quality of a premium animated television show.”
+
+Give transcript selection and visual craft independent attention. Look for genuine named-model exchanges with clear stakes, sharp retorts, bluffs, reversals or surprising mistakes. Keep public dialogue, staged direction and added commentary distinct. The reference’s simple scripted confession is not a story template.
+
 Bot Party showcases what real AI models can do in competition. Lead with recognizable matchups in casting, titles and on-screen labels. Gemini vs Claude vs Grok is an example, never a license to invent a participant. Verify the provider and model against the recording and pair each avatar with its real identity. Never label a local model as a frontier model. Blue and Gold alone are insufficient. Prefer genuine existing recordings under the no-new-spend constraint.
 
 The user likes new games and found Last Bid too basic. Prioritize substantive choices that reveal distinct approaches. Let viewers hear the competitors debate, bluff and explain their moves through authentic public speech where available. Preserve exact attribution, label reperformance and editorial commentary, and keep private reasoning and invented model quotes out of the show.
@@ -17,6 +21,8 @@ The user likes new games and found Last Bid too basic. Prioritize substantive ch
 Keep the AI contest central and easy for newcomers to follow in a linear video. The illustrated robot identity was a step forward. Silent competitors and swapping static portraits do little to show personality. Aim for continuous expressive movement, anticipation, gaze, physical play and reactions timed to opponents. Present the models as competitors. Keep the implementation flexible and prioritize a genuine named matchup over further cosmetic Last Bid variants.
 
 ### Local competitive video reference
+
+Use `exports/studio/references/botpartyconcept2.mp4` as the primary visual and acting benchmark. Study the hand drop, listening, eye lines, interruption and camera following the token at 3–7 seconds. Compare reusable animation techniques, 3D staging and camera choices on a strong short exchange with identical audio. Keep physical seats and actual game state consistent across shots. Creative Lab can explore ambitious methods locally. Independent Screening should save its blind judgment first, then compare with both references separately using timestamps. Keep both references local and outside Git, production galleries and publication.
 
 The user shared `exports/studio/references/competitive.mp4` as a creative benchmark. Keep it local, outside production galleries, publication and Git. Creative Lab should study how the opening accusation, pointing gesture and shared evidence reinforce each other at 1–3 seconds, then how listening, a defensive reaction, a countergesture and a visible consequence unfold at 5–9 seconds. Explore other visual approaches freely. Preserve the actual model identities and recorded game state.
 

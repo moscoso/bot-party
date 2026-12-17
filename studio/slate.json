@@ -1,5 +1,12 @@
 [
   {
+    "id": "discard-cinema",
+    "asset": "match/discard-cinema",
+    "after": "discard-cover",
+    "impact": 70,
+    "hypothesis": "Replace seconds 10–24.83 with an offline 3D exchange. Follow the physical blue card to GPT-2’s reaction while Claude speaks. Match soundtrack exactly, keep seats fixed, check framing and listener timing."
+  },
+  {
     "id": "discard-cover",
     "asset": "match/discard-cover",
     "after": "discard-table",
