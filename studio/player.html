@@ -123,6 +123,16 @@ function addMovie(movie){
 films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
+ const bids=[]
+ for(const [asset,label] of [['match/five-unused','The last card'],['match/five-mirror','One point per round'],['match/five-classic','Five cards'],['match/five-spare','Six cards']]){
+  const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')
+  if(trial)bids.push([asset,label+' · '+Math.round(trial.seconds)+'s'])
+ }
+ if(bids.length){
+  addMovie({title:'Last Bid',format:'NEW GAME   /   LOCAL QWEN DUEL',poster:bids[0][0],edits:bids,
+   copy:'Two copies of Qwen 1.5B get different strategy prompts. Higher card takes the points. Ties carry forward. Three separate games with scripted commentary.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  const theatre=[]
  for(const [asset,label] of [['match/orbit-theatre-cards','Cards · 3 exchanges'],['match/orbit-theatre-short-sync','Spotlight · voice animation'],['match/orbit-theatre-short','Spotlight · 4 exchanges'],['match/orbit-theatre','Full game · 7 exchanges']]){
   const trial=cycles.find(c=>c.asset===asset&&c.stage==='report')

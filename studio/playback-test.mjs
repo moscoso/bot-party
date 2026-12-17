@@ -63,6 +63,19 @@ try {
         }
         console.log("Linear matches loaded and sought to match point", editions);
     }
+    const bids = page.locator("#movies button").filter({hasText:"Last Bid"});
+    if (await bids.count()) {
+        await bids.click();
+        const choices = await page.locator("#versions option").evaluateAll(options => options.map(o => o.value));
+        for (const asset of choices) {
+            await page.locator("#versions").selectOption(asset);
+            await page.waitForFunction(path => {
+                const video = document.querySelector("#film");
+                return video.currentSrc.includes(path + ".mp4") && video.duration > 20;
+            }, asset);
+        }
+        console.log("Local Qwen matches loaded", choices);
+    }
     const theatre = page.locator("#movies button").filter({hasText:"The Lighting Test"});
     if (await theatre.count()) {
         await theatre.click();

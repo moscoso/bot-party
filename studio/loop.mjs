@@ -5,6 +5,7 @@ import { read, ff, line } from "./capture.mjs";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
 import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
 import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
+import { stageFive, drawFive, checkFive } from "../src/scripts/studio-five-show.ts";
 import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
 import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
@@ -30,8 +31,10 @@ function evaluate(task) {
     const samples = new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2);
     const seconds = samples.length / 8000;
     assert(Math.abs(seconds - edl.clock) < 0.18 && samples.some((x) => Math.abs(x) > 200));
-    const game = read("data/games/" + edl.source + ".json");
-    if(task.asset.startsWith("match/orbit-")) validateOrbit(edl,game);
+    const cardGame = task.asset.startsWith("match/five-");
+    const game = cardGame ? null : read("data/games/" + edl.source + ".json");
+    if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("match/orbit-")) validateOrbit(edl,game);
     else if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
@@ -124,7 +127,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset.startsWith("match/orbit-")) await encode(root + task.asset, stageOrbit(task.asset.split("/")[1]), drawOrbit);
+                    if (task.asset.startsWith("match/five-")) await encode(root + task.asset, stageFive(task.asset.split("/")[1]), drawFive);
+                    else if (task.asset.startsWith("match/orbit-")) await encode(root + task.asset, stageOrbit(task.asset.split("/")[1]), drawOrbit);
                     else if (task.asset.startsWith("match/")) await encode(root + task.asset, stageMatch(task.asset.split("/")[1],line), drawMatch);
                     else if (task.asset.startsWith("dissent/")) await encode(root + task.asset, stageDissent(task), drawDissent);
                     else if (task.asset.startsWith("archive/")) await produceHearing(task);

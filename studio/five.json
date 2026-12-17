@@ -1,0 +1,179 @@
+{
+  "seed": 32321,
+  "voices": {
+    "host": [
+      "aiden",
+      "English. Quick, conversational sports commentator watching a tense card duel."
+    ]
+  },
+  "lines": [
+    [
+      "host",
+      "Two copies of the same A I. High card takes the points. Play each card once.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Blue saves the four. Gold spends it for two points.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Two fives! A tie rolls the prize over.",
+      0.15,
+      "Excited and surprised."
+    ],
+    [
+      "host",
+      "Now there’s five on the table.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Remember that four? Blue cashes it in.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Gold needs this one.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "They both played two. Eight points in the last round!",
+      0.15,
+      "Excited and surprised."
+    ],
+    [
+      "host",
+      "One card left each. Oh, no.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Two ones. The pot disappears. Blue wins, five to two.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Run it back. Same prizes. This time, six cards for five rounds.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Five points. Both still have a six.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "You have got to be kidding me.",
+      0.15,
+      "Incredulous, lower your voice."
+    ],
+    [
+      "host",
+      "Ten points on one card. Gold already spent the four. Blue still has it.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Four beats three! The cheapest win of the night just cost Gold the match.",
+      0.15,
+      "Excited and surprised."
+    ],
+    [
+      "host",
+      "Three points left. A victory lap for Blue.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Thirteen to two. That first four was expensive.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Gold wins two points. Keep an eye on that four.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Same A I, two strategies. Higher card wins the points. Six cards. Five rounds.",
+      0.15,
+      "Punchy and clear."
+    ],
+    [
+      "host",
+      "Same A I. Opposite strategies. High card wins. No repeats.",
+      0.12,
+      "Quick and intrigued."
+    ],
+    [
+      "host",
+      "Two threes. Tie. That point carries over.",
+      0.12,
+      "Matter of fact."
+    ],
+    [
+      "host",
+      "Two points now.",
+      0.12,
+      "Quick."
+    ],
+    [
+      "host",
+      "Both fours.",
+      0.12,
+      "Slightly surprised."
+    ],
+    [
+      "host",
+      "Three points.",
+      0.12,
+      "Building tension."
+    ],
+    [
+      "host",
+      "You’re kidding.",
+      0.12,
+      "Incredulous."
+    ],
+    [
+      "host",
+      "They wouldn’t.",
+      0.12,
+      "A quiet, skeptical whisper."
+    ],
+    [
+      "host",
+      "They did.",
+      0.12,
+      "Deadpan and resigned."
+    ],
+    [
+      "host",
+      "Four ties. Five points. All they have left is a one and a two.",
+      0.12,
+      "Hushed, dramatic. Slowly build suspense."
+    ],
+    [
+      "host",
+      "A two! The smallest winning card in the deck just took every single point.",
+      0.12,
+      "A shock followed by a huge excited sports call."
+    ]
+  ]
+}

@@ -1,5 +1,32 @@
 [
   {
+    "id":"five-unused",
+    "asset":"match/five-unused",
+    "impact":25,
+    "after":"five-mirror",
+    "hypothesis":"Same match, identical soundtrack. Point out the remaining choices and let Gold's unused card tell the last joke."
+  },
+  {
+    "id":"five-mirror",
+    "asset":"match/five-mirror",
+    "impact":24,
+    "after":"five-spare",
+    "hypothesis":"Equal prizes with one spare card. Show the second of three local matches, selected after play for its four successive ties. Accelerate the mirrored bids, then hold the last choice."
+  },
+  {
+    "id":"five-spare",
+    "asset":"match/five-spare",
+    "after":"five-classic",
+    "impact":23,
+    "hypothesis":"Does a spare sixth card keep the last bid competitive? Same Qwen roles, per-seat seeds and prize order. Show the cost of Gold spending the four and explain rollover arithmetic."
+  },
+  {
+    "id":"five-classic",
+    "asset":"match/five-classic",
+    "impact":22,
+    "hypothesis":"A fresh match between two local Qwen seats. Follow how a four changes the score. Five bids exhaust both hands. One local render."
+  },
+  {
     "id":"theatre-cards",
     "asset":"match/orbit-theatre-cards",
     "impact":21,
