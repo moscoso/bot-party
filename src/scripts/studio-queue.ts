@@ -128,6 +128,18 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
         const probe = join(directory, 'articulation.json');
         const report = join(directory, 'report.json');
         const holds = join(directory, 'holds.json');
+        if (parent.asset === 'match/office-bonus' && existsSync(report) && existsSync(holds)) {
+            const measurement = JSON.parse(readFileSync(holds, 'utf8'));
+            const source = JSON.parse(readFileSync(report, 'utf8'));
+            if (measurement.probe === 'quiet-hold-v1' && measurement.hash === source.sha256 &&
+                source.asset === parent.asset && measurement.windows.some((window: { end: number; seconds: number }) =>
+                    window.seconds >= 2 && Math.abs(window.end - source.seconds) < 0.3)) {
+                slate.push({
+                    id: 'office-stamp', asset: 'match/office-stamp', after: parent.id, impact: 38,
+                    hypothesis: 'Keep the final reading time and picture. Does a single rubber stamp sound land the joke better than silence?',
+                });
+            }
+        }
         if (parent.asset === 'duel/fourth' && existsSync(report) && existsSync(holds)) {
             const measurement = JSON.parse(readFileSync(holds, 'utf8'));
             const source = JSON.parse(readFileSync(report, 'utf8'));

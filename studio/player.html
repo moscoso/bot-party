@@ -92,6 +92,7 @@ function change(){
  get('playAlong').style.display=prompts.length?'block':'none'
 }
 function movieLabel(){
+ if(asset.startsWith('match/office-'))return 'Spyfall · all four exchanges reperformed with editorial commentary'
  if(asset.startsWith('campaign/'))return 'Edited Werewolf match · reperformed dialogue and commentary'
  if(asset.startsWith('match/'))return 'Full match · original game dialogue with commentary'
  if(asset.startsWith('dissent/'))return 'Public lines and ballot comments · new voices and original host'
@@ -147,6 +148,13 @@ async function loadHearings(){
  if(bids.length){
   addMovie({title:'Last Bid',format:'NEW GAME   /   LOCAL QWEN DUEL',poster:bids[0][0],edits:bids,
    copy:'Two copies of Qwen 1.5B get different strategy prompts. Higher card takes the points. Ties carry forward. Numbered matches offer two calls of the same game.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
+ const office=[['match/office-stamp','Stamped verdict'],['match/office-bonus','Bonus review'],['match/office-training','Performance review'],['match/office-plain','Staff badges']]
+  .filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
+ if(office.length){
+  addMovie({title:'Quarterly Goals',format:'SPYFALL   /   OFFICE COMEDY',poster:office[0][0],edits:office,
+   copy:'Claude has to talk like an employee while figuring out where everyone works. Gemini has one very important question.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
  const campaign=[]

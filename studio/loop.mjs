@@ -36,6 +36,24 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("match/office-")) {
+        assert.equal(edl.source, "game-1770576565819");
+        assert.equal(edl.training, !task.asset.endsWith("-plain"));
+        assert.equal(Boolean(edl.bonus),/-(bonus|stamp)$/.test(task.asset));
+        assert.equal(Boolean(edl.impact),task.asset.endsWith("-stamp"));
+        assert.equal(edl.timeline.length, 10);
+        assert.equal(game.location, "Bank");
+        assert.equal(game.endReason, "Spy guessed wrong!");
+        assert.equal(game.winner, "civilians");
+        assert.deepEqual(game.players.filter(p=>p.isSpy).map(p=>p.name), ["Claude"]);
+        for (const [i, turn] of game.turns.entries()) {
+            const pair = edl.timeline.slice(2*i+1, 2*i+3);
+            assert.deepEqual(pair.map(c=>[c.turn,c.role,c.text]), [
+                [i+1,turn.asker,turn.question], [i+1,turn.target,turn.answer],
+            ]);
+        }
+        assert.equal(edl.timeline[1].file,edl.timeline[7].file);
+    }
     else if(task.asset.startsWith("match/orbit-")) validateOrbit(edl,game);
     else if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
     const spoken = edl.timeline.filter((e) => e.seq);
@@ -133,6 +151,18 @@ async function work(task) {
                         const series = task.asset.match(/^match\/five-series-([1-9]\d{0,2})-/);
                         if (series) await prepareSeries(Number(series[1]));
                         await encode(root + task.asset, stageFive(task.asset.split("/")[1]), drawFive);
+                    }
+                    else if (task.asset.startsWith("match/office-")) {
+                        if (!exists(root + "office/takes.json")) {
+                            execFileSync(process.execPath, ["src/scripts/studio-office.ts", "--cast"], {
+                                timeout: 380000, windowsHide: true,
+                                env: { ...process.env, BOT_PARTY_WORKER_PID: String(process.pid) },
+                            });
+                        }
+                        const {stageOffice, drawOffice} = await import("../src/scripts/studio-office.ts");
+                        const {path, film} = stageOffice(!task.asset.endsWith("-plain"),/-(bonus|stamp)$/.test(task.asset),task.asset.endsWith("-stamp"));
+                        assert.equal(path,root+task.asset);
+                        await encode(path,film,drawOffice);
                     }
                     else if (task.asset.startsWith("match/orbit-")) await encode(root + task.asset, stageOrbit(task.asset.split("/")[1]), drawOrbit);
                     else if (task.asset.startsWith("match/")) await encode(root + task.asset, stageMatch(task.asset.split("/")[1],line), drawMatch);

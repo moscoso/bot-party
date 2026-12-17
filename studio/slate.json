@@ -1,5 +1,25 @@
 [
   {
+    "id":"office-bonus",
+    "asset":"match/office-bonus",
+    "after":"office-training",
+    "impact":37,
+    "hypothesis":"Shorten the middle with 1.23x delivery, pair the two identical evasions and pay off the bonus request without obscuring faces. Combined editorial test."
+  },
+  {
+    "id":"office-plain",
+    "asset":"match/office-plain",
+    "impact":35,
+    "hypothesis":"Play all four exchanges in a corporate Spyfall game. Will Claude reacting to exactly the same recording of Gemini get a laugh?"
+  },
+  {
+    "id":"office-training",
+    "asset":"match/office-training",
+    "after":"office-plain",
+    "impact":36,
+    "hypothesis":"Make the performance review a visual callback to Claude’s boast, with identical audio and no change in the real result. Reject if stamps obscure acting."
+  },
+  {
     "id":"side-stack",
     "asset":"match/five-stack",
     "after":"pot-preview",
