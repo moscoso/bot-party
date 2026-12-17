@@ -1,5 +1,12 @@
 [
   {
+    "id":"clean-odds",
+    "asset":"coaster/clean-odds",
+    "after":"retake-f015dc9a4db124f0",
+    "impact":40,
+    "hypothesis":"Remove the isolated false start before the Seer's probability without changing voice gain, music or timing."
+  },
+  {
     "id":"office-gutter",
     "asset":"match/office-gutter",
     "after":"office-margin",

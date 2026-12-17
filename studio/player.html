@@ -236,6 +236,7 @@ async function loadHearings(){
   })
  }
  const pub=[]
+ if(cycles.some(c=>c.stage==='report'&&c.asset==='coaster/clean-odds'))pub.push(['coaster/clean-odds','The deduction · 35s'])
  for(const [path,label] of [['coaster/wager','Double or nothing'],['coaster/tab','Final tab'],['coaster/house','Bartender’s story'],['coaster/odds','The wager']]){
   const episode=cycles.find(trial=>trial.asset===path&&trial.stage==='report')
   if(episode)pub.push([path,label+' · '+Math.round(episode.seconds)+'s'])

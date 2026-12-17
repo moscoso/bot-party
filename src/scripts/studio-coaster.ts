@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { retake } from './studio-retake.ts';
 
 interface Take {
     text: string;
@@ -16,6 +17,7 @@ interface Cue extends Take {
     speaker: string;
 }
 interface Film {
+    mutedLead?: { file: string; seconds: number };
     timeline: Cue[];
     source: string;
     mode: string;
@@ -34,6 +36,12 @@ export function stagePub(variant: string, output = variant): Film {
     assert(/^[a-z0-9-]+$/.test(output));
     const script = load('studio/coaster.json');
     const takes: Take[] = load(folder + 'takes.json').takes;
+    const repair = output === 'clean-odds';
+    const performance = repair ? retake('retake-f015dc9a4db124f0') : output.startsWith('retake-') ? retake(output) : undefined;
+    if (performance) {
+        variant = 'wager';
+        takes[performance.line] = performance.take;
+    }
     const game = load('data/games/' + script.source + '.json');
     const visible = game.events.filter(
         (event: { visibility: { scope: string } }) => event.visibility.scope === 'public',
@@ -81,11 +89,29 @@ export function stagePub(variant: string, output = variant): Film {
     for (const cue of timeline) {
         const bytes = execFileSync(
             'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',
-            ['-loglevel', 'error', '-i', folder + cue.file, '-ac', '1', '-ar', String(rate), '-f', 'f32le', '-'],
+            [
+                '-loglevel',
+                'error',
+                '-i',
+                (performance?.line === cue.index ? performance.folder : folder) + cue.file,
+                '-ac',
+                '1',
+                '-ar',
+                String(rate),
+                '-f',
+                'f32le',
+                '-',
+            ],
             { maxBuffer: 8000000, timeout: 30000 },
         );
         const wave = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
         const gain = Math.min(3, 0.135 / Math.sqrt(wave.reduce((sum, x) => sum + x * x, 0) / wave.length));
+        if (repair && cue.index === 7) {
+            // A false start at 81–141 ms precedes the actual words at 331 ms on this specific take.
+            assert.equal(cue.file, 'e960c936e313b47c.wav');
+            film.mutedLead = { file: cue.file, seconds: 0.22 };
+            wave.fill(0, 0, Math.round(rate * film.mutedLead.seconds));
+        }
         for (let j = 0; j < wave.length; j++) samples[Math.round(cue.t * rate) + j] = wave[j] * gain;
     }
     // An original walking bass line drops out for the vote. Glass harmonics mark the turn.

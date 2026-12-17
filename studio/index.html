@@ -81,6 +81,10 @@ function compareShows(label,first,second,start=0){
  add($('trial'),'option',label)
 }
 compareShows('Comedy · last 10 seconds','support/snap','support/counted',29)
+compareShows('The Last Round · the odds','coaster/wager','coaster/clean-odds',14)
+for(const trial of cycles.filter(c=>c.stage==='report'&&/^coaster\/retake-[0-9a-f]{16}$/.test(c.asset))){
+ compareShows('The Last Round · voice trial '+trial.id.slice(7,13),'coaster/wager',trial.asset,trial.listenFrom||0)
+}
 compareShows('Word Race · complete match','match/rally','match/broadcast')
 compareShows('Last Bid · different prize rules','match/five-mirror','match/five-spare')
 compareShows('Last Bid · final play','match/five-mirror','match/five-unused',15)

@@ -28,6 +28,7 @@ const save = (f, x) => {
 };
 import { pending, produceHearing } from "./discovery.mjs";
 function evaluate(task) {
+    let listenFrom;
     const file = root + task.asset;
     const edl = read(file + ".json");
     ff("-xerror", "-i", file + ".mp4", "-f", "null", "-");
@@ -102,6 +103,20 @@ function evaluate(task) {
             assert(event && event.data.text.includes(cue.text) && cue.speaker === event.data.playerId);
         }
         if (edl.timeline.find(cue => cue.index === 4).t > 12) flags.push("late-odds");
+        if (task.asset.startsWith("coaster/retake-")) {
+            const original = read(root + "coaster/wager.json");
+            const request = read(root + "directions/" + task.id + ".json");
+            assert.deepEqual(edl.timeline.map(c => c.index), original.timeline.map(c => c.index));
+            for (const [position, cue] of edl.timeline.entries()) {
+                const prior = original.timeline[position];
+                assert.equal(cue.voice, prior.voice);
+                assert.equal(cue.seed, prior.seed);
+                if (cue.index === request.line) {
+                    assert.notEqual(cue.file, prior.file);
+                    listenFrom = Math.max(0, cue.t - 1);
+                } else assert.equal(cue.file, prior.file);
+            }
+        }
     }
     if (edl.story && spoken.find(s=>s.seq===edl.story.retaliation)?.t > 40) flags.push("late-retaliation");
     if (task.asset.startsWith("support/")) {
@@ -128,6 +143,7 @@ function evaluate(task) {
     const check = {
         probe: "structure-v1",
         seconds,
+        ...(listenFrom !== undefined ? {listenFrom} : {}),
         choices: task.asset.startsWith("dissent/") ? 1 : choices.length,
         voiceLines: spoken.length || edl.timeline.length,
         flags,

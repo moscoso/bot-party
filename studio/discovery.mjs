@@ -6,9 +6,11 @@ import { read, line, ff } from './capture.mjs';
 import { encode } from './encode.mjs';
 import { dissentTrials } from '../src/scripts/studio-dissent.ts';
 import { midwayTrials } from '../src/scripts/studio-midway.ts';
+import { retakeTrials } from '../src/scripts/studio-retake.ts';
 
 export function pending(root = 'exports/studio') {
 	const trials = dissentTrials();
+	trials.push(...retakeTrials());
 	trials.push(...midwayTrials(trials, 'data/games', root));
 	for (const story of discoverStories()) {
 		const id = 'hearing-b-' + story.source.slice(0, 8);
