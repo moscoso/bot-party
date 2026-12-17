@@ -49,6 +49,12 @@ const pairs: Pair[] = [
         question: 'Which sequence better explains who traded what without implying a claim is proven?',
     },
     {
+        ids: ['campaign-exchange', 'campaign-getaway'],
+        start: 0,
+        duration: 8,
+        question: 'What do you want to see happen next in each match? Which gives you a stronger reason to stay?',
+    },
+    {
         ids: ['office-plain', 'office-training'],
         start: 47,
         duration: 12,

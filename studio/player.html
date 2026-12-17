@@ -178,7 +178,7 @@ async function loadHearings(){
   get('movies').prepend(get('movies').lastElementChild)
  }
  const campaign=[]
- for(const [cut,label] of [['exchange','Moving cards'],['alibi','Short cut'],['plea','Cold open'],['chain','Chronological']]){
+ for(const [cut,label] of [['getaway','Wolf’s plan'],['exchange','Moving cards'],['alibi','Short cut'],['plea','Cold open'],['chain','Chronological']]){
   const trial=cycles.find(c=>c.asset==='campaign/'+cut&&c.stage==='report')
   if(trial)campaign.push([trial.asset,label+' · '+Math.round(trial.seconds)+'s'])
  }

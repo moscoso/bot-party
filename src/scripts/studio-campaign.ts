@@ -85,6 +85,7 @@ interface Beat extends Take {
 }
 interface Cut {
     exchange: boolean;
+    getaway: boolean;
     timeline: Beat[];
     fps: number;
     clock: number;
@@ -93,7 +94,9 @@ interface Cut {
     mode: string;
 }
 export function prepare(teaser: boolean) {
-    const short = process.argv.includes('--short');
+    const getaway = process.argv.includes('--getaway');
+    const short = getaway || process.argv.includes('--short');
+    if (getaway && event(140).playerId !== 'Claude-2') throw Error('Wolf seat changed');
     if (short && !teaser) throw Error('Short cut needs teaser');
     const takes: Take[] = read(folder + 'takes.json').takes;
     // The recording order differed from the two reaction turns in the game.
@@ -112,13 +115,15 @@ export function prepare(teaser: boolean) {
     if (event(140).role !== 'Werewolf') throw Error('Reveal changed');
     const ballots = [130, 131, 132, 133].map((id) => event(id).choice);
     const film: Cut = {
-        exchange: process.argv.includes('--exchange'),
+        exchange: getaway || process.argv.includes('--exchange'),
+        getaway,
         timeline,
         clock,
         fps: 18,
         ballots,
         source,
         mode:
+            (getaway ? 'Audience sees final role 140 from opening. ' : '') +
             (short ? 'Omit 133 audio, keep vote. ' : '') +
             'Public speech excerpts reperformed. Editorial commentary, omitted reactions 95 and 111, simultaneous ballot reasons in reverse seat order. ' +
             (teaser ? 'Flash forward to 101.' : 'Chronological discussion.'),
@@ -145,7 +150,7 @@ export function prepare(teaser: boolean) {
         }
     }
     if (film.exchange && !short) throw Error('Exchange compares against the short cut');
-    const path = folder + (film.exchange ? 'exchange' : short ? 'alibi' : teaser ? 'plea' : 'chain');
+    const path = folder + (getaway ? 'getaway' : film.exchange ? 'exchange' : short ? 'alibi' : teaser ? 'plea' : 'chain');
     writeFileSync(path + '.f32', Buffer.from(sound.map((x) => Math.tanh(x)).buffer));
     writeFileSync(path + '.json', JSON.stringify(film, null, 2));
     return { path, film };
@@ -176,7 +181,7 @@ export function draw(frame: number, film: Cut) {
         ctx.fillText(s, x, y, width);
     }
     const gradient = ctx.createLinearGradient(0, 0, 960, 540);
-    gradient.addColorStop(0, '#353262');
+    gradient.addColorStop(0, film.getaway ? '#66223d' : '#353262');
     gradient.addColorStop(1, '#0b0d20');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 960, 540);
@@ -206,6 +211,16 @@ export function draw(frame: number, film: Cut) {
         headlines[7] = age < 6.7 ? 'Claude-2 claims a second swap' : 'But who checked Claude-2?';
         headlines[8] = 'Claude-2 is still unconfirmed.';
     }
+    if (film.getaway) {
+        label('VIEWER INTEL', 480, 39, 18, '#ffb4b9');
+        headlines[14] = 'The wolf has a plan.';
+        headlines[0] = 'Can Claude-2 get away with it?';
+        headlines[3] = 'The wolf backs their story.';
+        headlines[6] = 'Now she needs an alibi.';
+        headlines[7] = 'Her bluff   /   A second swap';
+        headlines[8] = 'Her bluff   /   Will they buy it?';
+        headlines[10] = 'Her plan: one vote each.';
+    }
     label(reveal ? 'The village wins.' : headlines[index], 480, 101, 46);
     seats.forEach((name, i) => {
         const active = beat.role === name;
@@ -217,10 +232,21 @@ export function draw(frame: number, film: Cut) {
         box(x - 98, y + 4, 196, 181, 21, active ? color : ink);
         label(name, x, y + 36, 25, active ? ink : color);
         const face = active ? ink : color;
+        const wolf = film.getaway && i === 3;
         ctx.save();
         if (diagram) {
             ctx.translate(x * 0.35, y + 59 - (y + 88) * 0.49);
             ctx.scale(0.65, 0.49);
+        }
+        if (wolf) {
+            ctx.fillStyle = face;
+            for (const side of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(x + side * 52, y + 85);
+                ctx.lineTo(x + side * 57, y + 49);
+                ctx.lineTo(x + side * 10, y + 70);
+                ctx.fill();
+            }
         }
         box(x - 57, y + 53, 114, 70, [32, 16, 8, 35][i], face);
         const gaze = Math.sign(seats.indexOf(beat.role) - i) * 5;
@@ -238,6 +264,7 @@ export function draw(frame: number, film: Cut) {
             if (index >= 4) status = ['Says ROBBER', 'Says SEER', 'Took INSOMNIAC', '?'][i];
             if (index >= 7 && i === 3) status = 'Claims SWAP';
         }
+        if (wolf) status = 'WOLF';
         if (voting || index === 13) status = '→ ' + film.ballots[i];
         if (reveal) status = ['ROBBER', 'SEER', 'INSOMNIAC', 'WEREWOLF'][i];
         label(status, x, y + 164, 21, active ? ink : color, 181);
@@ -254,7 +281,7 @@ export function draw(frame: number, film: Cut) {
             { name: 'INSOMNIAC', seat: 2 * first - second, lift: first + second, fill: '#ffd58e' },
             { name: 'SEER', seat: 1 + second, lift: second, fill: '#91f1de' },
             { name: 'ROBBER', seat: 2 - 2 * first, lift: -first, fill: '#c1ceff' },
-            { name: '?', seat: 3, lift: 0, fill: '#ff96b7' },
+            { name: film.getaway ? 'WOLF' : '?', seat: 3, lift: 0, fill: '#ff96b7' },
         ];
         for (const card of cards) {
             const x = 150 + card.seat * 220;
@@ -276,7 +303,7 @@ export function draw(frame: number, film: Cut) {
                 : beat.role === 'host'
                   ? 'COMMENTARY'
                   : beat.role;
-    label(footer, 480, 377, 21, '#ffca75');
+    label(film.getaway && index === 14 ? 'FLASH FORWARD   /   Claude-2' : film.getaway && index === 0 ? 'If nobody dies, the wolf wins.' : footer, 480, 377, 21, '#ffca75');
     const pages: string[] = [];
     for (const word of beat.text.split(' ')) {
         const target = Math.min(43, Math.ceil(beat.text.length / Math.ceil(beat.text.length / 40)) + 3);
