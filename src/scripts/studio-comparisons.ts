@@ -79,6 +79,18 @@ const pairs: Pair[] = [
         question: 'Which version makes the excuse land better? Describe any distraction during the reply.',
     },
     {
+        ids: ['five-series-4-finish', 'five-series-4-strategy'],
+        start: 0,
+        duration: 10,
+        question: 'Which opening makes you curious about the players and still explains how to win a hand?',
+    },
+    {
+        ids: ['five-series-4-strategy', 'five-series-4-quick'],
+        start: 0,
+        duration: 10,
+        question: 'Which opening makes the first payout easier to follow? What would keep you watching?',
+    },
+    {
         ids: ['fourth-seat', 'pact-linear'],
         start: 33,
         duration: 11,

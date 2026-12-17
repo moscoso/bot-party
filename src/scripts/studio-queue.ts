@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { screeningEvidence } from './studio-reviews.ts';
 import { comparisons } from './studio-comparisons.ts';
 import { stakesTrial } from './studio-stakes.ts';
+import { strategyStory } from './studio-five-producer.ts';
 
 export interface Trial {
     id: string;
@@ -133,6 +134,36 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
         const directory = join(root, 'cycles', parent.id);
         const probe = join(directory, 'articulation.json');
         const report = join(directory, 'report.json');
+        if (parent.id === 'five-series-4-finish') {
+            const strategy = 'five-series-4-strategy';
+            const script = join(root, 'match', strategy + '.json');
+            const checkpoint = join(root, 'cycles', strategy, 'report.json');
+            if (existsSync(checkpoint) && existsSync(script)) {
+                const film = JSON.parse(readFileSync(script, 'utf8'));
+                if (film.strategy && film.timeline[0].duration > 7) {
+                    slate.push({
+                        id: 'five-series-4-quick', after: strategy, asset: 'match/five-series-4-quick', impact: 46,
+                        hypothesis: 'The introduction holds for over seven seconds. Deal through the rules and replace the first score call with the board. Check comprehension against strategy.',
+                    });
+                }
+            }
+        }
+        const match = /^five-series-([1-9]\d{0,2})-finish$/.exec(parent.id);
+        if (match && Number(match[1]) >= 4 && parent.asset === 'match/' + parent.id && existsSync(report)) {
+            const checkpoint = JSON.parse(readFileSync(report, 'utf8'));
+            const file = join(root, parent.asset + '.json');
+            if (checkpoint.asset === parent.asset && existsSync(file)) {
+                const film = JSON.parse(readFileSync(file, 'utf8'));
+                const story = film.source === checkpoint.source && strategyStory(film.history);
+                if (story) {
+                    const id = 'five-series-' + match[1] + '-strategy';
+                    slate.push({
+                        id, asset: 'match/' + id, after: parent.id, impact: 45,
+                        hypothesis: 'Blue led ' + story.lead + '–0 but spent the six. Test contrasting strategies and the cost of that lead. Keep all five simultaneous bids.',
+                    });
+                }
+            }
+        }
         const holds = join(directory, 'holds.json');
         if (parent.id === 'office-training' && parent.asset === 'match/office-training') {
             const screening = screenings.find(row => row.ids[0] === 'office-plain' && row.ids[1] === parent.id);

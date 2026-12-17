@@ -1,5 +1,11 @@
 [
   {
+    "id":"five-series-4-finish",
+    "asset":"match/five-series-4-finish",
+    "impact":46,
+    "hypothesis":"Play three unseen local matches, 30 sampled moves. Does the aggressive seat actually take the early lead? Check the ordinary commentary before trying a broadcast built around their rival instructions."
+  },
+  {
     "id":"midway-1771825131319-encore",
     "asset":"match/midway-1771825131319-encore",
     "after":"midway-1771825131319-carnival",

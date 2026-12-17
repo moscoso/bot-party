@@ -24,6 +24,8 @@ export interface Match {
     replay?: boolean;
     split?: boolean;
     compact?: boolean;
+    strategy?: boolean;
+    quickDeal?: boolean;
     decisive?: { seat: number; card: number; opposing: number } | null;
     unusedCard?: boolean;
     preview?: boolean;
@@ -66,6 +68,7 @@ export function checkFive(film: Match) {
     }
     if (film.series) {
         const plan = seriesPlan(film.series);
+        if (film.strategy) assert(plan.story);
         assert.equal(film.source, plan.source);
         assert.deepEqual(film.history, plan.games[0].history);
         assert.deepEqual(film.deck, [1, 2, 3, 4, 5, 6]);
@@ -73,17 +76,28 @@ export function checkFive(film: Match) {
         film.timeline.forEach((cue, i) => {
             assert.equal(cue.round, Math.floor(i / 2));
             assert.equal(cue.reveal, i % 2 === 1);
+            if (film.quickDeal && i < 2) {
+                assert(film.strategy && film.series === 4);
+                assert.equal(cue.take, i === 0 ? plan.strategy[0] : -1);
+                assert.equal(
+                    film.timeline[0].caption + ' ' + film.timeline[1].caption,
+                    plan.script.lines[plan.strategy[0]][1],
+                );
+                return;
+            }
             assert.equal(
                 cue.take,
-                film.callback
-                    ? plan.callback[i]
-                    : film.finish
-                      ? plan.finish[i]
-                      : film.close
-                        ? plan.close[i]
-                        : film.analysis
-                          ? plan.alternate[i]
-                          : i,
+                film.strategy
+                    ? plan.strategy[i]
+                    : film.callback
+                      ? plan.callback[i]
+                      : film.finish
+                        ? plan.finish[i]
+                        : film.close
+                          ? plan.close[i]
+                          : film.analysis
+                            ? plan.alternate[i]
+                            : i,
             );
             assert.equal(cue.caption, plan.script.lines[cue.take][1]);
         });
@@ -136,7 +150,9 @@ export function checkFive(film: Match) {
 }
 export function stageFive(edition: string) {
     const comeback = ['five-comeback', 'five-toys', 'five-encore'].includes(edition);
-    const series = edition.match(/^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay|split|compact|rivals|stakes)$/);
+    const series = edition.match(
+        /^five-series-([1-9]\d{0,2})-(call|analysis|close|finish|callback|replay|split|compact|rivals|stakes|strategy|quick)$/,
+    );
     const plan = series ? seriesPlan(Number(series[1])) : null;
     const spare = edition !== 'five-classic';
     const equal = ['five-mirror', 'five-unused', 'five-preview', 'five-stack'].includes(edition);
@@ -162,12 +178,27 @@ export function stageFive(edition: string) {
         film.analysis = series[2] === 'analysis';
         if (series[2] === 'stakes') film.stakes = true;
         if (series[2] === 'rivals' || film.stakes) film.toySet = true;
-        if (['close', 'finish', 'callback', 'replay', 'split', 'compact', 'rivals', 'stakes'].includes(series[2])) {
+        if (
+            [
+                'close',
+                'finish',
+                'callback',
+                'replay',
+                'split',
+                'compact',
+                'rivals',
+                'stakes',
+                'strategy',
+                'quick',
+            ].includes(series[2])
+        ) {
+            film.quickDeal = series[2] === 'quick';
+            film.strategy = series[2] === 'strategy' || film.quickDeal;
             film.replay = series[2] === 'replay';
             film.compact = series[2] === 'compact';
             film.split = series[2] === 'split' || film.compact;
             film.callback = series[2] === 'callback' || film.replay || film.split;
-            film.finish = series[2] === 'finish' || film.callback;
+            film.finish = series[2] === 'finish' || film.callback || film.strategy;
             film.close = true;
             film.decisive = plan?.last;
         }
@@ -177,15 +208,17 @@ export function stageFive(edition: string) {
     const order = comeback
         ? Array.from({ length: 10 }, (_, i) => i)
         : plan
-          ? film.callback
-              ? plan.callback
-              : film.finish
-                ? plan.finish
-                : film.close
-                  ? plan.close
-                  : film.analysis
-                    ? plan.alternate
-                    : Array.from({ length: 10 }, (_, i) => i)
+          ? film.strategy
+              ? plan.strategy
+              : film.callback
+                ? plan.callback
+                : film.finish
+                  ? plan.finish
+                  : film.close
+                    ? plan.close
+                    : film.analysis
+                      ? plan.alternate
+                      : Array.from({ length: 10 }, (_, i) => i)
           : equal
             ? [18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
             : spare
@@ -222,6 +255,25 @@ export function stageFive(edition: string) {
         film.timeline.push({ round: Math.floor(index / 2), take, caption, reveal, t: film.clock, duration });
         voices.push(samples);
         film.clock += duration;
+    }
+    if (film.quickDeal) {
+        // Keep the introduction playing across the simultaneous flip. The board now
+        // supplies the first result, so remove the redundant announcement entirely.
+        const [intro, result] = film.timeline;
+        const flipAt = 3.05;
+        const removed = result.duration;
+        const split = intro.caption.indexOf('Gold saves');
+        assert(split > 0 && intro.duration > flipAt);
+        result.caption = intro.caption.slice(split);
+        intro.caption = intro.caption.slice(0, split).trim();
+        result.t = flipAt;
+        result.duration = intro.duration - flipAt;
+        intro.duration = flipAt;
+        result.take = -1;
+        voices[1] = new Float32Array(0);
+        for (const beat of film.timeline.slice(2)) beat.t -= removed;
+        film.clock -= removed;
+        film.mode += ' Opening speech bridges first flip. Omit first result call.';
     }
     checkFive(film);
     const mix = new Float32Array(Math.ceil(rate * film.clock));
@@ -351,6 +403,10 @@ export function drawFive(frame: number, film: Match) {
         text(String(scores[i]), x, 211, 82 + (wins ? 12 * Math.sin(change * Math.PI) : 0), cream, 162);
         text('POINTS', x, 270, 16, color, 146, 'Consolas');
         if (mirror) text(i ? 'PATIENT' : 'AGGRESSIVE', x, 310, 16, cream, 144, 'Consolas');
+        if (film.strategy) {
+            rect(x - 77, 297, 154, 36, 18, color);
+            text(i ? 'SAVE BIG' : 'RUSH', x, 315, 21, ink, 140);
+        }
         const initial = beat.round === 0 ? 0 : 1;
         const arrival = beat.reveal ? 1 : ease((age - initial * 0.06) * 2.6);
         const flip = beat.reveal ? Math.min(1, age / 0.4) : 0;
@@ -507,7 +563,7 @@ export function drawFive(frame: number, film: Match) {
         text('Ties grow the pot', 480, 393, 30, cream, 750);
     }
     rect(0, 445, 960, 95, 0, ink);
-    const caption = beat.reveal && age < 0.48 ? '' : beat.caption;
+    const caption = beat.reveal && age < 0.48 && beat.take >= 0 ? '' : beat.caption;
     const lines = [''];
     for (const word of caption.split(' ')) {
         if ((lines.at(-1) + ' ' + word).length > 58) lines.push('');

@@ -116,6 +116,22 @@ export function spendingCall(previous: Round, current: Round) {
     return teams[seat] + ' spent a six on one point. ' + teams[1 - seat] + ' just took ' + current.pot + '!';
 }
 
+// Only schedule this story when publicly played cards show a genuine tradeoff.
+// The final hand must still be competitive. Never select based on who won it.
+export function strategyStory(history: Round[]) {
+    if (history.length !== 5) return;
+    const opening = history.slice(0, 2);
+    const [blue, gold] = opening[1].scores;
+    if (blue < 4 || gold !== 0 || opening[1].moves[0] !== 6) return;
+    if (!remaining(opening, 1).includes(6)) return;
+    const beforeFinal = history.slice(0, 4);
+    const outcomes = possibleWinners(beforeFinal, history[4].prize);
+    const last = decisiveCard(beforeFinal);
+    if (!outcomes.includes(-1) || !outcomes.includes(1) || last?.seat !== 1) return;
+    if (history[3].scores[0] <= history[3].scores[1]) return;
+    return { lead: blue, ...last };
+}
+
 export function seriesPlan(series: number) {
     assert(Number.isInteger(series) && series >= 1 && series <= 999);
     const batch = 'series-' + series;
@@ -185,12 +201,26 @@ export function seriesPlan(series: number) {
         const line = spendingCall(chosen.history[round - 1], chosen.history[round]);
         if (line) callback[round * 2 + 1] = lines.push(line) - 1;
     }
+    const strategy = [...finish];
+    const story = series >= 4 && strategyStory(chosen.history);
+    if (story) {
+        strategy[0] =
+            lines.push('Same AI. Blue wants an early lead. Gold saves the big cards. Higher card wins. No repeats.') -
+            1;
+        strategy[3] = lines.push('Blue leads ' + story.lead + ' to nothing. But there goes the six.') - 1;
+        strategy[4] = lines.push('Gold still has a six. Is it time?') - 1;
+        strategy[8] = lines.push('Gold trails. One hand left. That ' + story.card + ' beats everything Blue has.') - 1;
+        const [blue, gold] = chosen.history[4].scores;
+        if (gold > blue) {
+            strategy[9] = lines.push('From ' + story.lead + ' down, Gold wins ' + gold + ' to ' + blue + '!') - 1;
+        }
+    }
     const script = {
         seed: 71000 + series * 20,
         voices: { host: ['aiden', 'English. Lively sports commentator, quick and clear.'] },
         lines: lines.map((text) => ['host', text, 0.12, text.includes('!') ? 'Excited.' : 'Natural, concise.']),
     };
-    return { batch, source: chosen.source, games, script, alternate, close, finish, callback, last };
+    return { batch, source: chosen.source, games, script, alternate, close, finish, callback, last, strategy, story };
 }
 
 export async function prepareSeries(series: number) {

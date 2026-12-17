@@ -1,6 +1,38 @@
 import { it, expect } from 'vitest';
 import { cards, requestFor, settle, type Round } from './studio-five';
-import { callMatch, evidence, possibleWinners, matchPattern, spendingCall } from './studio-five-producer';
+import {
+    callMatch,
+    evidence,
+    possibleWinners,
+    matchPattern,
+    spendingCall,
+    strategyStory,
+} from './studio-five-producer';
+
+it('detects the cost of an early lead without conditioning on the unseen last moves', () => {
+    const deck = [...cards, 6];
+    const before: Round[] = [];
+    for (const [prize, blue, gold] of [
+        [4, 4, 3],
+        [2, 6, 2],
+        [3, 5, 5],
+        [1, 3, 6],
+    ]) {
+        before.push(settle(prize, [blue, gold], before, deck));
+    }
+    for (const bids of [
+        [1, 4],
+        [2, 1],
+        [1, 1],
+    ]) {
+        const game = [...before, settle(5, bids, before, deck)];
+        expect(strategyStory(game)).toEqual({ lead: 6, seat: 1, card: 4, opposing: 2 });
+        expect(
+            strategyStory(game.map((r) => ({ ...r, moves: [...r.moves].reverse(), scores: [...r.scores].reverse() }))),
+        ).toBeUndefined();
+    }
+    expect(strategyStory(before)).toBeUndefined();
+});
 
 it('connects an expensive win with a lost pot only after both hands resolve', () => {
     for (const seat of [0, 1]) {
