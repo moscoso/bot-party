@@ -84,6 +84,7 @@ function change(){
  get('playAlong').style.display=prompts.length?'block':'none'
 }
 function movieLabel(){
+ if(asset.startsWith('coaster/'))return 'Public excerpts · new performances and fictional bartender'
  if(asset.startsWith('archive/'))return 'Secret Hitler · edited game audio'
  if(asset.startsWith('casebook/'))return 'Recorded excerpts · original commentary'
  if(asset.startsWith('support/'))return 'Original script · local synthetic cast'
@@ -112,6 +113,15 @@ function addMovie(movie){
 films.forEach(addMovie)
 async function loadHearings(){
  const {cycles}=await fetch('/data').then(response=>response.json())
+ const pub=[]
+ for(const [path,label] of [['coaster/tab','Final tab'],['coaster/house','Bartender’s story'],['coaster/odds','The wager']]){
+  const episode=cycles.find(trial=>trial.asset===path&&trial.stage==='report')
+  if(episode)pub.push([path,label+' · '+Math.round(episode.seconds)+'s'])
+ }
+ if(pub.length)addMovie({
+  title:'The Last Round',format:'PUB STORY   /   COMEDY',poster:'coaster/house',edits:pub,
+  copy:'Someone stole her beer. Now the table wants her head. A bartender retells a real game with newly performed dialogue and illustrated odds.'
+ })
  const editions=[
   ['support/snap','Hard cut · 0:39'],['support/counted','The receipt · 0:40'],
   ['casebook/floor','Open ballots · 0:47'],['casebook/taunt','Last laugh · 0:53'],

@@ -1,0 +1,123 @@
+{
+  "source": "755f8b71-fde4-4660-adf4-943248fe228d",
+  "seed": 38956,
+  "mode": "Reperformed public excerpts with original bartender commentary. Illustrative shuffle, not the actual order of the cards.",
+  "voices": {
+    "bar": [
+      "aiden",
+      "A weary American bartender telling a funny story in confidence. Underplay it."
+    ],
+    "drunk": [
+      "serena",
+      "A witty adult woman in a crowded bar. Fast, articulate and increasingly indignant."
+    ],
+    "robber": [
+      "ryan",
+      "A young adult man sheepishly admitting an embarrassing mistake."
+    ],
+    "seer": [
+      "vivian",
+      "An adult woman speaking clear English. Calm, precise, quietly amused."
+    ]
+  },
+  "lines": [
+    [
+      "bar",
+      "Last night, a woman at my bar talked herself into an execution.",
+      0.3,
+      "Dry opening. Stress herself.",
+      0
+    ],
+    [
+      "robber",
+      "I robbed Claude-2 and saw Drunk",
+      0.1,
+      "Make a matter of fact confession.",
+      95
+    ],
+    [
+      "drunk",
+      "Wait, you stole my beer? Rude!",
+      0.36,
+      "Start genuinely shocked, then playful indignation.",
+      104
+    ],
+    [
+      "bar",
+      "The Drunk has to trade with the middle. Face down.",
+      0.16,
+      "Explain the house rule.",
+      0
+    ],
+    [
+      "drunk",
+      "But do the math: if everyone's honest, the center was two wolves plus Troublemaker, and I grabbed one blind.",
+      0.12,
+      "Quick, assured. Delighted to have figured it out.",
+      143
+    ],
+    [
+      "drunk",
+      "So who's lying?",
+      0.48,
+      "Triumphant. Challenge the entire room.",
+      143
+    ],
+    [
+      "seer",
+      "Claude-2, you did the math yourself.",
+      0.24,
+      "A dawning smile, almost pity.",
+      192
+    ],
+    [
+      "seer",
+      "Two-in-three you're holding a wolf right now. Everybody vote Claude-2.",
+      0.22,
+      "A precise deduction followed by an abrupt command.",
+      192
+    ],
+    [
+      "drunk",
+      "Betrayed by my own math homework!",
+      0.48,
+      "A dramatic wail of comic despair.",
+      201
+    ],
+    [
+      "drunk",
+      "Drunk wakes AFTER Robber! Read the coaster!",
+      0.35,
+      "Exasperated. Shout the last three words.",
+      217
+    ],
+    [
+      "bar",
+      "Four votes to one. We turned over her card.",
+      0.24,
+      "A slow reveal.",
+      0
+    ],
+    [
+      "bar",
+      "She was right about the odds.",
+      0.36,
+      "Dry as dust.",
+      0
+    ],
+    [
+      "bar",
+      "I keep her coaster behind the bar.",
+      0.25,
+      "Fond, almost wistful.",
+      0
+    ],
+    [
+      "bar",
+      "One blind draw. Two wolves. One safe card.",
+      0.15,
+      "Like a carnival barker offering a challenge.",
+      0
+    ]
+  ]
+}

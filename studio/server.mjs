@@ -46,7 +46,7 @@ const server = http.createServer(async (req, res) => {
             const runs = [];
             for (const d of fs
                 .readdirSync(root)
-                .filter((x) => /^(pilot|gaze|duel|quiz|support|casebook|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)$/.test(x))) {
+                .filter((x) => /^(pilot|gaze|duel|quiz|support|casebook|coaster|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)$/.test(x))) {
                 const get = (n) =>
                     fs.existsSync(root + "/" + d + "/" + n + ".json") ? read(root + "/" + d + "/" + n + ".json") : null;
                 const report = get("report");
@@ -75,7 +75,7 @@ const server = http.createServer(async (req, res) => {
                     .replace('<main id="shows"></main>', () => fs.readFileSync("studio/player.html", "utf8")),
             );
         }
-        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
+        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|coaster|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
             throw Error();
         const size = fs.statSync(root + p).size;
         const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");

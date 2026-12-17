@@ -59,6 +59,20 @@ try {
         assert.match(await page.locator("#after").innerText(), /2 of 2 correct/);
         console.log("Mystery prompts and verdict scoring passed");
     }
+    const pub = page.locator("#movies button").filter({ hasText: "The Last Round" });
+    if (await pub.count()) {
+        await pub.click();
+        const options = await page.locator("#versions option").allTextContents();
+        for (const label of options) {
+            await page.locator("#versions").selectOption({label});
+            await page.waitForFunction(() => {
+                const film = document.querySelector("#film");
+                const selection = document.querySelector("#versions").value;
+                return film.currentSrc.endsWith(selection + ".mp4") && film.readyState >= 1;
+            });
+        }
+        console.log("Loaded pub editions", options);
+    }
     const hearing = page.locator("#movies button").filter({ hasText: "Who Killed Blue?" });
     if (await hearing.count()) {
         await hearing.first().click();

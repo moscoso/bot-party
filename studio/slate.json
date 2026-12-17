@@ -1,5 +1,26 @@
 [
   {
+    "id": "last-tab",
+    "asset": "coaster/tab",
+    "impact": 10,
+    "after": "blind-draw",
+    "hypothesis": "Keep the stolen beer, omit the two rule lectures and use the back of the coaster for a final bar tab. Hold the performances constant."
+  },
+  {
+    "id": "bar-story",
+    "asset": "coaster/house",
+    "impact": 10,
+    "hypothesis": "Can a bartender telling a game as a pub story make a probability argument feel like a personal betrayal? Preserve the robbery and the coaster outburst."
+  },
+  {
+    "id": "blind-draw",
+    "asset": "coaster/odds",
+    "impact": 9,
+    "after": "bar-story",
+    "trigger": "late-odds",
+    "hypothesis": "Open with a wager if the story takes over twelve seconds to reach the odds. Test the loss of the beer joke and bartender coda."
+  },
+  {
     "id": "voting-blocs",
     "asset": "casebook/sides",
     "impact": 10,

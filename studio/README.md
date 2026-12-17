@@ -10,6 +10,16 @@ Save independent.json in the cycle directory with reviewer, model, version, orde
 
 ## Creative lab
 
+### The Last Round
+
+Use the real replay `data/games/755f8b71-fde4-4660-adf4-943248fe228d.json`. Run `tts-server\.venv\Scripts\python.exe studio/perform.py coaster` with the cached Qwen3 voice model, then `node studio/loop.mjs --dry` and `node studio/loop.mjs`. The first voice attempt rejected five-field script rows. The generator now sends only the first four fields to performance generation. The fifth identifies a public excerpt or zero for the invented narrator. All performances are new. The odds illustration does not establish where any particular card was located.
+
+House is the bartender cut. Its late-odds flag unlocks odds, which in turn unlocks tab. Each edition has an MP4 and a JSON edit list under exports/studio/coaster. Completed trials remain closed. On a fresh setup prepare the takes before starting the server. For another local comparison without replacing any prior movie, run the following once using an unused output filename with the worker idle.
+
+```powershell
+node --input-type=module -e "import {stagePub,drawPub} from './src/scripts/studio-coaster.ts';import {encode} from './studio/encode.mjs';import fs from 'node:fs';const path='exports/studio/coaster/recheck';if(fs.existsSync(path+'.mp4'))throw Error('Already exists');const film=stagePub('tab','recheck');await encode(path,film,drawPub)"
+```
+
 The queue checks independent reviews for each registered parent trial and matches the exact public asset path. There are currently two supported production families. The jury-cut review can unlock jury-floor and last-laugh. A subsequent voting-blocs trial shows the original Seer assignment alongside the final role and adds two dashboard questions. Compare tight against floor and taunt against sides for matched soundtracks. The player questions are separate from the MP4. The source for the retort is 504, responding to 486. Ballot and reveal references are stored with each entry in the film JSON.
 
 The screening room randomizes full editions and excerpts independently on each page load. The saved pair string records A followed by B. Keep personal responses separate from critic reviews. For the comedy comparison, both excerpts start at 29 seconds. Watch in both orders when evaluating a callback.

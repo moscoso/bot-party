@@ -9,7 +9,7 @@ from faster_qwen3_tts import FasterQwen3TTS
 
 root = Path("exports/studio")
 project = sys.argv[1] if len(sys.argv) > 1 else "support"
-if project not in {"support", "casebook"}:
+if project not in {"support", "casebook", "coaster"}:
     raise ValueError("Unknown script")
 folder = root / project
 folder.mkdir(exist_ok=True)
@@ -23,7 +23,8 @@ try:
     model = FasterQwen3TTS.from_pretrained(str(path), device="cuda", dtype=torch.bfloat16)
     model.generate_custom_voice(text="Ready.", speaker="ryan", language="English", max_new_tokens=40)
     takes = []
-    for index, (role, text, gap, direction) in enumerate(script["lines"]):
+    for index, line in enumerate(script["lines"]):
+        role, text, gap, direction = line[:4]
         if (root/"STOP").exists():
             raise SystemExit("Cancelled")
         speaker, profile = script["voices"][role]

@@ -5,6 +5,7 @@ import { read, ff } from "./capture.mjs";
 import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
 import { stageCase, drawCase } from "../src/scripts/studio-casebook.ts";
+import { stagePub, drawPub } from "../src/scripts/studio-coaster.ts";
 import { scoreCall, drawCall } from "../src/scripts/studio-support.ts";
 import assert from "node:assert/strict";
 const root = "exports/studio/",
@@ -35,6 +36,18 @@ function evaluate(task) {
     }
     const choices = edl.timeline.filter((e) => e.kind === "predict" || e.shot === "ballots");
     const flags = [];
+    if (task.asset.startsWith("coaster/")) {
+        const script = read("studio/coaster.json");
+        assert.equal(script.source, edl.source);
+        for (const cue of edl.timeline) {
+            assert.equal(cue.text, script.lines[cue.index][1]);
+            assert.equal(cue.eventId, script.lines[cue.index][4]);
+            if (!cue.eventId) continue;
+            const event = game.events.find(e => e.seq === cue.eventId && e.visibility.scope === "public");
+            assert(event && event.data.text.includes(cue.text) && cue.speaker === event.data.playerId);
+        }
+        if (edl.timeline.find(cue => cue.index === 4).t > 12) flags.push("late-odds");
+    }
     if (edl.story && spoken.find(s=>s.seq===edl.story.retaliation)?.t > 40) flags.push("late-retaliation");
     if (task.asset.startsWith("support/")) {
         const script = read("studio/support.json");
@@ -90,6 +103,8 @@ async function work(task) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
                     if (task.asset.startsWith("archive/")) await produceHearing(task);
+                    else if (task.asset.startsWith("coaster/"))
+                        await encode(root + task.asset, stagePub(task.asset.split("/")[1]), drawPub);
                     else if (task.asset.startsWith("quiz/")) await produce(task.asset.split("/")[1]);
                     else if (task.asset.startsWith("casebook/"))
                         await encode(root + task.asset, stageCase(task.asset.split("/")[1]), drawCase);
