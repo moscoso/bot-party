@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['discard-verdict', 'discard-names'],
+        start: 32,
+        duration: 21,
+        requiresAudio: true,
+        question: 'Who is Claude-3 talking about and why is the endorsement suspicious? Did either version drag?',
+    },
+    {
         ids: ['high-rewind', 'high-listener-panel'],
         start: 14,
         duration: 11,
@@ -503,6 +510,15 @@ const pairs: Pair[] = [
         question: 'Which sequence makes a simultaneous vote clearer and sustains suspense for a passive viewer?',
     },
 ];
+// Keep both sides on identical time ranges, even for long comparisons.
+export function playbackWindows(start: number, duration: number) {
+    const count = Math.ceil(duration / 10);
+    return Array.from({ length: count }, (_, i) => ({
+        start: start + duration * i / count,
+        end: start + duration * (i + 1) / count,
+    }));
+}
+
 function read(file: string) {
     return JSON.parse(readFileSync(file, 'utf8'));
 }
@@ -712,7 +728,8 @@ function run() {
                 B: B.video,
                 start: row.start,
                 end: row.start + row.duration,
-                note: 'Use video understanding over this window in order A then B. Only add listening when both audio tracks were heard.',
+                windows: playbackWindows(row.start, row.duration),
+                note: 'Watch all windows in order A then B. Eight stills can miss brief events. Recheck uncertain beats at 4 fps or higher before claiming a cue was absent. Only add listening when both audio tracks were heard.',
             },
             draft,
         }),

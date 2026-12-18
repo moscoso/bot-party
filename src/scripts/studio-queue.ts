@@ -136,6 +136,30 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     const slate: Trial[] = JSON.parse(readFileSync('studio/slate.json', 'utf8'));
     slate.push(...discoveries);
     const screenings = comparisons(root);
+    const discardReview = screenings.find(row =>
+        row.ids.includes('discard-cover') && row.ids.includes('discard-feature') &&
+        row.votes.some(vote => vote.selected === 'discard-feature' && /context/i.test(vote.recommendation)));
+    if (discardReview) {
+        slate.push({
+            id: 'discard-nomination', asset: 'match/discard-nomination', after: 'discard-verdict', impact: 72,
+            hypothesis: 'Does hearing the original nomination explain the bestie joke and the suspicious endorsement?',
+        });
+        const folder = join(root, 'cycles', 'discard-nomination');
+        const notes = join(folder, 'producer.json');
+        const report = join(folder, 'report.json');
+        if (existsSync(notes) && existsSync(report)) {
+            const review = JSON.parse(readFileSync(notes, 'utf8'));
+            const prior = JSON.parse(readFileSync(report, 'utf8'));
+            if (review.role === 'producer' && review.hash && review.hash === prior.sha256 &&
+                Array.isArray(review.recommendations) &&
+                review.recommendations.some((note: unknown) => typeof note === 'string' && /both nameplates/i.test(note))) {
+                slate.push({
+                    id: 'discard-names', asset: 'match/discard-names', after: 'discard-nomination', impact: 73,
+                    hypothesis: 'Can we read both seated identities throughout the handoff and hear a clean transition?',
+                });
+            }
+        }
+    }
     const suggestion = screenings.find(row =>
         row.ids.includes('side-stack') && row.votes.some(vote =>
             vote.selected === 'side-stack' && /preview/i.test(vote.recommendation)));

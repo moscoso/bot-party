@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { comparisons, prioritizePairs, validVote } from './studio-comparisons';
+import { comparisons, playbackWindows, prioritizePairs, validVote } from './studio-comparisons';
+
+it('covers long comparisons without holes and keeps fractional starts', () => {
+    expect(playbackWindows(32, 21)).toEqual([
+        { start: 32, end: 39 }, { start: 39, end: 46 }, { start: 46, end: 53 },
+    ]);
+    expect(playbackWindows(38.8, 9)).toEqual([{ start: 38.8, end: 47.8 }]);
+});
 
 it('keeps the anonymous sheet order stable until submission and reverses only in a fresh session', () => {
     const cwd = mkdtempSync(join(tmpdir(), 'screen-cli-'));

@@ -4,6 +4,7 @@ import { courtEdit, renderCourt } from '../src/scripts/studio-night-court.ts';
 import {reversalVersion,assembleReversal} from '../src/scripts/studio-reversal.ts';
 import {saveMatches} from '../src/scripts/studio-matched-remarks.ts';
 import {shiftAudit} from '../src/scripts/studio-shifts.ts';
+import { renderNomination, verifyNomination } from '../src/scripts/studio-nomination.ts';
 import { renderListener, verifyListener } from '../src/scripts/studio-listener.ts';
 import { saveDuelSearch } from '../src/scripts/studio-duel-search.ts';
 import { calledEdit,renderCalled } from '../src/scripts/studio-cross-call.ts';
@@ -138,6 +139,7 @@ function evaluate(task) {
     else if(task.asset.startsWith("archive/echo-")) verifyEcho(edl,game);
     else if(task.asset.startsWith("match/outfit-")) verifyOutfit(edl,game);
     else if(task.asset.startsWith("match/alibi-")) verifyAlibi(edl,game);
+    else if (['discard-nomination', 'discard-names'].includes(task.id)) verifyNomination(file, game);
     else if(task.asset.startsWith("match/discard-")) verifyDiscard(edl,game);
     else if(task.asset.startsWith("match/showdown-")) verifyShowdown(edl,game);
     else if(task.asset.startsWith("match/beach-")) verifyBeach(edl,game,task.asset);
@@ -313,6 +315,9 @@ async function work(task) {
                         recastBluff();
                     } else if (task.asset.startsWith("match/alibi-")) {
                         await encode(root + task.asset, stageAlibi(task.asset,cache), drawAlibi);
+                    } else if (['discard-nomination', 'discard-names'].includes(task.id)) {
+                        const baseline = read(root + 'cycles/discard-verdict/report.json');
+                        renderNomination(root + task.asset, read('data/games/' + baseline.source + '.json'));
                     } else if (["match/discard-commentary", "match/discard-verdict"].includes(task.asset)) {
                         callDiscardResult(task.asset);
                     } else if (["match/discard-cinema","match/discard-feature"].includes(task.asset)) {
