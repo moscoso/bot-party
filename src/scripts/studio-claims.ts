@@ -174,30 +174,7 @@ export function renderClaims(id: string) {
     if (edit.reuse) {
         assert.deepEqual(read('archive/' + edit.reuse + '/acting'), frames);
     } else {
-        mkdirSync(target, { recursive: true });
-        writeFileSync(target + '/acting.json', JSON.stringify(frames));
-        execFileSync(
-            'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
-            ['-b', '--factory-startup', '--python-exit-code', '1', '--python', 'studio/echo-stage.py', '--', target],
-            { windowsHide: true, timeout: 300000, maxBuffer: 16000000 },
-        );
-    }
-    function title(text: string, x: number, y: number, color: string, size: number, when = '1') {
-        return (
-            "drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='" +
-            text +
-            "':x=" +
-            x +
-            '-tw/2:y=' +
-            y +
-            ':fontsize=' +
-            size +
-            ':fontcolor=' +
-            color +
-            ":box=1:boxcolor=black@0.84:boxborderw=4:enable='" +
-            when +
-            "'"
-        );
+        renderStage(target, frames);
     }
     const scene = [
         'scale=752:376',
@@ -252,6 +229,40 @@ export function renderClaims(id: string) {
           context +
           '[out]'
         : '[1:v]' + scene + '[stage];[0:v][stage]overlay=0:0:eof_action=pass[out]';
+    const draft = composeStage(input, target, plates, filter);
+    writeFileSync(target + '.json', JSON.stringify({ ...film, claims: edit }, null, 2));
+    renameSync(draft, target + '.mp4');
+}
+
+function title(text: string, x: number, y: number, color: string, size: number, when = '1') {
+    return (
+        "drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='" +
+        text +
+        "':x=" +
+        x +
+        '-tw/2:y=' +
+        y +
+        ':fontsize=' +
+        size +
+        ':fontcolor=' +
+        color +
+        ":box=1:boxcolor=black@0.84:boxborderw=4:enable='" +
+        when +
+        "'"
+    );
+}
+
+function renderStage(target: string, frames: unknown[]) {
+    mkdirSync(target, { recursive: true });
+    writeFileSync(target + '/acting.json', JSON.stringify(frames));
+    execFileSync(
+        'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
+        ['-b', '--factory-startup', '--python-exit-code', '1', '--python', 'studio/echo-stage.py', '--', target],
+        { windowsHide: true, timeout: 300000, maxBuffer: 16000000 },
+    );
+}
+
+function composeStage(input: string, target: string, plates: string, filter: string) {
     const draft = target + '.draft.mp4';
     ff(
         '-i',
@@ -278,6 +289,235 @@ export function renderClaims(id: string) {
     );
     const audio = (file: string) => ff('-i', file, '-map', '0:a', '-f', 'hash', '-').toString();
     assert.equal(audio(input), audio(draft));
-    writeFileSync(target + '.json', JSON.stringify({ ...film, claims: edit }, null, 2));
+    return draft;
+}
+
+const ballotBase = 'seer-216836d8-ballot';
+interface VoteRecord {
+    events: { seq: number; type: string; visibility: { scope: string }; data: Record<string, unknown> }[];
+}
+
+export function checkVoters(game: VoteRecord) {
+    for (const [seq, voter] of [
+        [558, 'GPT-2'],
+        [561, 'GPT-4'],
+    ] as const) {
+        const event = game.events.find((e) => e.seq === seq);
+        assert(event?.type === 'vote.cast' && event.visibility.scope === 'public');
+        assert.equal(event.data.voterId, voter);
+        assert.equal(event.data.choice, 'Claude-1');
+        assert.equal(event.data.ballot, 'final');
+    }
+    const reveal = game.events.find((e) => e.seq === 572);
+    assert(reveal?.type === 'player.revealed' && reveal.visibility.scope === 'public');
+    assert.equal(reveal.data.playerId, 'GPT-4');
+    assert.equal(reveal.data.team, 'village');
+}
+
+export function juryEdit(game: VoteRecord) {
+    checkVoters(game);
+    return {
+        baseline: read('cycles/' + ballotBase + '/report').sha256,
+        fps: 12,
+        windows: [
+            [148, 261],
+            [324, 401],
+        ],
+        events: [558, 561, 569, 572],
+        action: 'Staged reverse angle. Two simultaneous public ballots. Explanation played over the decision.',
+    };
+}
+
+export function juryFrame(t: number, volume: number) {
+    function ease(start: number, duration = 0.25) {
+        const p = Math.max(0, Math.min(1, (t - start) / duration));
+        return p * p * (3 - 2 * p);
+    }
+    const beat = (from: number, to: number, span = 0.25) => ease(from, span) - ease(to, span);
+    const blink = (...times: number[]) => Math.max(...times.map((at) => Math.max(0, 1 - 10 * Math.abs(t - at))));
+    const ballot = t >= 27;
+    const listen = beat(13, 16.55) + beat(19.52, 21.45);
+    const doubt = beat(14.6, 16.43) + beat(20.19, 21.62);
+    const challenge = beat(17.01, 19.45);
+    const glance = beat(29.32, 30.08);
+    const windup = beat(31.56, 32.36, 0.31);
+    const contact = ease(32.36, 0.31);
+    return {
+        stage: 'debate',
+        time: t,
+        press: ease(32.67, 0.12),
+        unmask: 1,
+        track: ballot ? -0.18 + 0.18 * ease(30.67, 1.98) : 0.27 - 0.49 * ease(15.81, 4.99),
+        center: 0,
+        headroom: -0.01 - 0.16 * ease(31.73, 0.9),
+        push: -0.89 + 0.18 * challenge - 0.12 * windup,
+        blue: {
+            look: 0.82 * listen - 0.72 * glance + 0.45 * challenge,
+            turn: 0.31 + 0.57 * listen - 0.26 * glance,
+            lean: 0.61 * beat(27, 28.82) + 0.57 * windup,
+            blink: blink(13.82, 16.81, 20.15, 28.7, 31.87),
+            shock: 0.56 * beat(15.21, 15.68) + 0.76 * beat(20.12, 20.42),
+            pride: 0.48 * beat(17.6, 18.53) + 0.83 * ease(30.73),
+            slump: 0.74 * doubt + 0.63 * glance,
+            emphasis: 0,
+            lift: 0.61 * beat(15.68, 16.42) + 0.74 * beat(27.82, 29.46) + 0.55 * beat(30.78, 31.88),
+            contact,
+            hover: (0.13 + 0.19 * doubt + 0.46 * windup) * (1 - contact),
+            voice: t >= 27 && t < 33.23 ? volume : 0,
+        },
+        red: {
+            look: -0.22 - 0.71 * beat(13.86, 15.74) + 0.79 * challenge - 0.75 * beat(28.2, 31.56),
+            turn: 0.23 + 0.7 * beat(13.42, 15.36) + 0.69 * beat(28.23, 31.84),
+            lean: 0.39 * beat(12.52, 14.25) + 0.73 * challenge + 0.82 * beat(19.89, 21.36),
+            blink: blink(13.68, 16.42, 19.63, 27.48, 31.72),
+            shock: 0.53 * beat(27.35, 28.4),
+            slump: 0.63 * beat(14.15, 15.7) + 0.55 * beat(28.63, 30.15),
+            pride: 0.55 * beat(12.48, 13.66) + 0.88 * challenge + 0.78 * beat(19.88, 21.64) + 0.96 * ease(30.25),
+            lift:
+                0.6 * beat(12.64, 13.82) +
+                0.79 * beat(14.51, 16.3) +
+                0.71 * beat(17.1, 18.55) +
+                0.45 * beat(20.09, 21.31),
+            emphasis: 0,
+            contact,
+            hover: (0.17 + 0.23 * challenge + 0.35 * beat(32.05, 32.42, 0.18)) * (1 - contact),
+            voice: (t >= 12.36 && t < 16.76) || (t >= 16.94 && t < 21.59) ? volume : 0,
+        },
+    };
+}
+
+export function renderJury(id: string, game: VoteRecord) {
+    assert.equal(id, 'seer-216836d8-jury');
+    const film = read('archive/' + ballotBase);
+    const input = root + 'archive/' + ballotBase + '.mp4';
+    const target = root + 'archive/' + id;
+    const edit = juryEdit(game);
+    assert.equal(createHash('sha256').update(readFileSync(input)).digest('hex'), edit.baseline);
+    const pcm = ff('-i', input, '-ar', '12000', '-ac', '1', '-f', 's16le', '-');
+    const indices = edit.windows.flatMap(([from, to]) => Array.from({ length: to - from }, (_, i) => from + i));
+    renderStage(
+        target,
+        indices.map((i) => juryFrame(i / edit.fps, frameVolume(pcm, i))),
+    );
+    const scene = [
+        'scale=752:376',
+        'pad=960:376:104:0:color=0x06131f',
+        title('GPT-4   /   VILLAGE', 305, 8, '0x8bffcc', 21),
+        title('GPT-2   /   WOLF', 655, 8, '0xff7768', 21),
+        title('GPT-6 LUNA    /    ONE NIGHT WEREWOLF', 480, 343, 'white', 18, 'lt(t,9.4)'),
+        title('CLAUDE-3 SAYS THE SEER CARD WAS IN THE MIDDLE', 480, 343, '0xffd077', 18, 'between(t,9.4,12.5)'),
+        title('THEN HOW COULD CLAUDE-1 HAVE BEEN DEALT IT?', 480, 343, '0xffd077', 18, 'between(t,12.51,15.02)'),
+        title('BOTH VOTE FOR CLAUDE-1', 480, 343, '0xffd077', 19, 'gte(t,15.03)'),
+    ].join(',');
+    // The middle cutaway stays in the original film. Restore absolute timestamps.
+    const filter =
+        '[1:v]' +
+        scene +
+        ",setpts='PTS+(148+63*gte(N,113))/12/TB'[stage];" +
+        "[0:v][stage]overlay=0:0:eof_action=pass:enable='between(t,12.333,21.749)+between(t,27,33.41)'[out]";
+    const draft = composeStage(input, target, target, filter);
+    writeFileSync(target + '.json', JSON.stringify({ ...film, jury: edit }, null, 2));
+    renameSync(draft, target + '.mp4');
+}
+
+export function buttonEdit() {
+    return {
+        baseline: read('cycles/seer-216836d8-jury/report').sha256,
+        frames: [176, 190],
+        effect: 'Synthesized latch and spring',
+        impact: 32.74,
+        ballot: [558, 561],
+    };
+}
+
+// A short impact followed by two decaying resonances from the button housing.
+export function buttonSound() {
+    const rate = 44100;
+    const samples = new Float32Array(Math.ceil(rate * 0.32));
+    let state = 731;
+    for (let i = 0; i < samples.length; i++) {
+        const t = i / rate;
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        const click = (state / 2147483648 - 1) * 0.47 * Math.exp(-t * 195);
+        const thud = 0.29 * Math.sin(2 * Math.PI * 128 * t) * Math.exp(-t * 26);
+        const spring = t < 0.024 ? 0 : 0.12 * Math.sin(2 * Math.PI * 870 * (t - 0.024)) * Math.exp(-(t - 0.024) * 56);
+        samples[i] = click + thud + spring;
+    }
+    return samples;
+}
+
+export function renderButton() {
+    const source = root + 'archive/seer-216836d8-jury';
+    const target = root + 'archive/seer-216836d8-button';
+    const edit = buttonEdit();
+    const film = read('archive/seer-216836d8-jury');
+    assert.equal(
+        createHash('sha256')
+            .update(readFileSync(source + '.mp4'))
+            .digest('hex'),
+        edit.baseline,
+    );
+    const samples = buttonSound();
+    writeFileSync(target + '.f32', Buffer.from(samples.buffer));
+    const labels = [
+        "drawbox=x=0:y=502:w=960:h=38:color=0x06131f:t=fill:enable='lt(t,33.4)'",
+        title(
+            'FOUR OF EIGHT PLAYERS    /    PUBLIC EXCERPTS    /    STAGED ACTION    /    SYNTHETIC VOICES',
+            480,
+            511,
+            '0xb5c6de',
+            14,
+            'lt(t,33.4)',
+        ),
+        title('GPT-4    /    VILLAGE', 286, 10, '0x8bffcc', 24, 'between(t,32.25,33.41)'),
+        title('GPT-2    /    WOLF', 674, 10, '0xff7768', 24, 'between(t,32.25,33.41)'),
+        title('BOTH VOTE FOR CLAUDE-1', 480, 55, '0xffd077', 26, 'between(t,32.74,33.41)'),
+        "drawbox=x=0:y=0:w=960:h=91:color=0x06131f:t=fill:enable='between(t,33.41,34.999)'",
+        title('GPT-4 AND GPT-2 BOTH VOTED FOR CLAUDE-1', 480, 7, '0xffd077', 20, 'between(t,33.41,34.999)'),
+        title('All eight votes', 480, 43, 'white', 31, 'between(t,33.41,34.999)'),
+    ];
+    const filter = [
+        '[1:v]crop=336:132:132:168,scale=960:376,setpts=PTS+387/TB/12[close]',
+        "[0:v][close]overlay=0:0:eof_action=pass:enable='between(t,32.25,33.41)'," + labels.join(',') + '[out]',
+        '[2:a]adelay=' + Math.round(edit.impact * 1000) + ',apad[fx]',
+        '[0:a][fx]amix=inputs=2:duration=first:dropout_transition=0,volume=2[sound]',
+    ].join(';');
+    const draft = target + '.draft.mp4';
+    ff(
+        '-i',
+        source + '.mp4',
+        '-framerate',
+        '12',
+        '-start_number',
+        '176',
+        '-i',
+        source + '/%04d.jpg',
+        '-f',
+        'f32le',
+        '-ar',
+        '44100',
+        '-ac',
+        '1',
+        '-i',
+        target + '.f32',
+        '-filter_complex',
+        filter,
+        '-map',
+        '[out]',
+        '-map',
+        '[sound]',
+        '-c:v',
+        'libx264',
+        '-crf',
+        '16',
+        '-pix_fmt',
+        'yuv420p',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '160k',
+        draft,
+    );
+    writeFileSync(target + '.json', JSON.stringify({ ...film, button: edit }, null, 2));
     renameSync(draft, target + '.mp4');
 }

@@ -13,6 +13,18 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['seer-216836d8-jury', 'seer-216836d8-button'],
+        start: 28,
+        duration: 10,
+        question: 'Who made the same decision? Did you hear anything that competed with the dialogue?',
+    },
+    {
+        ids: ['seer-216836d8-ballot', 'seer-216836d8-jury'],
+        start: 12,
+        duration: 23,
+        question: 'Which players voted together, and why? Where did the game become harder to follow?',
+    },
+    {
         ids: ['seer-216836d8-paddles', 'seer-216836d8-turn'],
         start: 21,
         duration: 18,

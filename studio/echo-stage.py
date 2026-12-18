@@ -33,13 +33,29 @@ ice = surface("Ice", (0.25, 0.77, 1), 0, 2.8)
 interview = "microphone" in frames[0]
 challengers = frames[0].get("challengers",False)
 claims = "paddle" in frames[0]["blue"]
+jury = "press" in frames[0]
 if claims:
     coral = surface("Minion gold", (0.97,0.45,0.055),0.55)
 if challengers:
     coral = surface("Jade", (0.015,0.68,0.46),0.38)
 left_paint = surface("Tangerine", (0.99,0.28,0.035),0.45) if interview else rig["blue"]
+if jury:
+    left_paint = surface("Jade enamel",(.015,.59,.42),.46)
+    coral = surface("Vermilion",(.87,.05,.075),.44)
 blue = rig["Seat"](-0.76, left_paint, ice)
 red = rig["Seat"](0.76, coral, rig["amber"])
+if jury:
+    buttons = {}
+    for seat in (blue,red):
+        x = seat.x+seat.side*.31
+        block((x,-.86,.086),(.61,.45,.17),navy,.05)
+        block((x,-.86,.18),(.55,.4,.046),rig["steel"],.022)
+        buttons[seat.side] = block((x,-.86,.24),(.39,.32,.13),rig["amber"],.058)
+    for side in (-1,1):
+        # Headphone band and ear cups distinguish the village voter.
+        block((side*.56,0,0),(.17,.56,.45),left_paint,.08,blue.head)
+        block((side*.49,0,.29),(.09,.19,.48),rig["steel"],.04,blue.head)
+    block((0,0,.5),(1.04,.19,.085),left_paint,.04,blue.head)
 if claims:
     # Props express public claims, never a second physical role card.
     paddles = {}
@@ -177,6 +193,13 @@ def act(seat, t, cue):
             emphasis = cue["emphasis"]
             hand.location = hand.location.lerp(Vector((x+sign*0.13,-0.64,0.63)),emphasis)
             hand.rotation_euler.z += sign*emphasis*0.57
+            if jury:
+                # The press and fingertip share one height at contact.
+                button = buttons[direction]
+                button.location.z = .24-.065*frame["press"]
+                x_hand = button.location.x + direction*.11*(1-cue["contact"])
+                hand.location = (x_hand,-.79,button.location.z+.135+cue["hover"])
+                hand.rotation_euler = (0,0,0)
             if "point" in cue:
                 point = cue["point"]
                 hand.location = hand.location.lerp(Vector((x+0.75,-0.64,0.89)),point)
@@ -223,7 +246,7 @@ for index, frame in enumerate(frames):
     if debate:
         camera.location = (frame["track"],-4.65+frame["push"],1.32)
     if "unmask" in frame:
-        unmask(blue,0 if interview else frame["unmask"])
+        unmask(blue,0 if interview or jury else frame["unmask"])
         unmask(red,frame["unmask"])
     camera.data.lens = 42
     aim(camera,(frame.get("center",0),0,1.09+frame.get("headroom",0)))

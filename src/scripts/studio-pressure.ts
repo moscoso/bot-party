@@ -250,6 +250,24 @@ export function pressureTrials(voice: Voice) {
                     hypothesis:
                         'Translate the center claim into a concrete question for newcomers and restore the winner.',
                 });
+                trials.push({
+                    id: storyId + '-jury',
+                    after: storyId + '-ballot',
+                    asset: 'archive/' + storyId + '-jury',
+                    story: lead,
+                    impact: 46,
+                    hypothesis:
+                        'Show the wolf and a village voter pressing in unison. See whether a silent reaction makes their alignment clearer.',
+                });
+                trials.push({
+                    id: storyId + '-button',
+                    after: storyId + '-jury',
+                    asset: 'archive/' + storyId + '-button',
+                    story: lead,
+                    impact: 47,
+                    hypothesis:
+                        'Cut to both hands at the decision and carry their shared target through the tally. Add a mechanical impact.',
+                });
             }
         }
     }

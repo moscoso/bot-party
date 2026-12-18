@@ -41,7 +41,7 @@ import { pending, produceHearing } from "./discovery.mjs";
 import { refrainEdition } from "../src/scripts/studio-refrain.ts";
 import { stagePressure } from "../src/scripts/studio-pressure.ts";
 import { seerEdition } from '../src/scripts/studio-seer.ts';
-import { claimEdit, renderClaims } from '../src/scripts/studio-claims.ts';
+import { claimEdit, renderClaims, juryEdit, renderJury, buttonEdit, renderButton } from '../src/scripts/studio-claims.ts';
 import { ballotEvidence } from "../src/scripts/studio-interview.ts";
 import { performRefrain,verifyPerformance } from "../src/scripts/studio-performance.ts";
 function evaluate(task) {
@@ -56,6 +56,10 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(/^seer-216836d8-(jury|button)$/.test(task.id)){
+        const extra=task.id.endsWith('-button')?{button:buttonEdit()}:{};
+        assert.deepEqual(edl,{...seerEdition(game,'seer-216836d8-call'),claims:claimEdit(true,true),jury:juryEdit(game),...extra});
+    }
     else if(/^seer-216836d8-(paddles|ballot|turn)$/.test(task.id)) {
         assert.deepEqual(edl,{...seerEdition(game,'seer-216836d8-call'),claims:claimEdit(!task.id.endsWith('-paddles'),task.id.endsWith('-ballot'))});
     }
@@ -294,6 +298,8 @@ async function work(task) {
                         const {renderInterview}=await import("../src/scripts/studio-interview.ts");
                         renderInterview(task.id);
                     }
+                    else if(task.id==='seer-216836d8-button') renderButton();
+                    else if(task.id==='seer-216836d8-jury') renderJury(task.id,read('data/games/'+task.story.source+'.json'));
                     else if(/^seer-216836d8-(paddles|ballot|turn)$/.test(task.id)) renderClaims(task.id);
                     else if (task.asset.startsWith("archive/")) {
                         if(task.id==='seer-216836d8-call' && !exists(root+'seer/takes.json')){
