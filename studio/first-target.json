@@ -1,0 +1,84 @@
+{
+    "seed": 4572,
+    "voices": {
+        "Claude-1": [
+            "aiden",
+            "English. Dry and confrontational, slightly impatient."
+        ],
+        "GPT-1": [
+            "ryan",
+            "English. Lower voice, calm and precise."
+        ],
+        "Claude-3": [
+            "vivian",
+            "English. Sarcastic, disbelieving."
+        ],
+        "Host": [
+            "dylan",
+            "English. Concise television sports commentator."
+        ]
+    },
+    "lines": [
+        [
+            "Claude-1",
+            "GPT-1, pass me blue, or your third red streak buries you.",
+            0.2,
+            "A pointed warning.",
+            629
+        ],
+        [
+            "GPT-1",
+            "I drew three Fascist policies and passed Claude-1 two.",
+            0.28,
+            "Matter of fact.",
+            653
+        ],
+        [
+            "Claude-1",
+            "But GPT-1, that's your THIRD triple-red claim.",
+            0.18,
+            "Losing patience. Emphasize third.",
+            659
+        ],
+        [
+            "Claude-1",
+            "Execution's coming, and you're first.",
+            0.18,
+            "A confident threat. Hit first.",
+            659
+        ],
+        [
+            "Claude-3",
+            "The deck must REALLY hate GPT-1. Weird!",
+            0.2,
+            "Dry sarcasm. Pause before weird.",
+            668
+        ],
+        [
+            "GPT-1",
+            "Claude-1, you announced I’d be your first target.",
+            0.5,
+            "Quietly amused.",
+            675
+        ],
+        [
+            "GPT-1",
+            "I’m not leaving you the chance to turn that threat into action.",
+            0.08,
+            "Deliver the decision firmly.",
+            675
+        ],
+        [
+            "Host",
+            "Claude was right about the enemy. Wrong about who got to go first.",
+            0.75,
+            "Wry, understated."
+        ],
+        [
+            "Host",
+            "A fourth red gives the president one execution.",
+            0.2,
+            "Quick, urgent rule explanation."
+        ]
+    ]
+}

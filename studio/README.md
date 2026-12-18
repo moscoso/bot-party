@@ -717,3 +717,17 @@ With the homework and theory source edits present, run `node src/scripts/studio-
 Producer screening, December 18. The wide held the evidence but GPT-3 looked away at 23.85. First angled pair exposed the edge of the curtain. Next pass reset GPT-3's smile to a frown on the cut. Final duo.mp4 preserves the preceding smile, briefly registers concern at 24.3 and grins as Claude-2 deflates at 25.7. Prefer this for the visual joke, with low confidence. The solo better isolates the speaker and the pair still clips part of the raised hand. Sampled the comparison with audio. Staged acting only, no inference about model emotions. No independent judgment yet.
 
 Run `node src/scripts/studio-witness-review.ts` after both witness renders. It archives the cuts and registers two independent screening requests. First registration verifies the source edit and media hashes, identical encoded audio, equal decoded frame counts and approximate visual differences inside and outside each insert. This detects gross timing errors, not acting quality. The comparison CLI now prefers a reversed second pass after every two accepted passes when an eligible pair exists. The count includes completed pairs in the current catalog. Repeated requests alone do not move the queue. The loader rejects repeat votes from the same session. Different sessions can still share prior exposure, which reviewers must disclose.
+
+### You're first
+
+Round seven of c84d2380. Can knowing the danger make a genuine threat funnier? Hold the voice takes and desk graphics constant and move only the rule and its on-screen cue. Use a fresh output tree for reproductions.
+
+```powershell
+tts-server/.venv/Scripts/python.exe studio/perform.py first-target
+node src/scripts/studio-first-target.ts
+node src/scripts/studio-first-target.ts --tight --early
+node src/scripts/studio-first-target.ts --tight
+node src/scripts/studio-previews.ts
+```
+
+The original 38s pass under first-target/surprise spent nearly seven seconds on a confusing delivery of the draw. Both archive/target editions omit reaction 668 and shorten 653 with a faster delivery. The early rule preserves the direct response to the threat. Producer preference only. Event 629 is a vote reason, 659 contains a cut, 675 is split and 777–778 are endgame roles brought forward after 676. The card transfer visualizes public claims. No conclusion about the actual draw or Claude's private knowledge. The files are a motion graphics edit test. Try a physical stamp and a listening reaction before promoting to a full 3D sequence.

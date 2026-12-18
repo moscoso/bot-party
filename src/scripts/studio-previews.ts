@@ -12,6 +12,8 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['target-warning', 'target-warning', 'Does advance knowledge of the execution power make the threat funnier?'],
+    ['target-surprise', 'target-surprise', 'Does withholding the rule give the reversal a stronger payoff?'],
     ['swap-grin', 'homework-grin', 'Does the silent witness add a second joke or distract from the speaker?'],
     ['swap-wide', 'homework-wide', 'Can the group shot keep the evidence and the reaction legible together?'],
     ['proof-short', 'swap-cards', 'Can viewers distinguish the two swaps?'],
@@ -83,7 +85,39 @@ export function registerPreview(name: string) {
     const host = id.startsWith('host-');
     const divide = id.startsWith('divide-');
     const proof = id.startsWith('proof-');
-    if (proof) {
+    const target = id.startsWith('target-');
+    if (target) {
+        assert.equal(edit.source, 'c84d2380-b8a2-4ff1-a974-b665eec4f996');
+        const game = read('data/games/' + edit.source + '.json');
+        const publicRecord = (seq: number) => {
+            const item = game.events.find((e: { seq: number }) => e.seq === seq);
+            assert.equal(item.visibility.scope, 'public');
+            return item.data;
+        };
+        const early = id === 'target-warning';
+        assert.equal(edit.early, early);
+        assert.deepEqual(
+            edit.cues.map((c: { index: number }) => c.index),
+            early ? [0, 1, 8, 2, 3, 5, 6, 7] : [0, 1, 2, 3, 8, 5, 6, 7],
+        );
+        const script = read('studio/first-target.json').lines;
+        for (const cue of edit.cues) {
+            const [role, text, , , seq] = script[cue.index];
+            assert.equal(cue.role, role);
+            assert.equal(cue.seq, seq);
+            assert.equal(cue.text, cue.index === 1 ? 'I drew three Fascist policies' : text);
+            if (seq) {
+                const data = publicRecord(seq);
+                assert.equal(data.playerId ?? data.voterId, role);
+                assert((data.text ?? data.reason).includes(cue.text));
+            } else assert.equal(role, 'Host');
+        }
+        assert.equal(publicRecord(645).fascist, 4);
+        assert.equal(publicRecord(676).target, 'Claude-1');
+        assert.equal(publicRecord(676).president, 'GPT-1');
+        assert.equal(publicRecord(777).role, 'Fascist');
+        assert.equal(publicRecord(778).role, 'Liberal');
+    } else if (proof) {
         assert.equal(edit.source, other);
         assert.deepEqual(edit.paths, cardPaths());
         const game = read('data/games/' + other + '.json');
@@ -275,7 +309,7 @@ export function registerPreview(name: string) {
                 id,
                 asset,
                 hypothesis,
-                source: divide || proof ? edit.source : source,
+                source: target || divide || proof ? edit.source : source,
                 sha256,
                 seconds,
                 // Older live dashboard processes require a string. Empty means unknown.

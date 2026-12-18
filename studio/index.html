@@ -5,6 +5,10 @@
 </style>
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
+<section id="targetWarning" hidden><h2>You're first</h2>
+<a href="/archive/target-warning.mp4">Claude Opus 5.5 vs GPT-6 Luna · Early warning</a>
+<p>Secret Hitler, round seven. Condensed public dialogue, synthetic voices and host commentary.</p>
+<p id="targetSurprise" hidden><a href="/archive/target-surprise.mp4">Alternative · Late reveal</a></p></section>
 <section id="proofBallot" hidden><h2>Who took the Insomniac?</h2><a href="/archive/swap-ballot.mp4">Claude Opus 5.5 vs GPT-6 Luna · The ballot</a><p>Reordered public excerpts, animated claims, synthetic voices and host commentary.</p>
 <p id="proofShort" hidden><a href="/archive/swap-cards.mp4">Short cut · 36 seconds</a></p></section>
 <section id="divideProof" hidden><h2>Four against three?</h2>
@@ -82,7 +86,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()

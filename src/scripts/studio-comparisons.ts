@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['target-warning', 'target-surprise'],
+        start: 0,
+        duration: 30,
+        question: 'When did you know who could act first? Which moment, if any, made you want to hear the reply?',
+    },
+    {
         ids: ['swap-theory', 'swap-grin'],
         start: 21,
         duration: 8,
@@ -465,7 +471,7 @@ export function prioritizePairs<T extends { ids: string[]; votes: { session: str
     const preferRepeat = accepted % 3 === 2;
     const priority = (row: T) => {
         const repeat = row.votes.length === 1;
-        const named = row.ids.some((id) => /^(divide|swap|seer|duet|echo|outfit|alibi|discard|showdown)-/.test(id));
+        const named = row.ids.some((id) => /^(target|divide|swap|seer|duet|echo|outfit|alibi|discard|showdown)-/.test(id));
         return 4 * Number(repeat !== preferRepeat) + 2 * Number(row.votes[0]?.priorExposure === true) + Number(!named);
     };
     return rows
