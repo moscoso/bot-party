@@ -10,6 +10,7 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['swap-theory', 'homework-table-faces', 'Do the three possible cards and witness reaction clarify the accusation?'],
     [
         'divide-choice',
         'divide-decision-close',
@@ -137,6 +138,13 @@ export function registerPreview(name: string) {
         assert.equal(event(source, 262, 'vote.tallied').counts['Claude-2'], 4);
         assert.equal(event(source, 267, 'player.revealed').role, 'Werewolf');
         assert.equal(event(source, 269, 'player.revealed').role, 'Drunk');
+        if (id === 'swap-theory') {
+            assert.equal(edit.base, root + 'archive/homework-odds');
+            assert.equal(hash(edit.base + '.mp4'), read(root + 'cycles/swap-homework/report.json').sha256);
+            assert.deepEqual(edit.lines, read(edit.base + '.json').lines);
+            const audio = (path: string) => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+            assert(audio(file).equals(audio(edit.base + '.mp4')));
+        }
         if (id === 'swap-homework') {
             assert.equal(hash(edit.base + '.mp4'), read(root + 'cycles/swap-witness/report.json').sha256);
             assert.deepEqual(

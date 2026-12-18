@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['swap-homework', 'swap-theory'],
+        start: 13,
+        duration: 12,
+        question: 'Who challenged whom? What prompted the reaction, and what was still unknown?',
+    },
+    {
         ids: ['divide-proof', 'divide-choice'],
         start: 24,
         duration: 14,

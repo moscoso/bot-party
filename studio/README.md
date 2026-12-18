@@ -674,3 +674,9 @@ Producer screening v1, Codex. Heard both soundtracks throughout with frames samp
 With archive/divide-evidence present, run `node src/scripts/studio-decision.ts` then `node src/scripts/studio-decision.ts --edit --close`. Both edits share 100 rendered Blender poses at 12 fps and copy the original AAC stream. Public decision 766 precedes elimination 767. The button and all acting are staging. The previous board remains the rollback.
 
 Producer reviewed the original at 26–35s and the first edit at 25.7–35.2s with sound and sampled frames. The first version hides the evidence, and the button is too small. Revised windows 26–32s and 32.8–34.8s restore the earlier claims and show contact before illumination. The close crop is soft. Prefer the second edit for now, pending the independent 24–38s comparison. The first 26 seconds remain largely a graphic explanation.
+
+### The three-card theory
+
+With the homework preview and its acting.json available, run `node src/scripts/studio-theory.ts` and `node src/scripts/studio-theory.ts --edit --faces`. The 86 staged Blender poses replace the accusation from 16.375s. The two wolf tokens reflect the conditional calculation in events 143 and 192. No player learns a hidden card. Archive homework-odds is the rollback. Archive homework-table-faces keeps its AAC stream and supplies the revised close-up. The muted theory/comparison.mp4 stacks original over revised with dialogue captions removed.
+
+Producer sampled the silent first comparison and the insert with sound. GPT-3 turning toward Claude-2 before the flinch helps connect the accusation. The first crop cut through the third plaque. The revised close-up frames the reaction, with the speaker labeled off screen. The narrower original returns abruptly at 23.54s. The image-only comparison deliberately holds sound fixed. No added contact cue. Independent screening pending.

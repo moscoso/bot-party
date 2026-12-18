@@ -227,6 +227,14 @@ def act(seat, t, cue, press=0):
             amount = cue["reach"]
             hand.location = hand.location.lerp(Vector((-direction*0.12,-0.75,0.88)),amount)
             hand.rotation_euler = tuple(angle*(1-amount) for angle in hand.rotation_euler)
+        if sign == direction and "indicate" in cue:
+            # Keep the pointer attached as the hand travels from the board to the accused.
+            amount = cue["indicate"]
+            hand.location = hand.location.lerp(Vector(cue["destination"]), amount)
+            hand.rotation_euler = (0,0,0)
+            pointer.scale.x = max(.01, amount)
+            pointer.rotation_euler.y = -cue["angle"]
+            pointer.location = hand.location + pointer.rotation_euler.to_matrix() @ Vector((-.12-.15*amount,-.06,0))
         elbow.location = (shoulder.location+hand.location)/2+Vector((sign*0.16,0,-0.1))
         segment(upper,shoulder.location,elbow.location)
         segment(lower,elbow.location,hand.location)
@@ -239,6 +247,12 @@ def pose_pair(frame):
         unmask(blue,0 if interview or jury else frame["unmask"])
         unmask(red,frame["unmask"])
 
+
+if "theory" in frames[0]:
+    light_theory = runpy.run_path("studio/theory-stage.py")["build_theory"](block, surface, navy)
+    red.head.scale = (1.04,1,.91)
+    blue.head.scale = (.89,1,1.07)
+    blue.body.scale.x = .84
 
 for index, frame in enumerate([] if embedded else frames):
     if Path("exports/studio/STOP").exists():
@@ -260,5 +274,10 @@ for index, frame in enumerate([] if embedded else frames):
         camera.location = (frame["track"],-4.65+frame["push"],1.32)
     camera.data.lens = 42
     aim(camera,(frame.get("center",0),0,1.09+frame.get("headroom",0)))
+    if "theory" in frame:
+        cue = frame["theory"]
+        light_theory(cue)
+        camera.location = cue["eye"]
+        aim(camera, cue["aim"])
     scene.render.filepath = str((folder/f"{index:04d}.jpg").resolve())
     rig["bpy"].ops.render.render(write_still=True)
