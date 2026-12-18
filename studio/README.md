@@ -795,3 +795,11 @@ Use the local orbit-name master. Create exports/studio/orbit-table, run `node sr
 The 164 frames cover the second question and answer of game-1791134786867. Compare match/orbit-name with match/orbit-studio at 18.33–32 seconds. The isolated match/orbit-table is a 12 fps acting study. Voices are reperformances and gestures are editorial. The spoken name is Gemini and the recorded target is GPT.
 
 Producer screening with audio and sampled frames from 18–33.5s. At 25.6 Gemini raises a hand, then withdraws as GPT speaks and Claude turns. Prefer the shared staging here. At 27–29 the nameplates obscure resting fingers and the fixed smiles and repeated palm lifts limit expression. The return to panels at 32s breaks continuity. Keep as development evidence pending independent review. Original master is unchanged.
+
+## Full Spyfall desk study
+
+Baseline is orbit-name, with staging from orbit-table. Hypothesis before screening: maintaining seat positions for every exchange should help viewers track the spy. The drifting snack should connect the location to Claude without verbal explanation. Reject early leakage of the answer, unrecorded guesses presented as dialogue, lost words or unreadable cuts. Preserve the baseline for rollback. Budget is one local 12 fps preview, 468 additional Blender frames and no paid calls.
+
+With the original 164 orbit-table frames and poses available, run `node src/scripts/studio-orbit-full.ts`. On an idle OptiX GPU run `blender -b -t 4 --python-exit-code 1 -P studio/orbit-table.py -- --full`. The existing worker discovers the complete numbered sequence, performs audio and source checks and registers orbit-full. Use `node studio/loop.mjs --probe` for queue inspection. The Blender stage resumes by filename and needs a fresh directory for changed poses. It checks exports/studio/STOP between frames. Keep the render cache for reproduction, outside Git. Automated assembly does not launch Blender.
+
+Compare at 12.5, 25.9, 39.3, 43.75 and 48.7 seconds. The legacy game did not log a specific final guess. The snack, the question addressee reaction and the performances are editorial. The 2D mouth probe is inapplicable to these camera moves. Use audiovisual screening.

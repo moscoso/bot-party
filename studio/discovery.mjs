@@ -1,4 +1,5 @@
 import { ticketTrials } from '../src/scripts/studio-ticket.ts';
+import { tableTrials } from '../src/scripts/studio-orbit-release.ts';
 import {seerEdition,drawSeer} from '../src/scripts/studio-seer.ts';
 import fs from 'node:fs';
 import {reactionTrials} from '../src/scripts/studio-parallels.ts';
@@ -18,6 +19,7 @@ import { retakeTrials } from '../src/scripts/studio-retake.ts';
 export function pending(root = 'exports/studio') {
 	const trials = dissentTrials();
     trials.push(...ticketTrials(root));
+    trials.push(...tableTrials(root));
 	trials.push(...reactionTrials());
 	trials.push(...pressureTrials(line));
 	trials.push(...refrainTrials(line));

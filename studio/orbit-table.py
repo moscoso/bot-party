@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from mathutils import Vector
 
-folder = Path("exports/studio/orbit-table")
+folder = Path("exports/studio/orbit-full" if "--full" in sys.argv else "exports/studio/orbit-table")
 frames = json.loads((folder / "poses.json").read_text())
 sys.argv = ["blender", "--", "rig"]
 rig = runpy.run_path("studio/discard-stage.py")
@@ -69,12 +69,35 @@ for i,name in enumerate(["GEMINI","CLAUDE","GPT"]):
     if i==2:
         block((0,0,.42),(.19,.58,.14),gold,.045,actor.head)
 
+# Pay off the wandering snack only after the location becomes public.
+if folder.name == "orbit-full":
+    snack = rig["pivot"]((0,0,0))
+    icing = surface("Berry", (.93,.048,.2), .1)
+    dough = surface("Dough", (.85,.34,.064))
+    for z, material, radius in [(0,dough,.078),(.038,icing,.069)]:
+        bpy.ops.mesh.primitive_torus_add(major_radius=.135,minor_radius=radius)
+        ring = bpy.context.object
+        ring.parent = snack
+        ring.location.z = z
+        ring.data.materials.append(material)
+        bpy.ops.object.shade_smooth()
+    for j in range(18):
+        theta = j*math.pi/9
+        radius = .135+.026*math.cos(j*7)
+        sprinkle = block((radius*math.cos(theta),radius*math.sin(theta),.105),
+                         (.045,.013,.013),[cream,lights[0],gold][j%3],.005,snack)
+        sprinkle.rotation_euler.z = theta*5
+
 for index, frame in enumerate(frames):
     if Path("exports/studio/STOP").exists():
         raise SystemExit("Cancelled")
     path = folder / f"{index:04d}.jpg"
     if path.exists():
         continue
+    if folder.name == "orbit-full":
+        time = index/12 - 48.67
+        snack.location = (-3.55+1.62*time,-1.05,.62+.19*time+.14*math.sin(time*2))
+        snack.rotation_euler = (1.17+.51*math.sin(time*3),.5*time,2*time)
     for actor, pose in zip(actors,frame["actors"]):
         x = actor.x
         lean, yaw, lift = pose["lean"], pose["yaw"], pose["lift"]

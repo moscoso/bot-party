@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['orbit-name', 'orbit-full'],
+        start: 41,
+        duration: 11,
+        requiresAudio: true,
+        question: 'What did the spy need to do? Which ending made an earlier exchange pay off, if either?',
+    },
+    {
         ids: ['ticket-columns', 'ticket-families'],
         start: 19,
         duration: 11,

@@ -5,6 +5,12 @@
 </style>
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
+<section id="orbitInside" hidden><h2>Spyfall · Inside the bluff</h2>
+<a href="/match/orbit-inside.mp4">Watch the same match knowing the spy from the start</a>
+<p>Same 3D performance and archive audio re-creation. Editorial clues follow the spy. Watch the mystery first to avoid spoilers.</p></section>
+<section id="orbitFull" hidden><h2>Spyfall · The wandering snack</h2>
+<a href="/match/orbit-full.mp4">Gemini vs Claude vs GPT · All three rounds at the 3D desk</a>
+<p>One spy has to infer the location. Reperformed archive match, staged acting and commentary. 12 fps development preview.</p></section>
 <section id="orbitStudio" hidden><h2>Spyfall · Who did Claude ask?</h2>
 <a href="/match/orbit-studio.mp4">Gemini, Claude and GPT · Full match with an experimental 3D round</a>
 <p>At 18–32 seconds the players share a desk. Development preview at 12 fps. Reperformed archive dialogue and staged reactions.</p>
@@ -103,7 +109,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#orbitStudio, #ticketFamilies, #chefsPartner, #targetObjection, #targetQuiet, #targetStrike, #targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#orbitInside, #orbitFull, #orbitStudio, #ticketFamilies, #chefsPartner, #targetObjection, #targetQuiet, #targetStrike, #targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()
@@ -256,6 +262,8 @@ for(const trial of cycles){
  if(series)compareShows('Last Bid · match '+series[1],trial.asset,'match/five-series-'+series[1]+'-close')
 }
 compareShows('Spyfall · the trap','match/orbit-hidden','match/orbit-trap',20)
+compareShows('Spyfall · full match staging','match/orbit-name','match/orbit-full',0)
+compareShows('Spyfall · when to reveal the spy','match/orbit-full','match/orbit-inside',0)
 compareShows('Spyfall · who answered?','match/orbit-trap','match/orbit-name',24)
 compareShows('Define Drop · full game','match/orbit-hidden','match/orbit-open')
 compareShows('The Lighting Test · three rounds','match/orbit-theatre-short','match/orbit-theatre')
