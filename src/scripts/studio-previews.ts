@@ -1,3 +1,4 @@
+import { changesOfPartner } from './studio-partners.ts';
 import { conflicts } from './studio-conflicts.ts';
 import { cardPaths } from './studio-card-paths.ts';
 import { reversals } from './studio-reversals.ts';
@@ -12,6 +13,7 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['chefs-partner', 'chefs-partner', 'Does the rejected pairing make the sole opposing vote feel like a payoff?'],
     ['target-objection', 'target-objection', 'Does a silent interrupted objection add a payoff to the elimination?'],
     ['target-quiet', 'target-quiet', 'Do in-room signs convey the roles and the immediate result?'],
     ['target-stage', 'target-stage', 'Does a visible reaction and a stamp clarify the reversal?'],
@@ -90,7 +92,36 @@ export function registerPreview(name: string) {
     const divide = id.startsWith('divide-');
     const proof = id.startsWith('proof-');
     const target = id.startsWith('target-');
-    if (target) {
+    const chefs = id === 'chefs-partner';
+    if (chefs) {
+        assert.equal(edit.source, 'e651915e-2fe0-48e9-915a-2b82c0792d62');
+        const game = read('data/games/' + edit.source + '.json');
+        assert.deepEqual(
+            edit.lead,
+            changesOfPartner(game.events).find((l) => l.reason === 415),
+        );
+        const records = game.events.filter((e: { visibility: { scope: string } }) => e.visibility.scope === 'public');
+        const at = (seq: number) => records.find((e: { seq: number }) => e.seq === seq).data;
+        assert.deepEqual(
+            edit.cues.filter((c: { seq?: number }) => c.seq).map((c: { seq: number }) => c.seq),
+            [415, 437, 442, 465, 490, 617],
+        );
+        for (const cue of edit.cues) {
+            if (cue.seq) {
+                const data = at(cue.seq);
+                assert.equal(data.playerId ?? data.voterId, cue.role);
+                assert((data.text ?? data.reason).includes(cue.text));
+            } else {
+                assert.equal(cue.role, 'Host');
+                assert.equal(cue.text, read('studio/chefs.json').lines[cue.index][1].replace('Clawed Two', 'Claude-2'));
+            }
+        }
+        assert.equal(at(481).fascist, 3);
+        assert.deepEqual(at(644).nein, ['GPT-2']);
+        assert.equal(at(644).chancellor, at(657).playerId);
+        assert.equal(at(657).role, 'Hitler');
+        assert.deepEqual(at(661).winningTeams, ['fascist']);
+    } else if (target) {
         assert.equal(edit.source, 'c84d2380-b8a2-4ff1-a974-b665eec4f996');
         const game = read('data/games/' + edit.source + '.json');
         const publicRecord = (seq: number) => {
@@ -345,7 +376,7 @@ export function registerPreview(name: string) {
                 id,
                 asset,
                 hypothesis,
-                source: target || divide || proof ? edit.source : source,
+                source: chefs || target || divide || proof ? edit.source : source,
                 sha256,
                 seconds,
                 // Older live dashboard processes require a string. Empty means unknown.

@@ -1,0 +1,91 @@
+{
+    "seed": 72059,
+    "voices": {
+        "Claude-2": [
+            "vivian",
+            "Playful English. Dry, understated mock food critic."
+        ],
+        "Host": [
+            "ryan",
+            "Brisk American game show announcer. Clear English."
+        ],
+        "GPT-2": [
+            "uncle_fu",
+            "English. Older man, dry and skeptical."
+        ]
+    },
+    "lines": [
+        [
+            "Claude-2",
+            "Last time this duo cooked, we got triple red. Different chefs, please.",
+            0.22,
+            "Dissatisfied, dismissive. Pause before different chefs."
+        ],
+        [
+            "Host",
+            "Rejected, three to two. Now Claude gets to pick a partner.",
+            0.18,
+            "Quickly set up the surprise."
+        ],
+        [
+            "Host",
+            "Same chancellor. New president. Five votes to zero.",
+            0.22,
+            "Build up to the unanimous vote."
+        ],
+        [
+            "Host",
+            "Two rounds later, they elected Claude Two as chancellor. That ended the game.",
+            0.2,
+            "Deliver a sharp reversal."
+        ],
+        [
+            "Host",
+            "Claude was Hitler.",
+            0.6,
+            "Short and deadpan."
+        ],
+        [
+            "Host",
+            "Three red policies. Elect Hitler as chancellor now, and the fascists win.",
+            0.15,
+            "Explain the danger urgently."
+        ],
+        [
+            "Host",
+            "Two rounds later, Clawed Two runs for chancellor.",
+            0.25,
+            "Direct, clear English."
+        ],
+        [
+            "GPT-2",
+            "“Let’s finish this” feels ominous.",
+            0.42,
+            "Quietly repeat the phrase with suspicion."
+        ],
+        [
+            "Host",
+            "The only no vote? The old duet partner. Four to one.",
+            0.4,
+            "Surprise at the irony. Short pause after partner."
+        ],
+        [
+            "Host",
+            "Clawed Two was Hitler. Fascists win.",
+            0.75,
+            "Dry sportscast. Emphasize the outcome."
+        ],
+        [
+            "Host",
+            "Rejected. Three to two. Now the critic picks the partner.",
+            0.18,
+            "Dry English. Short and sharp."
+        ],
+        [
+            "Claude-2",
+            "Last time this duo cooked, we got triple red. Different chefs, please.",
+            0.22,
+            "Dry food critic, articulate the last word with a long falling tone."
+        ]
+    ]
+}

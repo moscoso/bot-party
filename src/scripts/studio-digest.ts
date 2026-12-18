@@ -1,3 +1,4 @@
+import { scanPartners } from './studio-partners.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -183,6 +184,10 @@ export function digest(root: string, now: number, revision: string) {
         '',
         ...discoverClaimLeads().map(({source,peek,draw,ballot}) =>
             'Public replay lead · '+source+' · Peek '+peek+' matches draw report '+draw+', yet ballot '+ballot+' alleges a conflict. Check the context before editing.\n'),
+        ...scanPartners().flatMap(({ source, leads }) => leads.map(lead =>
+            'Returning nominee · ' + source + ' · A no voter at ' + lead.reason + ' proposes the same chancellor at ' +
+            lead.offer + '. Compare ballots ' + lead.rejected + ' and ' + lead.accepted + ' with policy ' + lead.policy +
+            '. The earlier objection may concern the pairing.\n')),
         '## Watch for these questions',
         '',
         'Selections from visual screenings without reported prior exposure. Single passes remain provisional. No audience performance is inferred.',

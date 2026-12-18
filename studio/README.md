@@ -760,3 +760,19 @@ node src/scripts/studio-digest.ts
 ```
 
 Only the final 58 Blender poses change from the previous film. Endgame roles from public events 777 and 778 are brought forward after execution 676. The earlier flat signs were legible before they flipped. Sliding signs now emerge from the desk, with extra room below the lettering. Both final editions preserve the same encoded audio and use matching camera, signs, stamp and GPT poses. Claude's objection gesture and display cutoff are staged. They are not a claim that Claude tried to speak after elimination. The visual punchline test is the combination of hand and face. Compare target-objection/comparison.mp4 under exports/studio with quiet above and interrupted below. The producer prefers the briefly suspended finger at 27.79s. Independent passes pending.
+
+### Different chefs, please
+
+Look for a no voter who immediately becomes president, nominates the rejected chancellor and is elected. Only public records count. The opponent may have objected to the pairing for entirely consistent reasons. Each digest now reports the lead. The standalone scan stores input hashes, matches, unsupported formats and abstentions for modern games. The rule was developed after reading this recording. One lead among two supported games is recovery evidence only.
+
+```powershell
+node src/scripts/studio-partners.ts
+tts-server/.venv/Scripts/python.exe studio/perform.py chefs
+node src/scripts/studio-chefs.ts
+node src/scripts/studio-chefs.ts --reprise
+node src/scripts/studio-chefs.ts --focus
+node src/scripts/studio-previews.ts
+node src/scripts/studio-digest.ts
+```
+
+Use fresh output folders with the local voice cache. The first two cuts are service and partner under exports/studio/chefs. The last is archive/chefs-partner. The edit is specific to e651915e. It uses public excerpts from 415, 437, 442, 465, 490 and 617. The final nominee's introduction quotes 612 on screen. Round eight omitted. Four existing voice cache files are reused, with new local pickups and host narration. Timing and phonetic spelling changes are recorded in the edit and voice script. The initial cut clipped the tomato line and missed the lone opposing vote. The second take clipped please. The final cut keeps the original opening and brings GPT-2 back for the last ballot. Producer preference only. The diner is staged. The result does not establish what the voter knew.
