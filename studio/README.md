@@ -493,3 +493,15 @@ prototype implied that mapping and is superseded. Keep duet-host as the short
 baseline. The 34-second candidate still needs independent assessment of the extra
 nine seconds. The rule selects a known render from review evidence and cannot
 execute arbitrary recommendation text.
+
+### Two-shot performance study
+
+With duet-pair completed, run `node studio/loop.mjs --probe` and `node studio/loop.mjs`
+on an idle worker. duet-debate renders 185 Blender frames for the two GPT seats
+from 13.25 to 28.60 seconds. duet-close reuses the verified acting cues and JPEGs
+for a tighter composition with matching phrase labels. Both require the original
+decoded audio hash. Preserve duet-pair as the rollback. The gestures are staged.
+Watch 17–27 seconds for the refusal, exchanged look and second accusation.
+The producer prefers the close framing. The labels also changed, so framing is
+not isolated. The vote at 28.6 breaks continuity with the new purple visor.
+These are 12 fps development inserts in a 15 fps edit. No promotion yet.

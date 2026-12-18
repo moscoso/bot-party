@@ -10,6 +10,7 @@ from mathutils import Vector
 
 folder = Path(sys.argv[-1])
 frames = json.loads((folder / "acting.json").read_text())
+debate = frames[0].get("stage") == "debate"
 sys.argv = [sys.argv[0], "--", "rig"]
 rig = runpy.run_path("studio/discard-stage.py")
 scene, camera = rig["scene"], rig["camera"]
@@ -20,11 +21,14 @@ for obj in list(scene.objects):
         obj.hide_render = True
 scene.render.resolution_x = 450
 scene.render.resolution_y = 216
+if debate:
+    scene.render.resolution_x = 600
+    scene.render.resolution_y = 300
 scene.cycles.samples = 3
 scene.cycles.max_bounces = 3
 scene.cycles.denoiser = "OPTIX"
 navy = surface("Midnight", (0.012, 0.02, 0.063))
-coral = surface("Coral", (0.95, 0.086, 0.094), 0.35)
+coral = surface("Coral", (0.33, 0.11, 0.72) if debate else (0.95, 0.086, 0.094), 0.35)
 ice = surface("Ice", (0.25, 0.77, 1), 0, 2.8)
 blue = rig["Seat"](-0.76, rig["blue"], ice)
 red = rig["Seat"](0.76, coral, rig["amber"])
@@ -38,6 +42,13 @@ for side in (-1, 1):
     block((side*0.52,-0.24,0.01), (0.055,0.026,0.32), ice, 0.02, blue.head)
     fin = block((side*0.38,0,0.40), (0.17,0.32,0.28), coral, 0.08, red.head)
     fin.rotation_euler.y = side*0.36
+    if debate:
+        fin.hide_render = True
+        block((side*0.51,0,0), (0.12,0.33,0.34), coral, 0.05, red.head)
+if debate:
+    # A visor distinguishes the listener without giving away the role.
+    block((0,-0.28,0.34), (1.07,0.48,0.075), coral, 0.035, red.head)
+    block((0,-0.52,0.34), (0.79,0.018,0.019), rig["amber"], 0.008, red.head)
 block((0,-0.24,0.35), (0.94,0.33,0.082), navy, 0.03, blue.head)
 
 
@@ -65,6 +76,10 @@ def act(seat, t, cue):
         shoulder.location = seat.body.location+Vector((sign*0.42,0,0.57))
         hand.location = (x+sign*(0.4+0.17*lift),-0.58-0.12*lift,0.14+lift)
         hand.rotation_euler = (0.56*lift,sign*0.3*lift,sign*0.46*lift)
+        if debate and sign == direction:
+            emphasis = cue["emphasis"]
+            hand.location = hand.location.lerp(Vector((x+sign*0.13,-0.64,0.63)),emphasis)
+            hand.rotation_euler.z += sign*emphasis*0.57
         if sign == direction and cue.get("reach", 0):
             # Hand blocks are 0.24 wide. Bring their inner edges to the centre line.
             amount = cue["reach"]
@@ -85,6 +100,8 @@ for index, frame in enumerate(frames):
     act(blue, frame["time"], frame["blue"])
     act(red, frame["time"], frame["red"])
     camera.location = (0,-4.6,1.48)
+    if debate:
+        camera.location = (frame["track"],-4.65+frame["push"],1.32)
     camera.data.lens = 42
     aim(camera,(0,0,1.09))
     scene.render.filepath = str((folder/f"{index:04d}.jpg").resolve())

@@ -9,6 +9,8 @@
  <h2>Two against one · Claude Opus 5.5 vs GPT-6 Luna</h2>
  <p>One Night Werewolf · Condensed public dialogue with synthetic voices and staged animation</p>
  <p id="duetPair" hidden><a href="/archive/duet-pair.mp4">Watch with Claude-3’s earlier claim · 34 seconds</a></p>
+ <p id="duetDebate" hidden><a href="/archive/duet-debate.mp4">Watch the 3D defense preview · 34 seconds</a></p>
+ <p id="duetClose" hidden><a href="/archive/duet-close.mp4">Watch the 3D close-up · 34 seconds</a></p>
  <a href="/archive/duet-secret.mp4">Watch the mystery</a> &nbsp; / &nbsp;
  <a href="/archive/duet-inside.mp4">Watch with roles visible</a>
  <span id="duetHost" hidden> &nbsp; / &nbsp; <a href="/archive/duet-host.mp4">Watch the narrated ending</a></span>
@@ -19,7 +21,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#duetHost, #duetPair')) {
+for (const edition of document.querySelectorAll('#duetHost, #duetPair, #duetDebate, #duetClose')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()
