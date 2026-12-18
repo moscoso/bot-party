@@ -1,3 +1,4 @@
+import { registerPreview } from './studio-previews.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { ff } from './studio-claims.ts';
@@ -89,3 +90,5 @@ for (const [name, index] of [
     );
     console.log(name, duration);
 }
+
+for (const version of ['result', 'twist']) registerPreview('parallel-a8587bae-' + version + '-mix');

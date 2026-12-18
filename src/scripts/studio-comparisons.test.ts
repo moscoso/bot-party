@@ -139,3 +139,25 @@ it('compares media identities across reversed orders and invalidates stale and i
         rmSync(root, { recursive: true, force: true });
     }
 });
+
+it('allows long orientation sheets without extending audio or mixing modes', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'screen-sheet-'));
+    try {
+        const root = join(cwd,'exports/studio');
+        const folder = join(root,'cycles','example');
+        const cache = join(root,'screenings','example');
+        for (const path of [folder,cache,join(root,'archive')]) mkdirSync(path,{recursive:true});
+        const sha256 = createHash('sha256').update('example').digest('hex');
+        writeFileSync(join(root,'archive','example.mp4'),'example');
+        writeFileSync(join(folder,'report.json'),JSON.stringify({asset:'archive/example',sha256,seconds:40}));
+        const frames=join(cache,sha256.slice(0,12)+'-0-39.jpg');
+        writeFileSync(frames,'cached');
+        const cli=join(process.cwd(),'src/scripts/studio-screen.ts');
+        const run=(...flags:string[])=>execFileSync(process.execPath,[cli,'example','0','39',...flags],{cwd,encoding:'utf8',stdio:'pipe'});
+        expect(JSON.parse(run('--sheet'))).toEqual({hash:sha256,frames});
+        expect(()=>run('--audio')).toThrow(/LENGTH_UP_TO_12/);
+        expect(()=>run('--sheet','--audio')).toThrow(/Use --sheet alone/);
+    } finally {
+        rmSync(cwd,{recursive:true,force:true});
+    }
+});

@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { constants, copyFileSync, existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { ff } from './studio-claims.ts';
+
+const root = 'exports/studio/';
+const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
+const source = '755f8b71-fde4-4660-adf4-943248fe228d';
+const other = '75e58726-af0c-4742-9224-39e878458a15';
+const entries = [
+    ['swap-original', 'blind-swap', 'Can viewers follow two successive exchanges?'],
+    ['swap-retake', 'blind-retake', 'Does showing the conditional deduction help viewers track the blind draw?'],
+    ['swap-witness', 'blind-witness-clean', 'Can viewers distinguish the speaker from the player holding the card?'],
+    ['host-result', 'parallel-a8587bae-result-mix', 'Does calling the elimination clarify the ending?'],
+    ['host-twist', 'parallel-a8587bae-twist-mix', 'Does the original role give the vote a better payoff?'],
+];
+
+export function registerPreview(name: string) {
+    const entry = entries.find(([, asset]) => asset === name);
+    assert(entry);
+    const [id, , hypothesis] = entry;
+    const asset = 'archive/' + name;
+    const file = root + asset + '.mp4';
+    const edit = read(root + asset + '.json');
+    const hash = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
+    const sha256 = hash(file);
+    const folder = root + 'cycles/' + id + '/';
+    const report = folder + 'report.json';
+    assert(!existsSync(root + 'STOP'));
+    const editFile = root + asset + '.json';
+    const editHash = hash(editFile);
+    function preserveInputs() {
+        // Rerendering a preview can overwrite the gallery file. Keep a recoverable copy of the reviewed edition.
+        for (const [input, digest, extension] of [[file, sha256, '.mp4'], [editFile, editHash, '.json']]) {
+            const backup = folder + digest + extension;
+            if (!existsSync(backup)) copyFileSync(input, backup, constants.COPYFILE_EXCL);
+            assert.equal(hash(backup), digest);
+        }
+    }
+    if (existsSync(report)) {
+        assert.equal(read(report).editHash, editHash, 'Edit sheet changed');
+        assert.equal(read(report).sha256, sha256, 'Changed media needs a new trial ID');
+        preserveInputs();
+        return;
+    }
+    function event(game: string, seq: number, type: string) {
+        assert([source, other].includes(game));
+        const record = read('data/games/' + game + '.json').events.find((e: { seq: number }) => e.seq === seq);
+        assert.equal(record.type, type);
+        assert.equal(record.visibility.scope, 'public');
+        return record.data;
+    }
+    const host = id.startsWith('host-');
+    if (host) {
+        assert.equal(edit.base, 'archive/parallel-a8587bae-cut');
+        assert.equal(
+            hash(root + edit.base + '.mp4'),
+            read(root + 'cycles/' + edit.base.split('/')[1] + '/report.json').sha256,
+        );
+        assert.equal(
+            edit.addedCommentary.text,
+            read('studio/parallel-host.json').lines[id === 'host-result' ? 0 : 2][1],
+        );
+        assert.deepEqual(
+            edit.evidence.map((e: { source: string }) => e.source),
+            [source, other],
+        );
+        for (const e of edit.evidence) {
+            assert.equal(event(e.source, e.tally, 'vote.tallied').outcome, 'Claude-2 dies');
+            const reveal = event(e.source, e.reveal, 'player.revealed');
+            assert.equal(reveal.playerId, 'Claude-2');
+            assert.equal(reveal.role, 'Werewolf');
+            if (e.source === source) assert.equal(reveal.detail, 'dealt Drunk');
+        }
+    } else {
+        assert.equal(edit.source, source);
+        assert.deepEqual(
+            edit.cues.map((c: { eventId?: number }) => c.eventId),
+            [95, 111, undefined, 143, undefined],
+        );
+        const script = read('studio/' + (id === 'swap-original' ? 'blind-swap' : 'blind-retake') + '.json');
+        for (const cue of edit.cues) {
+            if (cue.role === 'Host') {
+                assert(script.lines.some((line: string[]) => line[0] === 'Host' && line[1] === cue.text));
+            } else {
+                const speech = event(source, cue.eventId, 'player.spoke');
+                assert.equal(speech.playerId, cue.role);
+                assert(cue.text && speech.text.includes(cue.text));
+            }
+        }
+        assert.equal(event(source, 262, 'vote.tallied').counts['Claude-2'], 4);
+        assert.equal(event(source, 267, 'player.revealed').role, 'Werewolf');
+        assert.equal(event(source, 269, 'player.revealed').role, 'Drunk');
+        if (id === 'swap-witness') {
+            const stream = (path: string) => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+            assert(stream(file).equals(stream(root + 'archive/blind-retake.mp4')));
+        }
+    }
+    // Count decoded pictures without retaining full-resolution frames. These previews are 24 fps.
+    const frames = ff(
+        '-i',
+        file,
+        '-map',
+        '0:v',
+        '-vf',
+        'scale=1:1',
+        '-pix_fmt',
+        'gray',
+        '-vsync',
+        '0',
+        '-f',
+        'rawvideo',
+        '-',
+    );
+    const seconds = frames.length / 24;
+    const sound = ff('-i', file, '-map', '0:a', '-ac', '1', '-ar', '16000', '-f', 's16le', '-');
+    assert(Math.abs(seconds - (edit.clock ?? edit.duration)) < 0.05);
+    assert(Math.abs(sound.length / 32000 - seconds) < 0.1 && sound.some((byte) => byte !== 0));
+    mkdirSync(folder, { recursive: true });
+    preserveInputs();
+    writeFileSync(
+        report,
+        JSON.stringify(
+            {
+                id,
+                asset,
+                hypothesis,
+                source,
+                sha256,
+                seconds,
+                finished: statSync(file).mtime.toISOString(),
+                costUSD: 0,
+                origin: 'Local producer preview',
+                editHash: hash(root + asset + '.json'),
+                status: 'Decoded and checked against public events. Awaiting independent review.',
+                limitations: 'Manual preview. Worker time and original render revision not recorded.',
+            },
+            null,
+            2,
+        ),
+        { flag: 'wx' },
+    );
+    console.log(id, seconds);
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    for (const [, name] of entries) if (existsSync(root + 'archive/' + name + '.mp4')) registerPreview(name);
+}

@@ -1,3 +1,4 @@
+import { registerPreview } from './studio-previews.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -189,3 +190,5 @@ writeFileSync(
         2,
     ),
 );
+
+if (clean) registerPreview('blind-witness-clean');

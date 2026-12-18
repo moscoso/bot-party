@@ -1,3 +1,4 @@
+import { registerPreview } from './studio-previews.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { ff } from './studio-claims.ts';
@@ -210,3 +211,5 @@ const path = 'exports/studio/archive/' + project;
 writeFileSync(path + '.json', JSON.stringify(film, null, 2));
 writeFileSync(path + '.f32', Buffer.from(audio.buffer));
 await encode(path, film, draw);
+
+registerPreview(project);
