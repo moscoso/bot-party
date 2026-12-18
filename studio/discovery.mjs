@@ -1,5 +1,6 @@
 import { ticketTrials } from '../src/scripts/studio-ticket.ts';
 import { crossTrials,crossEdit,drawCross } from '../src/scripts/studio-cross.ts';
+import { openingTrials } from '../src/scripts/studio-openings.ts';
 import { listenerTrials } from '../src/scripts/studio-listener.ts';
 import {reversalTrials} from '../src/scripts/studio-reversal.ts';
 import { courtTrials } from '../src/scripts/studio-night-court.ts';
@@ -27,6 +28,7 @@ export function pending(root = 'exports/studio') {
     trials.push(...crossTrials(line));
     trials.push(...courtTrials(root),...reversalTrials(root));
     trials.push(...listenerTrials(root));
+    trials.push(...openingTrials(root));
     trials.push(...tableTrials(root));
     trials.push(...dimmerTrials(root));
 	trials.push(...reactionTrials());

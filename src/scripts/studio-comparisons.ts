@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['showdown-reaction', 'opening-retort'],
+        start: 0,
+        duration: 33,
+        requiresAudio: true,
+        question: 'Which sequence makes the competing claims funnier and easier to follow? What is Gemini challenging?',
+    },
+    {
+        ids: ['discard-names', 'opening-accusation'],
+        start: 0,
+        duration: 20,
+        requiresAudio: true,
+        question: 'What choice is under dispute? Which opening makes you want to see the outcome?',
+    },
+    {
         ids: ['discard-verdict', 'discard-names'],
         start: 32,
         duration: 21,
