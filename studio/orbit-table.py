@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 from mathutils import Vector
 
-folder = Path("exports/studio/orbit-full" if "--full" in sys.argv else "exports/studio/orbit-table")
+theatre = "--dimmer" in sys.argv
+folder = Path("exports/studio/dimmer" if theatre else "exports/studio/orbit-full" if "--full" in sys.argv else "exports/studio/orbit-table")
 frames = json.loads((folder / "poses.json").read_text())
 sys.argv = ["blender", "--", "rig"]
 rig = runpy.run_path("studio/discard-stage.py")
@@ -88,6 +89,24 @@ if folder.name == "orbit-full":
                          (.045,.013,.013),[cream,lights[0],gold][j%3],.005,snack)
         sprinkle.rotation_euler.z = theta*5
 
+if theatre:
+    # The fader is a sight gag, separate from the vote indicators.
+    block((2.41,-.71,.084),(.48,.65,.168),navy,.04)
+    block((2.41,-.71,.17),(.07,.53,.02),gold)
+    slider = block((2.41,-.7,.22),(.28,.12,.09),lights[2],.02)
+    house = [obj for obj in scene.objects if obj.type == "LIGHT"]
+    original_power = [obj.data.energy for obj in house]
+    for x in (-2.54,2.54):
+        bpy.ops.object.light_add(type="AREA",location=(x,-1,2.73))
+        lamp = bpy.context.object
+        lamp.data.size = 1.8
+        rig["aim"](lamp,(0,0,.84))
+        house.append(lamp)
+    markers = []
+    red = surface("Votes", (1,.08,.025),0,1.9)
+    for x in (1.73,-.16,.16):
+        markers.append(rig["joint"]((x,-1.06,.44),.114,red))
+
 for index, frame in enumerate(frames):
     if Path("exports/studio/STOP").exists():
         raise SystemExit("Cancelled")
@@ -98,6 +117,17 @@ for index, frame in enumerate(frames):
         time = index/12 - 48.67
         snack.location = (-3.55+1.62*time,-1.05,.62+.19*time+.14*math.sin(time*2))
         snack.rotation_euler = (1.17+.51*math.sin(time*3),.5*time,2*time)
+    if theatre:
+        slider.location.y = frame["slider"]
+        for j,power in enumerate(original_power):
+            house[j].data.energy = power*(1-.86*frame["mood"])
+        for lamp,color in zip(house[-2:],[(.07,.19,1),(1,.025,.29)]):
+            lamp.data.color = color
+            lamp.data.energy = 610*frame["mood"]
+        for marker,amount in zip(markers,frame["counts"]):
+            marker.scale = (amount,)*3
+            marker.location.z = .44 + .58*(1-amount)
+            marker.hide_render = amount < .01
     for actor, pose in zip(actors,frame["actors"]):
         x = actor.x
         lean, yaw, lift = pose["lean"], pose["yaw"], pose["lift"]
@@ -118,6 +148,8 @@ for index, frame in enumerate(frames):
             shoulder.location = (x+side*.43,-.08-lean*.48,.6+pose["bob"])
             hand.location = (x+side*(.44+.16*h),-.74-.13*h,.09+.69*h)
             hand.rotation_euler = (-1.28*h,side*.4*h,side*.19)
+            if theatre and actor == actors[2] and side == 1:
+                hand.location = hand.location.lerp(Vector((2.41,frame["slider"]+.11,.33)),frame["contact"])
             elbow.location = (hand.location+shoulder.location)/2 + Vector((side*.135,0,-.21))
             rig["segment"](upper,shoulder.location,elbow.location)
             rig["segment"](lower,elbow.location,hand.location)

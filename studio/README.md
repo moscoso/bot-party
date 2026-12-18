@@ -803,3 +803,11 @@ Baseline is orbit-name, with staging from orbit-table. Hypothesis before screeni
 With the original 164 orbit-table frames and poses available, run `node src/scripts/studio-orbit-full.ts`. On an idle OptiX GPU run `blender -b -t 4 --python-exit-code 1 -P studio/orbit-table.py -- --full`. The existing worker discovers the complete numbered sequence, performs audio and source checks and registers orbit-full. Use `node studio/loop.mjs --probe` for queue inspection. The Blender stage resumes by filename and needs a fresh directory for changed poses. It checks exports/studio/STOP between frames. Keep the render cache for reproduction, outside Git. Automated assembly does not launch Blender.
 
 Compare at 12.5, 25.9, 39.3, 43.75 and 48.7 seconds. The legacy game did not log a specific final guess. The snack, the question addressee reaction and the performances are editorial. The 2D mouth probe is inapplicable to these camera moves. Use audiovisual screening.
+
+## Theatre lighting test
+
+Source game-1771823966391, turns 4–6. Keep the diva exchange because GPT later borrows Claude’s wording about keeping the world running. The location and spy are audience knowledge. The original totals are two against Claude and one against GPT. No individual attribution or reason was recorded.
+
+The queue builds orbit-theatre-dimmer-panel from the existing local Theatre takes. Run `node src/scripts/studio-dimmer.ts` to prepare the desk performance, then `blender -b -t 4 --python-exit-code 1 -P studio/orbit-table.py -- --dimmer` on an idle GPU. As with the other desk preview the poses and Blender frames are local, the renderer checks STOP and resumes by filename, and changes require a fresh frame directory. Budget is 525 development frames, 12 fps, no new calls. The queue only assembles orbit-theatre-dimmer once the panel report and entire sequence are present. It copies and verifies the compressed audio and checks the script against the source game. Revert to the panel via the dashboard.
+
+Screen at 16–24 seconds for timing, hand contact and whether the gesture explains the lighting change. Check 34–40 seconds for the count and delayed reaction. Differences include camera, staging, captions, lighting and graphic vote indicators. The blind comparison tests the combined edit, not a causal estimate for a single feature.

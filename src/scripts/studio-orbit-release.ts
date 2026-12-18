@@ -134,21 +134,7 @@ export function renderTable(edition = 'orbit-full') {
     const inside = edition === 'orbit-inside';
     const output = root + 'match/' + edition;
     assert(tableTrials(root).some((task) => task.id === edition));
-    const events = [
-        '[Script Info]',
-        'ScriptType: v4.00+',
-        'PlayResX: 960',
-        'PlayResY: 540',
-        '[V4+ Styles]',
-        'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-        'Style: Line,Segoe UI,29,&H00FFFFFF,&H00FFFFFF,&H001D140F,&H001D140F,-1,0,0,0,100,100,0,0,3,4,0,2,10,10,17,1',
-        'Style: Title,Segoe UI,23,&H009CDFFF,&H00FFFFFF,&H001D140F,&H001D140F,-1,0,0,0,100,100,0,0,3,5,0,8,10,10,12,1',
-        '[Events]',
-        'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
-    ];
-    function line(from: number, to: number, style: string, text: string) {
-        events.push('Dialogue: 0,' + stamp(from) + ',' + stamp(to) + ',' + style + ',,0,0,0,,' + text);
-    }
+    const { events, line } = orbitSubtitles();
     for (const cue of edit.captions) {
         const speaker = cue.speaker === 'host' ? '' : cue.speaker + '   /   ';
         line(cue.from, cue.until, 'Line', speaker + cue.text);
@@ -202,4 +188,23 @@ export function renderTable(edition = 'orbit-full') {
         '+faststart',
         output + '.mp4',
     );
+}
+
+export function orbitSubtitles() {
+    const events = [
+        '[Script Info]',
+        'ScriptType: v4.00+',
+        'PlayResX: 960',
+        'PlayResY: 540',
+        '[V4+ Styles]',
+        'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+        'Style: Line,Segoe UI,29,&H00FFFFFF,&H00FFFFFF,&H001D140F,&H001D140F,-1,0,0,0,100,100,0,0,3,4,0,2,10,10,17,1',
+        'Style: Title,Segoe UI,23,&H009CDFFF,&H00FFFFFF,&H001D140F,&H001D140F,-1,0,0,0,100,100,0,0,3,5,0,8,10,10,12,1',
+        '[Events]',
+        'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
+    ];
+    function line(from: number, to: number, style: string, text: string) {
+        events.push('Dialogue: 0,' + stamp(from) + ',' + stamp(to) + ',' + style + ',,0,0,0,,' + text);
+    }
+    return { events, line };
 }

@@ -1,5 +1,6 @@
 import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket.ts';
 import { tableEdit, renderTable } from '../src/scripts/studio-orbit-release.ts';
+import { dimmerEdit, renderDimmer, isDimmer } from '../src/scripts/studio-dimmer-release.ts';
 import { contradictionEdit, renderContradiction } from '../src/scripts/studio-contradiction.ts';
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -61,10 +62,12 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if(["orbit-full","orbit-inside"].includes(task.id)) {
-        assert.deepEqual(edl, tableEdit(task.id));
+    if(["orbit-full","orbit-inside"].includes(task.id) || isDimmer(task.id)) {
+        const theatre = isDimmer(task.id);
+        assert.deepEqual(edl, theatre ? dimmerEdit(task.id) : tableEdit(task.id));
         const audio = path => ff('-i',path,'-map','0:a','-c','copy','-f','adts','-');
-        assert(audio(file+'.mp4').equals(audio(root+'match/orbit-name.mp4')));
+        const baseline = theatre ? "orbit-theatre-dimmer-panel" : "orbit-name";
+        assert(audio(file+'.mp4').equals(audio(root+'match/'+baseline+'.mp4')));
         validateOrbit(edl,game);
     } else if(ticket) {
         assert.deepEqual(edl,ticketEdit(task.id));
@@ -251,7 +254,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (["orbit-full","orbit-inside"].includes(task.id)) renderTable(task.id);
+                    if (isDimmer(task.id)) renderDimmer(task.id);
+                    else if (["orbit-full","orbit-inside"].includes(task.id)) renderTable(task.id);
                     else if (isTicket(task.id)) renderTicket(task.id);
                     else if (["archive/duet-ballot","archive/duet-accuse"].includes(task.asset)) {
                         const {renderBallot} = await import("../src/scripts/studio-debate.ts");
@@ -400,7 +404,7 @@ async function work(task) {
             finished: new Date(),
             workerSeconds: (Date.now() - start) / 1000,
         });
-        if (task.asset.startsWith("match/orbit-") && !["orbit-full","orbit-inside"].includes(task.id)) {
+        if (task.asset.startsWith("match/orbit-") && !["orbit-full","orbit-inside"].includes(task.id) && !isDimmer(task.id)) {
             try {
                 const measured = inspectArchiveFilm(root, task.id);
                 if (task.asset.endsWith("-sync")) {

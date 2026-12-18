@@ -47,8 +47,13 @@ export function validateOrbit(film: Film, game: RecordGame) {
             { voter: 'collective', votedFor: 'Claude', voteCount: 2 },
             { voter: 'collective', votedFor: 'GPT', voteCount: 1 },
         ]);
-        const omissions =
-            film.edition === 'orbit-theatre' ? [] : film.edition === 'orbit-theatre-cards' ? [2, 3, 4, 6] : [2, 4, 6];
+        const omissions = film.edition.startsWith('orbit-theatre-dimmer')
+            ? [1, 2, 3, 7]
+            : film.edition === 'orbit-theatre'
+              ? []
+              : film.edition === 'orbit-theatre-cards'
+                ? [2, 3, 4, 6]
+                : [2, 4, 6];
         assert.deepEqual(film.omittedTurns, omissions);
     } else {
         assert.equal(game.location, 'Space Station');
@@ -101,6 +106,11 @@ export function stageOrbit(edition: string) {
         film.mode =
             'Legacy Spyfall. Reperformed dialogue with emphasis markers removed. Editorial host and acting. Aggregate totals only.';
         order = full ? Array.from({ length: 17 }, (_, i) => i) : [18, 1, 2, 5, 6, 9, 10, 17, 13, 14, 15, 16];
+        if (edition.startsWith('orbit-theatre-dimmer')) {
+            film.omittedTurns = [1, 2, 3, 7];
+            order = [18, 7, 8, 9, 10, 11, 12, 15, 16];
+            film.fps = 12;
+        }
         if (edition === 'orbit-theatre-cards') {
             film.omittedTurns = [2, 3, 4, 6];
             order = [18, 1, 2, 9, 10, 13, 14, 15, 16];
@@ -187,7 +197,10 @@ export function drawOrbit(frame: number, film: Film) {
     const holdQuestion = trap && cue.index === 3 && time < 24.92;
     const holdLocation = trap && cue.index === 8 && time < 48.55;
     const cards = film.edition === 'orbit-theatre-cards';
-    const spotlight = film.edition.replace(/-sync$/, '') === 'orbit-theatre-short' || cards;
+    const spotlight =
+        film.edition.replace(/-sync$/, '') === 'orbit-theatre-short' ||
+        cards ||
+        film.edition === 'orbit-theatre-dimmer-panel';
     const ending = cue.index === 8 || cue.index === 11;
     const caught = cue.index === 7 || ending;
     const missing = cue.index === 11 && age < 1.3;

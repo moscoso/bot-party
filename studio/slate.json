@@ -502,6 +502,12 @@
     "hypothesis":"Reveal the spy and follow the wrong addressee explicitly. Give the wandering snack a comic return. Compare the full package with the mystery, preserving all six dialogue takes."
   },
   {
+    "id":"orbit-theatre-dimmer-panel",
+    "asset":"match/orbit-theatre-dimmer-panel",
+    "impact":55,
+    "hypothesis":"Keep three connected exchanges, including Claude's world running and GPT's world out of sync. Compare the exact same audio at the 3D desk."
+  },
+  {
     "id":"orbit-name",
     "asset":"match/orbit-name",
     "after":"orbit-trap",

@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['orbit-theatre-dimmer-panel', 'orbit-theatre-dimmer'],
+        start: 14,
+        duration: 11,
+        requiresAudio: true,
+        question: 'What was GPT asked? What do you remember about the answer? Which version held your attention?',
+    },
+    {
         ids: ['orbit-name', 'orbit-full'],
         start: 41,
         duration: 11,
