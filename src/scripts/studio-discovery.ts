@@ -5,7 +5,16 @@ export interface PublicEvent {
 	seq: number;
 	type: string;
 	visibility: { scope: string };
-	data: { playerId?: string; text?: string; label?: string; to?: string; role?: string; team?: string };
+	data: {
+		playerId?: string;
+		text?: string;
+		label?: string;
+		to?: string;
+		role?: string;
+		team?: string;
+		voterId?: string;
+		reason?: string;
+	};
 }
 
 export interface Reversal {
@@ -80,6 +89,55 @@ export function findReversal(source: string, events: PublicEvent[]): Reversal | 
 			reveals: reveals.map((e) => e.seq),
 		};
 	}
+}
+
+/** Flag an apparent inconsistency for a producer. Public claims cannot prove a hidden draw. */
+export function matchingClaims(events: PublicEvent[]) {
+	const visible = events.filter((e) => e.visibility.scope === 'public').sort((a, b) => a.seq - b.seq);
+	const leads: { peek: number; draw: number; ballot: number }[] = [];
+	let peek: PublicEvent | undefined;
+	let draw: PublicEvent | undefined;
+	for (const event of visible) {
+		const { text, label, reason, voterId } = event.data;
+		if (event.type === 'player.spoke' && /peek/i.test(label ?? '')) {
+			peek = event;
+			draw = undefined;
+		}
+		if (event.type === 'player.spoke' && /^I drew\b/i.test(text ?? '')) draw = event;
+		if (!peek || !draw || event.type !== 'vote.cast' || !voterId || voterId !== draw.data.playerId) continue;
+		if (
+			!peek.data.playerId ||
+			!reason?.startsWith(peek.data.playerId) ||
+			!/^['’]s peek contradicts my next draw\b/i.test(reason.slice(peek.data.playerId.length))
+		)
+			continue;
+		const colors = peek.data.text?.match(/^((?:red|blue), (?:red|blue), (?:red|blue))\b/i);
+		const policies = draw.data.text?.match(/^I drew ([FL]{3})\b/i);
+		if (!colors || !policies) continue;
+		const predicted = colors[1]
+			.toLowerCase()
+			.split(', ')
+			.map((color) => (color === 'red' ? 'F' : 'L'))
+			.join('');
+		if (predicted === policies[1].toUpperCase()) leads.push({ peek: peek.seq, draw: draw.seq, ballot: event.seq });
+	}
+	return leads;
+}
+
+export function discoverClaimLeads(directory = 'data/games') {
+	if (!existsSync(directory)) return [];
+	return readdirSync(directory)
+		.filter((name) => /^[a-f0-9-]{36}\.json$/.test(name))
+		.flatMap((name) => {
+			const record = JSON.parse(readFileSync(join(directory, name), 'utf8'));
+			if (
+				record.gameType !== 'secret-hitler' ||
+				name !== record.id + '.json' ||
+				record.seats.some((s: { provider: string }) => s.provider === 'demo')
+			)
+				return [];
+			return matchingClaims(record.events).map((lead) => ({ source: record.id as string, ...lead }));
+		});
 }
 
 export function discoverStories(directory = 'data/games'): Reversal[] {

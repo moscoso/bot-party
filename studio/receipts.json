@@ -1,0 +1,12 @@
+{
+  "seed": 47123,
+  "voices": {
+    "GPT-2": ["ryan", "Native English, low skeptical whisper. Clear diction."],
+    "Host": ["aiden", "An English sports commentator with a dry sense of humor. Brisk and precise."]
+  },
+  "lines": [
+    ["GPT-2", "Claude Two's peek contradicts my next draw. Too risky.", 0, "Emphatic. Fast and quiet."],
+    ["Host", "Wait. Two reds and a blue. Two reds and a blue.", 0, "Read each hand in disbelief. Put a short pause between them."],
+    ["Host", "Where's the contradiction?", 0, "Genuinely puzzled."]
+  ]
+}

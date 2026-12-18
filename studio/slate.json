@@ -1,5 +1,12 @@
 [
   {
+    "id":"outfit-receipts",
+    "asset":"match/outfit-receipts",
+    "after":"outfit-wide",
+    "impact":85,
+    "hypothesis":"Voice the lone objection. Replay the two earlier public statements side by side. Can viewers catch the contradiction in the objection before discovering the voter picked the winning side of the argument? Local audio and one board insert."
+  },
+  {
     "id":"outfit-wide",
     "asset":"match/outfit-wide",
     "after":"outfit-floor",

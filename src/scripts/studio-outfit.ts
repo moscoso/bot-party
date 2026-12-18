@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 interface Take {
@@ -14,6 +14,7 @@ interface Cue extends Take {
     start: number;
 }
 interface Film {
+    receipts?: (Take & { start: number })[];
     objection?: string;
     timeline: Cue[];
     fps: number;
@@ -68,6 +69,24 @@ export function verifyOutfit(film: Film, game: Replay) {
         assert(normalize(speech.text!).includes(normalize(cue.text)));
     });
     const result = at(644, 'secret-hitler.government');
+    if (film.receipts) {
+        const peek = at(509, 'player.spoke');
+        const draw = at(580, 'player.spoke');
+        assert.equal(peek.playerId, 'Claude-2');
+        assert.equal(draw.playerId, 'GPT-2');
+        assert.match(peek.text!, /^Red, red, blue\./);
+        assert.match(draw.text!, /^I drew FFL,/);
+        assert.equal(normalize(film.receipts[0].text), normalize(at(641, 'vote.cast').reason!));
+        assert.deepEqual(
+            film.receipts.map((c) => [c.role, c.text]),
+            read('studio/receipts.json').lines.map((line: string[]) => line.slice(0, 2)),
+        );
+        assert.deepEqual(
+            film.receipts.map(({ start, ...take }) => take),
+            read('exports/studio/receipts/takes.json').takes,
+        );
+        for (const take of film.receipts) assert.match(take.file, /^[a-f0-9]{16}\.wav$/);
+    }
     if (film.objection) {
         const ballot = at(641, 'vote.cast');
         assert.equal(ballot.voterId, 'GPT-2');
@@ -377,5 +396,124 @@ export function stageFloor(asset: string) {
             2,
         ),
     );
+    renameSync(output + '.draft.mp4', output + '.mp4');
+}
+
+/** Rewind to public statements. Neither observation authenticates the hidden deck. */
+export function stageReceipts() {
+    const root = 'exports/studio/';
+    const output = root + 'match/outfit-receipts';
+    const base = root + 'match/outfit-wide';
+    const film: Film = read(base + '.json');
+    const manifest = root + 'receipts/takes.json';
+    if (!existsSync(manifest)) {
+        assert.equal(readFileSync(root + 'worker.lock', 'utf8').trim(), String(process.pid));
+        execFileSync('tts-server/.venv/Scripts/python.exe', ['studio/perform.py', 'receipts'], {
+            timeout: 180000,
+            env: { ...process.env, BOT_PARTY_WORKER_PID: String(process.pid) },
+            windowsHide: true,
+        });
+    }
+    const takes: Take[] = read(manifest).takes;
+    const split = 26;
+    const duration = 5.5;
+    const starts = [22.1, 26.05, 29.16];
+    film.receipts = takes.map((take, index) => ({ ...take, start: starts[index] }));
+    film.references.push(509, 580);
+    for (const cue of film.timeline) if (cue.seq >= 643) cue.start += duration;
+    film.clock += duration;
+    film.mode += ' Ballot reason voiced at 22.1s. Host compares earlier public claims from 26s.';
+    verifyOutfit(film, read('data/games/' + film.source + '.json'));
+    const center = '(w-tw)/2';
+    function label(text: string, x: string, y: number, size: number, start = 0, color = 'fff0cd') {
+        return (
+            "drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='" +
+            text +
+            "':x=" +
+            x +
+            ':y=' +
+            y +
+            ':fontsize=' +
+            size +
+            ':fontcolor=0x' +
+            color +
+            ":enable='gte(t," +
+            start +
+            ")'"
+        );
+    }
+    const board = [
+        'color=c=0x101828:s=960x540:r=24:d=' + duration,
+        label('EARLIER    /    PUBLIC CLAIMS', center, 28, 24, 0, '8adbd1'),
+        label('Claude-2', '65', 119, 42),
+        label('PEEK', '66', 176, 22),
+        label('GPT-2', '65', 279, 42, 1.55),
+        label('DRAW', '66', 336, 22, 1.55),
+    ];
+    for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 3; col++) {
+            const start = 0.22 + 1.42 * row + 0.24 * col;
+            const x = 370 + col * 175;
+            const y = 88 + row * 160;
+            const color = col === 2 ? '295fc2' : 'b53035';
+            board.push(
+                'drawbox=x=' +
+                    x +
+                    ':y=' +
+                    y +
+                    ':w=140:h=132:color=0x' +
+                    color +
+                    ":t=fill:enable='gte(t," +
+                    start +
+                    ")'",
+            );
+            board.push(label(col === 2 ? 'BLUE' : 'RED', String(x + 70) + '-tw/2', y + 46, 33, start));
+        }
+    }
+    board.push(label('HOST   /   COMMENTARY', center, 414, 18, 0, '8adbd1'));
+    board.push(label('Where is the contradiction?', center, 455, 38, 3.12));
+    const graph = [
+        board.join(',') + ',setsar=1[board]',
+        '[0:v]trim=end=' + split + ',setpts=PTS-STARTPTS[before]',
+        '[0:v]trim=start=' + split + ',setpts=PTS-STARTPTS[after]',
+        '[before][board][after]concat=n=3:v=1:a=0[v]',
+        '[0:a]atrim=end=25.97,asetpts=PTS-STARTPTS[opening]',
+        'anullsrc=r=44100:cl=mono,atrim=duration=' + duration + '[pause]',
+        '[0:a]atrim=start=25.97,asetpts=PTS-STARTPTS[ending]',
+        '[opening][pause][ending]concat=n=3:v=0:a=1[bed]',
+        ...starts.map(
+            (start, i) => '[' + (i + 1) + ':a]aresample=44100,adelay=' + Math.round(start * 1000) + '[line' + i + ']',
+        ),
+        '[bed][line0][line1][line2]amix=inputs=4:duration=first:dropout_transition=100000,volume=4[a]',
+    ].join(';');
+    const run = (...args: string[]) =>
+        execFileSync('node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe', ['-v', 'error', '-y', '-xerror', ...args], {
+            timeout: 90000,
+            windowsHide: true,
+        });
+    run(
+        '-i',
+        base + '.mp4',
+        ...takes.flatMap((t) => ['-i', root + 'receipts/' + t.file]),
+        '-filter_complex',
+        graph,
+        '-map',
+        '[v]',
+        '-map',
+        '[a]',
+        '-c:v',
+        'libx264',
+        '-crf',
+        '16',
+        '-preset',
+        'veryfast',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '192k',
+        output + '.draft.mp4',
+    );
+    run('-ss', '23', '-i', output + '.draft.mp4', '-frames:v', '1', output + '.jpg');
+    writeFileSync(output + '.json', JSON.stringify(film, null, 2));
     renameSync(output + '.draft.mp4', output + '.mp4');
 }

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { discoverClaimLeads } from './studio-discovery.ts';
 import { comparisons } from './studio-comparisons.ts';
 import { screeningEvidence } from './studio-reviews.ts';
 
@@ -179,6 +180,8 @@ export function digest(root: string, now: number, revision: string) {
             (worker / 60).toFixed(1) +
             ' successful worker minutes. Separately generated voices and research time are excluded.',
         '',
+        ...discoverClaimLeads().map(({source,peek,draw,ballot}) =>
+            'Public replay lead · '+source+' · Peek '+peek+' matches draw report '+draw+', yet ballot '+ballot+' alleges a conflict. Check the context before editing.\n'),
         '## Watch for these questions',
         '',
         'Selections from visual screenings without reported prior exposure. Single passes remain provisional. No audience performance is inferred.',
