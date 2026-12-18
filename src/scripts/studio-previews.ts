@@ -12,6 +12,8 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['target-stage', 'target-stage', 'Does a visible reaction and a stamp clarify the reversal?'],
+    ['target-knock', 'target-knock', 'Does a contact sound make the decision land more clearly?'],
     ['target-warning', 'target-warning', 'Does advance knowledge of the execution power make the threat funnier?'],
     ['target-surprise', 'target-surprise', 'Does withholding the rule give the reversal a stronger payoff?'],
     ['swap-grin', 'homework-grin', 'Does the silent witness add a second joke or distract from the speaker?'],
@@ -94,7 +96,25 @@ export function registerPreview(name: string) {
             assert.equal(item.visibility.scope, 'public');
             return item.data;
         };
-        const early = id === 'target-warning';
+        const early = id !== 'target-surprise';
+        if (id === 'target-stage' || id === 'target-knock') {
+            const baseline = read(root + 'cycles/target-warning/report.json');
+            assert.equal(edit.base, root + baseline.asset);
+            assert.equal(hash(edit.base + '.mp4'), baseline.sha256);
+            assert.equal(hash(edit.base + '.json'), baseline.editHash);
+            assert.deepEqual(edit.cues, read(edit.base + '.json').cues);
+            assert.equal(edit.acting.count, 175);
+            if (id === 'target-stage') {
+                const audio = (path: string) => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+                assert(audio(file).equals(audio(edit.base + '.mp4')));
+            } else {
+                const silent = read(root + 'cycles/target-stage/report.json');
+                const picture = (path: string) => ff('-i', path, '-map', '0:v', '-c', 'copy', '-f', 'hash', '-');
+                assert.equal(hash(root + silent.asset + '.mp4'), silent.sha256);
+                assert(picture(file).equals(picture(root + silent.asset + '.mp4')));
+                assert.equal(edit.effect.impact, 10.75 + 172 / 12);
+            }
+        }
         assert.equal(edit.early, early);
         assert.deepEqual(
             edit.cues.map((c: { index: number }) => c.index),

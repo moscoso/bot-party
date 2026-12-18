@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { comparisons, prioritizePairs } from './studio-comparisons';
+import { comparisons, prioritizePairs, validVote } from './studio-comparisons';
 
 it('keeps the anonymous sheet order stable until submission and reverses only in a fresh session', () => {
     const cwd = mkdtempSync(join(tmpdir(), 'screen-cli-'));
@@ -177,4 +177,16 @@ it('reserves every third accepted pass for a fresh reverse check and falls back 
     expect(prioritizePairs([fresh, clean, clean], 'two')).toEqual([fresh]);
     const done = { ids: clean.ids, votes: [...clean.votes, ...seen.votes] };
     expect(prioritizePairs([done, fresh, clean], 'new')).toEqual([fresh, clean]);
+});
+
+it('requires both listening notes on sound-only comparisons', () => {
+    const pair = { ids: ['left', 'right'] as [string, string], start: 20, duration: 9, requiresAudio: true, question: 'Sound?' };
+    const vote = {
+        model: 'fixture', choice: 'neither' as const, priorExposure: false, timeA: 24, timeB: 25,
+        observationA: 'first', observationB: 'second', recommendation: 'retry', limitations: 'fixture',
+    };
+    expect(validVote(vote, pair)).toBe(false);
+    const listening = { start: 20, end: 29, audioA: 'impact', audioB: '' };
+    expect(validVote({ ...vote, listening }, pair)).toBe(false);
+    expect(validVote({ ...vote, listening: { ...listening, audioB: 'quiet' } }, pair)).toBe(true);
 });

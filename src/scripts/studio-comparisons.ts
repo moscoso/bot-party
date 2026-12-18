@@ -6,12 +6,26 @@ import { pathToFileURL } from 'node:url';
 
 const root = 'exports/studio';
 interface Pair {
+    requiresAudio?: boolean;
     ids: [string, string];
     start: number;
     duration: number;
     question: string;
 }
 const pairs: Pair[] = [
+    {
+        ids: ['target-warning', 'target-stage'],
+        start: 8,
+        duration: 21,
+        question: 'When did the balance of power shift? What did you notice about each player during the threat and reply?',
+    },
+    {
+        ids: ['target-stage', 'target-knock'],
+        requiresAudio: true,
+        start: 20,
+        duration: 9,
+        question: 'Listen to both endings. What stood out during the decision? Did anything compete with the words?',
+    },
     {
         ids: ['target-warning', 'target-surprise'],
         start: 0,
@@ -390,6 +404,7 @@ export function validVote(value: Vote, pair: Pair) {
         value &&
         ['A', 'B', 'neither'].includes(value.choice) &&
         typeof value.priorExposure === 'boolean' &&
+        (!pair.requiresAudio || value.listening !== undefined) &&
         (value.listening === undefined ||
             (value.listening !== null &&
                 value.listening.start === pair.start &&
@@ -556,6 +571,7 @@ function run() {
         JSON.stringify({
             token: row.key,
             question: row.question,
+            requiresAudio: row.requiresAudio ?? false,
             start: row.start,
             seconds: row.duration,
             frameInterval: row.duration / 8,

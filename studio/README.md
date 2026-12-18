@@ -731,3 +731,19 @@ node src/scripts/studio-previews.ts
 ```
 
 The original 38s pass under first-target/surprise spent nearly seven seconds on a confusing delivery of the draw. Both archive/target editions omit reaction 668 and shorten 653 with a faster delivery. The early rule preserves the direct response to the threat. Producer preference only. Event 629 is a vote reason, 659 contains a cut, 675 is split and 777–778 are endgame roles brought forward after 676. The card transfer visualizes public claims. No conclusion about the actual draw or Claude's private knowledge. The files are a motion graphics edit test. Try a physical stamp and a listening reaction before promoting to a full 3D sequence.
+
+### The president's stamp
+
+Requires the preceding target-warning edit and Blender 5.2 with the studio GPU setup. Use fresh output folders for reproductions. These development renders use 12 fps for the staged insert, 24 fps on the timeline.
+
+```powershell
+node src/scripts/studio-target-stage.ts --probe
+node src/scripts/studio-target-stage.ts
+node src/scripts/studio-target-stage.ts --late
+node src/scripts/studio-target-review.ts
+node src/scripts/studio-digest.ts
+```
+
+The first pass rendered 175 frames. The late lift reuses 118 and replaces 57. Use --edit with the desired variant to reuse its frames. The first lift held still for about three seconds. The late lift gets a glance from Claude before GPT brings down the stamp at 25.08s. A one-frame return to the previous desk at 25.33s was removed. Compare archive/target-warning and archive/target-stage with identical audio, or watch target-late/comparison.mp4 with the staged shot below. Compare archive/target-stage and archive/target-knock for the sound alone. Both use the same encoded picture. The latter pair requires listening notes. The earlier target-strike mix is rejected because the ending exceeded full scale when one input ended. Padding the effect and checking decoded host energy prevents that regression.
+
+Producer preference is the later stamp with sound. The staged acting, synthetic voices and sound do not establish real emotions. Review sampled visual frames and audio, including the moment of contact, before drawing conclusions. The grip is rigid, and the reveal still cuts to graphics. Independent evaluation pending.
