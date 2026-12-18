@@ -1,5 +1,25 @@
 import { expect, it } from 'vitest';
-import { findEcho, visibleBoards, remainingWord, callLines, mentionTime } from './studio-echo';
+import { findEcho, visibleBoards, remainingWord, callLines, mentionTime, reactionAt } from './studio-echo';
+
+it('keeps the other guesser quiet and defers shock until the result', () => {
+    const story = findEcho(example())!;
+    const film = {
+        ...story,
+        timeline: story.beats.map((beat, index) => ({ ...beat, id: String(index), start: index * 3, duration: 2 })),
+        fps: 24,
+        clock: 18,
+        linear: true,
+        references: [],
+    };
+    const before = reactionAt(film, 'red', 4.55, 0.8);
+    expect(before.pride).toBeGreaterThan(0);
+    expect(before.shock).toBe(0);
+    expect(before.voice).toBe(0.8);
+    expect(reactionAt(film, 'blue', 4.55, 0.8).voice).toBe(0);
+    expect(reactionAt(film, 'red', 5.2, 0).shock).toBeGreaterThan(0.8);
+    expect(reactionAt(film, 'red', 5.8, 0).slump).toBeGreaterThan(0.8);
+    expect(reactionAt(film, 'blue', 5.8, 0).pride).toBeGreaterThan(0.8);
+});
 
 it('marks a spoken word with attached punctuation and avoids substring guesses', () => {
     const words = [

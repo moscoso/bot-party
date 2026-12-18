@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -209,6 +209,26 @@ export function echoTrials(voice: Voice, directory = 'data/games') {
                     hypothesis:
                         'Outline words on their spoken mention. Reveal the result on the following beat, keeping the audio identical.',
                 });
+                if (castFor(story) && story.beats.every((beat) => !beat.word || /^[A-Z]{2,24}$/.test(beat.word))) {
+                    trials.push({
+                        id: id + '-seats',
+                        asset: 'archive/' + id + '-seats',
+                        story,
+                        after: id + '-live',
+                        impact: 82,
+                        hypothesis:
+                            'Keep the public grid and exact audio. Stage both guessers reacting to every reveal on a compact Blender set. Check whether confidence reverses after the miss and whether scores remain visible.',
+                    });
+                    trials.push({
+                        id: id + '-crowd',
+                        asset: 'archive/' + id + '-crowd',
+                        story,
+                        after: id + '-seats',
+                        impact: 83,
+                        hypothesis:
+                            'Move the banner below the hands and cut to both rivals after the winning guess. Reuse every animation frame and all audio.',
+                    });
+                }
             }
         }
     }
@@ -592,4 +612,195 @@ export function drawEcho(frame: number, film: Film) {
     text(words.slice(0, split).join(' '), 480, words.length > 7 ? 470 : 492, 32);
     text(words.slice(split).join(' '), 480, 513, 32);
     return ctx.canvas.toDataURL('image/jpeg', 0.93).split(',')[1];
+}
+
+type Side = 'blue' | 'red';
+
+function castFor(story: Story) {
+    const cast = { blue: '', red: '' };
+    for (const beat of story.beats) {
+        if (!beat.word) continue;
+        if (beat.team !== 'blue' && beat.team !== 'red') return;
+        if (cast[beat.team] && cast[beat.team] !== beat.player) return;
+        cast[beat.team] = beat.player;
+    }
+    if (!Object.values(cast).every((player) => /^[a-zA-Z0-9-]{1,12}$/.test(player)) || cast.blue === cast.red) return;
+    return cast;
+}
+
+export function reactionAt(film: Film, side: Side, time: number, volume: number) {
+    const cast = castFor(film)!;
+    const cue = film.timeline.filter((c) => c.start <= time).at(-1) ?? film.timeline[0];
+    const age = time - cue.start;
+    const smooth = (value: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, value)));
+    const pulse = (start: number, end: number, speed = 0.18) =>
+        smooth((time - start) / speed) - smooth((time - end) / speed);
+    const speaker = cue.player === cast[side];
+    const voice = speaker && age >= 0 && age < cue.duration ? volume : 0;
+    const lean = speaker ? pulse(cue.start, cue.start + cue.duration - 0.25) : 0;
+    let pride = 0,
+        slump = 0,
+        shock = 0,
+        lift = 0,
+        turn = 0;
+    for (const guess of film.timeline) {
+        if (!guess.word) continue;
+        const mention = film.mentions?.[guess.seq];
+        const reveal =
+            guess.start + (mention === undefined ? guess.duration : Math.min(guess.duration, mention + 0.84));
+        const own = side === guess.team;
+        if (own) {
+            const confidence = pulse(guess.start, reveal - 0.18, 0.28);
+            pride += 0.52 * confidence;
+            lift += 0.57 * confidence;
+        }
+        if (time < reveal) continue;
+        const final = guess === film.timeline.at(-1);
+        const positive = (guess.outcome === 'correct') === own;
+        const response = pulse(reveal + 0.09, reveal + (final ? 5.5 : 1.36), 0.3);
+        if (positive) {
+            pride += response;
+            lift += response * (final ? 1.16 : 0.73);
+        } else {
+            shock += pulse(reveal, reveal + 0.32, 0.16);
+            slump += pulse(reveal + 0.24, reveal + (final ? 5.3 : 1.65), 0.38);
+        }
+        if (!own || !positive) turn += pulse(reveal + 0.19, reveal + 1.31, 0.27);
+    }
+    const blink = Math.max(0, 1 - Math.abs(((time + (side === 'blue' ? 0.6 : 1.8)) % 3.7) - 0.25) / 0.13);
+    return {
+        voice,
+        lean,
+        blink,
+        pride: Math.min(1, pride),
+        shock,
+        slump,
+        lift: Math.min(1.16, lift),
+        turn,
+        look: side === 'blue' ? turn * 2 - 1 : -1,
+    };
+}
+
+export function renderReactions(asset: string) {
+    assert.match(asset, /^archive\/echo-[0-9a-f]{8}-(seats|crowd)$/);
+    const crowd = asset.endsWith('-crowd');
+    const output = 'exports/studio/' + asset;
+    const folder = output.replace(/-crowd$/, '-seats');
+    const base = folder.replace(/-seats$/, '-live');
+    const film: Film = read(base + '.json');
+    verifyEcho(film, read('data/games/' + film.source + '.json'));
+    const cast = castFor(film);
+    assert(cast);
+    assert.equal(readFileSync('exports/studio/worker.lock', 'utf8').trim(), String(process.pid));
+    const ffmpeg = (...args: string[]) =>
+        execFileSync('node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe', ['-v', 'error', '-xerror', '-y', ...args], {
+            timeout: 90000,
+            windowsHide: true,
+            maxBuffer: 4000000,
+        });
+    const audio = ffmpeg('-i', base + '.mp4', '-ar', '12000', '-ac', '1', '-f', 's16le', '-');
+    const frames = Array.from({ length: Math.ceil(film.clock * 12) }, (_, index) => {
+        const time = index / 12;
+        let energy = 0;
+        for (let n = index * 1000; n < (index + 1) * 1000 && n * 2 < audio.length; n++)
+            energy += audio.readInt16LE(n * 2) ** 2;
+        const level = Math.min(1, Math.sqrt(energy / 1000) / 3200);
+        return { time, blue: reactionAt(film, 'blue', time, level), red: reactionAt(film, 'red', time, level) };
+    });
+    if (crowd) {
+        assert.deepEqual(read(folder + '/acting.json'), frames);
+    } else {
+        mkdirSync(output, { recursive: true });
+        writeFileSync(output + '/acting.json', JSON.stringify(frames));
+        execFileSync(
+            'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
+            ['-b', '--factory-startup', '--python-exit-code', '1', '--python', 'studio/echo-stage.py', '--', output],
+            { timeout: 300000, windowsHide: true, maxBuffer: 6000000 },
+        );
+    }
+    const label = (text: string, x: number, y: number, size: number, color: string, when = '1') =>
+        "drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='" +
+        text +
+        "':fontsize=" +
+        size +
+        ':x=' +
+        x +
+        '-tw/2:y=' +
+        y +
+        ':fontcolor=0x' +
+        color +
+        ":enable='" +
+        when +
+        "'";
+    const filters = [
+        (crowd ? '[1:v]fps=24,split=2[small][big];[big]scale=660:316[close];[small]' : '[1:v]fps=24,') +
+            'scale=300:144[panel];[0:v][panel]overlay=656:140:shortest=1',
+        'drawbox=x=656:y=284:w=300:h=34:color=0x080d1d:t=fill',
+        label(cast.blue, 731, 287, 20, '62ccff'),
+        label(cast.red, 881, 287, 20, 'ff7666'),
+    ];
+    for (const cue of film.timeline) {
+        if (!cue.word) continue;
+        assert.match(cue.word, /^[A-Z]{2,24}$/);
+        const start = cue.start + Math.min(cue.duration, (film.mentions?.[cue.seq] ?? cue.duration) + 0.84);
+        const end = film.timeline[film.timeline.indexOf(cue) + 1]?.start ?? film.clock;
+        const status =
+            cue === film.timeline.at(-1)
+                ? film.winner.toUpperCase() + ' WINS'
+                : cue.outcome === 'correct'
+                  ? 'HIT'
+                  : 'MISS';
+        const when = 'between(t,' + start + ',' + (end - 0.001) + ')';
+        filters.push(
+            'drawbox=x=656:y=' + (crowd ? 352 : 248) + ":w=300:h=36:color=0x080d1d@0.9:t=fill:enable='" + when + "'",
+            label(cue.word + '   /   ' + status, 806, crowd ? 357 : 253, 20, 'fff4cf', when),
+        );
+        if (crowd && cue === film.timeline.at(-1)) {
+            const until = film.commentary![0].start - 0.12;
+            const shot = 'between(t,' + (start + 0.58) + ',' + until + ')';
+            filters.push(
+                "drawbox=x=0:y=76:w=960:h=314:color=0x080d1d:t=fill:enable='" +
+                    shot +
+                    "'[table];[table][close]overlay=150:74:enable='" +
+                    shot +
+                    "'",
+                label(cast.blue, 75, 175, 20, '62ccff', shot),
+                label(cast.red, 885, 175, 20, 'ff7666', shot),
+                label(film.winner === 'blue' ? 'WINS' : 'LOSES', 75, 216, 23, 'fff4cf', shot),
+                label(film.winner === 'red' ? 'WINS' : 'LOSES', 885, 216, 23, 'fff4cf', shot),
+            );
+        }
+    }
+    filters.push('setsar=1[v]');
+    ffmpeg(
+        '-i',
+        base + '.mp4',
+        '-framerate',
+        '12',
+        '-i',
+        folder + '/%04d.jpg',
+        '-filter_complex',
+        filters.join(','),
+        '-map',
+        '[v]',
+        '-map',
+        '0:a',
+        '-c:a',
+        'copy',
+        '-c:v',
+        'libx264',
+        '-crf',
+        '16',
+        '-preset',
+        'veryfast',
+        output + '.draft.mp4',
+    );
+    const hash = (path: string) => ffmpeg('-i', path, '-map', '0:a', '-f', 'hash', '-').toString();
+    assert.equal(hash(base + '.mp4'), hash(output + '.draft.mp4'));
+    ffmpeg('-ss', '1', '-i', output + '.draft.mp4', '-frames:v', '1', output + '.jpg');
+    writeFileSync(
+        output + '.json',
+        JSON.stringify({ ...film, staging: { cast, fps: 12, mode: 'Editorial reactions of both guessers' } }, null, 2),
+    );
+    renameSync(output + '.draft.mp4', output + '.mp4');
 }

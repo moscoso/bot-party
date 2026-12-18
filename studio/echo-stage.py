@@ -1,0 +1,81 @@
+"""Render the two guessers from public cues supplied by the TypeScript editor."""
+import json
+import math
+import runpy
+import sys
+from pathlib import Path
+
+from mathutils import Vector
+
+folder = Path(sys.argv[-1])
+frames = json.loads((folder / "acting.json").read_text())
+sys.argv = [sys.argv[0], "--", "rig"]
+rig = runpy.run_path("studio/discard-stage.py")
+scene, camera = rig["scene"], rig["camera"]
+block, surface, aim = rig["block"], rig["surface"], rig["aim"]
+segment = rig["segment"]
+for obj in list(scene.objects):
+    if obj.type == "MESH":
+        obj.hide_render = True
+scene.render.resolution_x = 450
+scene.render.resolution_y = 216
+scene.cycles.samples = 3
+scene.cycles.max_bounces = 3
+scene.cycles.denoiser = "OPTIX"
+navy = surface("Midnight", (0.012, 0.02, 0.063))
+coral = surface("Coral", (0.95, 0.086, 0.094), 0.35)
+ice = surface("Ice", (0.25, 0.77, 1), 0, 2.8)
+blue = rig["Seat"](-0.76, rig["blue"], ice)
+red = rig["Seat"](0.76, coral, rig["amber"])
+block((0, -1.6, 0), (9, 4, 0.04), navy)
+for x in range(-5, 6):
+    block((x*0.52, 1.27, 1.0), (0.50, 0.3, 4), navy, 0.1)
+    if x:
+        block((x*0.52, 1.10, 1.0), (0.028, 0.04, 4), rig["blue"] if x<0 else coral)
+for side in (-1, 1):
+    block((side*0.51,0,0), (0.14,0.47,0.55), navy, 0.06, blue.head)
+    block((side*0.52,-0.24,0.01), (0.055,0.026,0.32), ice, 0.02, blue.head)
+    fin = block((side*0.38,0,0.40), (0.17,0.32,0.28), coral, 0.08, red.head)
+    fin.rotation_euler.y = side*0.36
+block((0,-0.24,0.35), (0.94,0.33,0.082), navy, 0.03, blue.head)
+
+
+def act(seat, t, cue):
+    x, direction = seat.x, seat.side
+    pride, shock, slump = cue["pride"], cue["shock"], cue["slump"]
+    lean = cue["lean"]*0.13-shock*0.18
+    height = 0.095*pride-0.16*slump+0.014*math.sin(3*t+x)
+    yaw = -0.27+cue["turn"]*(direction*0.60+0.27)
+    seat.body.location = (x,-lean*0.52,height)
+    seat.body.rotation_euler.z = yaw*0.4
+    seat.head.location = (x+direction*0.06*cue["turn"],-lean,1.28+height+0.07*shock)
+    seat.head.rotation_euler = (0.25*slump-0.11*pride,direction*(0.18*shock-0.11*pride),yaw)
+    for sign,eye,brow in seat.eyes:
+        eye.location = (sign*0.18+0.053*cue["look"],-0.46,0.036-0.057*slump)
+        eye.scale.z = (1-0.91*cue["blink"])*(1+0.51*shock-0.26*pride)
+        brow.location = (eye.location.x,-0.46,0.18+0.055*shock-0.04*slump)
+        brow.rotation_euler.y = sign*(0.44*slump-0.36*pride)
+    for n,bar in enumerate(seat.mouth):
+        edge = ((n-5)/5)**2
+        bar.location.z = -0.16+edge*(0.023+0.055*pride-0.09*slump-0.045*shock)
+        bar.scale.z = 1+(4*cue["voice"]+2*shock)*(1-edge)
+    for sign,shoulder,upper,elbow,lower,hand in seat.arms:
+        lift = cue["lift"]*(1 if sign != direction else 0.68)
+        shoulder.location = seat.body.location+Vector((sign*0.42,0,0.57))
+        hand.location = (x+sign*(0.4+0.17*lift),-0.58-0.12*lift,0.14+lift)
+        hand.rotation_euler = (0.56*lift,sign*0.3*lift,sign*0.46*lift)
+        elbow.location = (shoulder.location+hand.location)/2+Vector((sign*0.16,0,-0.1))
+        segment(upper,shoulder.location,elbow.location)
+        segment(lower,elbow.location,hand.location)
+
+
+for index, frame in enumerate(frames):
+    if Path("exports/studio/STOP").exists():
+        raise SystemExit("Cancelled")
+    act(blue, frame["time"], frame["blue"])
+    act(red, frame["time"], frame["red"])
+    camera.location = (0,-4.6,1.48)
+    camera.data.lens = 42
+    aim(camera,(0,0,1.09))
+    scene.render.filepath = str((folder/f"{index:04d}.jpg").resolve())
+    rig["bpy"].ops.render.render(write_still=True)

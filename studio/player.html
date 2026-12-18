@@ -286,9 +286,9 @@ async function loadHearings(){
   addMovie({title:'Claude vs GPT · One Seer Too Many',format:'WEREWOLF   /   EIGHT SEATS',poster:alibi[0][0],edits:alibi,copy:'One Seer card. Two rival claims. Follow GPT-4’s decision in a recorded match. Three of eight seats staged in 3D with synthetic voices. GPT-4 is seat four for GPT-6 Luna.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
- const echoes=cycles.filter(c=>c.stage==='report' && /^archive\/echo-[a-f0-9]{8}(-(cut|board|answer|call|live))?$/.test(c.asset))
+ const echoes=cycles.filter(c=>c.stage==='report' && /^archive\/echo-[a-f0-9]{8}(-(cut|board|answer|call|live|seats|crowd))?$/.test(c.asset))
  for(const source of echoes.filter(c=>/^archive\/echo-[a-f0-9]{8}$/.test(c.asset))){
-  const edits=[['-live','Follow the guesses'],['-call','Host replay'],['-answer','The missing word'],['-board','Public board'],['-cut','Callback cut'],['','Original assembly']]
+  const edits=[['-crowd','3D preview · reaction cut'],['-seats','3D preview · rival guessers'],['-live','Follow the guesses'],['-call','Host replay'],['-answer','The missing word'],['-board','Public board'],['-cut','Callback cut'],['','Original assembly']]
    .map(([suffix,label])=>[source.asset+suffix,label])
    .filter(([asset])=>echoes.some(c=>c.asset===asset))
   const known=source.asset==='archive/echo-93535607'

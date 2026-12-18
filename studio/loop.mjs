@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { read, ff, line, cache } from "./capture.mjs";
 import { composeAlibi, stageAlibi, drawAlibi, verifyAlibi, recastBluff } from "../src/scripts/studio-alibi.ts";
-import {stageEcho, verifyEcho, drawEcho} from "../src/scripts/studio-echo.ts";
+import {stageEcho, verifyEcho, drawEcho,renderReactions} from "../src/scripts/studio-echo.ts";
 import {stageOutfit,verifyOutfit,drawOutfit,stageFloor,stageReceipts} from "../src/scripts/studio-outfit.ts";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
 import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
@@ -247,6 +247,7 @@ async function work(task) {
                     else if (task.asset.startsWith("match/orbit-")) await encode(root + task.asset, stageOrbit(task.asset.split("/")[1]), drawOrbit);
                     else if (task.asset.startsWith("match/")) await encode(root + task.asset, stageMatch(task.asset.split("/")[1],line), drawMatch);
                     else if (task.asset.startsWith("dissent/")) await encode(root + task.asset, stageDissent(task), drawDissent);
+                    else if (/^archive\/echo-[0-9a-f]{8}-(seats|crowd)$/.test(task.asset)) renderReactions(task.asset);
                     else if (task.asset.startsWith("archive/echo-")) await encode(root + task.asset,stageEcho(task.story,task.asset,line,ff),drawEcho);
                     else if (task.asset.startsWith("archive/")) await produceHearing(task);
                     else if (task.asset.startsWith("coaster/"))
