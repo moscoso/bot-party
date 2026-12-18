@@ -63,8 +63,8 @@ try {
         }
         console.log("Linear matches loaded and sought to match point", editions);
     }
-    for (const title of ["Quarterly Goals", "The Pact", "The Alibi", "Last Bid", "Wish You Were Here", "Claude vs Gemini vs GPT", "Claude vs GPT · Nobody Bins Blue", "Claude vs GPT · One Seer Too Many", "Claude vs GPT · Blue Suits Me"]) {
-        const bids = page.locator("#movies button").filter({hasText:title});
+    for (const title of ["Quarterly Goals", "The Pact", "The Alibi", "Last Bid", "Wish You Were Here", "Claude vs Gemini vs GPT", "Claude vs GPT · Nobody Bins Blue", "Claude vs GPT · One Seer Too Many", "Claude vs GPT · Blue Suits Me", "Claude vs Gemini vs GPT · Hop Again?"]) {
+        const bids = page.locator("#movies").getByRole("button", {name:title, exact:true});
         if (await bids.count()) {
             await bids.click();
             const choices = await page.locator("#versions option").evaluateAll(options => options.map(o => o.value));

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { echoTrials } from '../src/scripts/studio-echo.ts';
 import { discoverStories } from '../src/scripts/studio-discovery.ts';
 import { hearing, drawHearing } from '../src/scripts/studio-hearing.ts';
 import { pending as scheduled } from '../src/scripts/studio-queue.ts';
@@ -10,6 +11,7 @@ import { retakeTrials } from '../src/scripts/studio-retake.ts';
 
 export function pending(root = 'exports/studio') {
 	const trials = dissentTrials();
+	trials.push(...echoTrials(line));
 	trials.push(...retakeTrials());
 	trials.push(...midwayTrials(trials, 'data/games', root));
 	for (const story of discoverStories()) {

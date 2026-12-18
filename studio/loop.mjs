@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { read, ff, line, cache } from "./capture.mjs";
 import { composeAlibi, stageAlibi, drawAlibi, verifyAlibi, recastBluff } from "../src/scripts/studio-alibi.ts";
+import {stageEcho, verifyEcho, drawEcho} from "../src/scripts/studio-echo.ts";
 import {stageOutfit,verifyOutfit,drawOutfit,stageFloor,stageReceipts} from "../src/scripts/studio-outfit.ts";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
 import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
@@ -47,6 +48,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("archive/echo-")) verifyEcho(edl,game);
     else if(task.asset.startsWith("match/outfit-")) verifyOutfit(edl,game);
     else if(task.asset.startsWith("match/alibi-")) verifyAlibi(edl,game);
     else if(task.asset.startsWith("match/discard-")) verifyDiscard(edl,game);
@@ -245,6 +247,7 @@ async function work(task) {
                     else if (task.asset.startsWith("match/orbit-")) await encode(root + task.asset, stageOrbit(task.asset.split("/")[1]), drawOrbit);
                     else if (task.asset.startsWith("match/")) await encode(root + task.asset, stageMatch(task.asset.split("/")[1],line), drawMatch);
                     else if (task.asset.startsWith("dissent/")) await encode(root + task.asset, stageDissent(task), drawDissent);
+                    else if (task.asset.startsWith("archive/echo-")) await encode(root + task.asset,stageEcho(task.story,task.asset,line,ff),drawEcho);
                     else if (task.asset.startsWith("archive/")) await produceHearing(task);
                     else if (task.asset.startsWith("coaster/"))
                         await encode(root + task.asset, stagePub(task.asset.split("/")[1]), drawPub);

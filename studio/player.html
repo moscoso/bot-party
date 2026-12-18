@@ -97,6 +97,7 @@ function movieLabel(){
  if(asset.startsWith('match/'))return 'Full match · original game dialogue with commentary'
  if(asset.startsWith('dissent/'))return 'Public lines and ballot comments · new voices and original host'
  if(asset.startsWith('coaster/'))return 'Public excerpts · new performances and fictional bartender'
+ if(asset.startsWith('archive/echo-'))return 'Codenames · public excerpts with synthetic voices'
  if(asset.startsWith('archive/'))return 'Secret Hitler · edited game audio'
  if(asset.startsWith('casebook/'))return 'Recorded excerpts · original commentary'
  if(asset.startsWith('support/'))return 'Original script · local synthetic cast'
@@ -283,6 +284,15 @@ async function loadHearings(){
  ].filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
  if(alibi.length){
   addMovie({title:'Claude vs GPT · One Seer Too Many',format:'WEREWOLF   /   EIGHT SEATS',poster:alibi[0][0],edits:alibi,copy:'One Seer card. Two rival claims. Follow GPT-4’s decision in a recorded match. Three of eight seats staged in 3D with synthetic voices. GPT-4 is seat four for GPT-6 Luna.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
+ const echoes=cycles.filter(c=>c.stage==='report' && /^archive\/echo-[a-f0-9]{8}(-cut)?$/.test(c.asset))
+ for(const source of echoes.filter(c=>!c.asset.endsWith('-cut'))){
+  const edits=echoes.filter(c=>c.asset===source.asset || c.asset===source.asset+'-cut')
+   .map(c=>[c.asset,c.asset.endsWith('-cut')?'Callback cut':'Original assembly'])
+   .sort(([a],[b])=>b.length-a.length)
+  const known=source.asset==='archive/echo-93535607'
+  addMovie({title:known?'Claude vs Gemini vs GPT · Hop Again?':'Codenames · The callback '+source.asset.slice(-8),format:'CODENAMES   /   HIGHLIGHTS',poster:edits[0][0],edits,copy:'A missed guess comes back in a later clue. Selected turns from a recorded match with synthetic performances.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
  const outfit=[
