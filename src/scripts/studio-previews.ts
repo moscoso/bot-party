@@ -12,6 +12,8 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['swap-grin', 'homework-grin', 'Does the silent witness add a second joke or distract from the speaker?'],
+    ['swap-wide', 'homework-wide', 'Can the group shot keep the evidence and the reaction legible together?'],
     ['proof-short', 'swap-cards', 'Can viewers distinguish the two swaps?'],
     ['proof-ballot', 'swap-ballot', 'Does the voter’s explanation make the bluff more satisfying?'],
     [
@@ -190,6 +192,36 @@ export function registerPreview(name: string) {
         assert.equal(event(source, 262, 'vote.tallied').counts['Claude-2'], 4);
         assert.equal(event(source, 267, 'player.revealed').role, 'Werewolf');
         assert.equal(event(source, 269, 'player.revealed').role, 'Drunk');
+        if (id === 'swap-grin' || id === 'swap-wide') {
+            const parent = read(
+                root + 'cycles/' + (id === 'swap-grin' ? 'swap-theory' : 'swap-homework') + '/report.json',
+            );
+            assert.equal(edit.base, root + parent.asset);
+            assert.equal(hash(edit.base + '.mp4'), parent.sha256);
+            assert.equal(hash(edit.base + '.json'), parent.editHash);
+            const original = read(edit.base + '.json');
+            assert.deepEqual(edit.lines, original.lines);
+            assert.deepEqual(edit.cues, original.cues);
+            const audio = (path: string) => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+            assert(audio(file).equals(audio(edit.base + '.mp4')));
+            const frames = (path: string) =>
+                ff('-i', path, '-vf', 'scale=80:44', '-pix_fmt', 'gray', '-f', 'rawvideo', '-');
+            const baseline = frames(edit.base + '.mp4');
+            const candidate = frames(file);
+            assert.equal(candidate.length, baseline.length);
+            const size = 80 * 44;
+            const first = id === 'swap-grin' ? 565 : 393;
+            let changed = 0;
+            for (let offset = 0; offset < baseline.length; offset += size) {
+                const frame = offset / size;
+                let difference = 0;
+                for (let i = offset; i < offset + size; i++) difference += Math.abs(candidate[i] - baseline[i]);
+                // Allow quantization noise outside the staged insert.
+                if (frame < first || frame >= 633) assert(difference / size < 3, 'Unexpected change at frame ' + frame);
+                else if (difference / size > 4) changed++;
+            }
+            assert(changed > (633 - first) / 2, 'Replacement shot missing');
+        }
         if (id === 'swap-theory') {
             assert.equal(edit.base, root + 'archive/homework-odds');
             assert.equal(hash(edit.base + '.mp4'), read(root + 'cycles/swap-homework/report.json').sha256);

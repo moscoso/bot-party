@@ -13,6 +13,18 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['swap-theory', 'swap-grin'],
+        start: 21,
+        duration: 8,
+        question: 'Who delivers the last joke? What did you notice as it landed, and did anything pull your attention away?',
+    },
+    {
+        ids: ['swap-homework', 'swap-wide'],
+        start: 16,
+        duration: 11,
+        question: 'Who challenged whom? What did the odds refer to, and what happened as the vote was called?',
+    },
+    {
         ids: ['seer-216836d8-seats', 'seer-216836d8-outline'],
         start: 4,
         duration: 32,
@@ -423,7 +435,8 @@ export function comparisons(base = root) {
                     result.hashB !== hashes[Number(!result.flipped)]
                 )
                     break;
-                if (pass && votes[0].flipped === result.flipped) break;
+                if (typeof result.session !== 'string' || !/^[0-9]{8}T[0-9]{6}Z$/.test(result.session)) break;
+                if (pass && (votes[0].flipped === result.flipped || votes[0].session === result.session)) break;
                 const order = result.flipped ? [...pair.ids].reverse() : pair.ids;
                 const selected = result.choice === 'neither' ? 'neither' : order[result.choice === 'A' ? 0 : 1];
                 votes.push({ ...result, order, selected });
@@ -443,16 +456,30 @@ export function comparisons(base = root) {
     }
     return rows;
 }
+// Count accepted passes rather than clock ticks so an idle reviewer never loses a turn.
+export function prioritizePairs<T extends { ids: string[]; votes: { session: string; priorExposure: boolean }[] }>(
+    rows: T[],
+    session: string,
+) {
+    const accepted = rows.reduce((count, row) => count + row.votes.length, 0);
+    const preferRepeat = accepted % 3 === 2;
+    const priority = (row: T) => {
+        const repeat = row.votes.length === 1;
+        const named = row.ids.some((id) => /^(divide|swap|seer|duet|echo|outfit|alibi|discard|showdown)-/.test(id));
+        return 4 * Number(repeat !== preferRepeat) + 2 * Number(row.votes[0]?.priorExposure === true) + Number(!named);
+    };
+    return rows
+        .filter((row) => row.votes.length < 2 && !row.votes.some((vote) => vote.session === session))
+        .sort((a, b) => priority(a) - priority(b));
+}
+
 function run() {
     if (existsSync(join(root, 'STOP'))) throw Error('Studio paused');
-    const rows = comparisons().filter((row) => row.votes.length < 2);
+    const rows = comparisons();
     const [action, session, token] = process.argv.slice(2);
     if (!['--next', '--submit'].includes(action) || !/^[0-9]{8}T[0-9]{6}Z$/.test(session ?? ''))
         throw Error('Use --next SESSION or --submit SESSION TOKEN with UTC session YYYYMMDDTHHMMSSZ');
-    // Within each pass, give the requested real model competitions first access to reviewers.
-    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(divide|swap|seer|duet|echo|outfit|alibi|discard|showdown)-/.test(id)));
-    rows.sort((a, b) => a.votes.length - b.votes.length || priority(a) - priority(b));
-    const eligible = rows.filter((r) => !r.votes.some((v) => v.session === session));
+    const eligible = prioritizePairs(rows, session);
     const row = action === '--submit' ? eligible.find((r) => r.key === token) : eligible[0];
     if (!row) {
         if (action === '--submit') throw Error('Unknown or completed comparison');

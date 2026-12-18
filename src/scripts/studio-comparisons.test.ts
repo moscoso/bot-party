@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { comparisons } from './studio-comparisons';
+import { comparisons, prioritizePairs } from './studio-comparisons';
 
 it('keeps the anonymous sheet order stable until submission and reverses only in a fresh session', () => {
     const cwd = mkdtempSync(join(tmpdir(), 'screen-cli-'));
@@ -104,6 +104,7 @@ it('compares media identities across reversed orders and invalidates stale and i
                 join(folder, pass + '.json'),
                 JSON.stringify({
                     key,
+                    session: pass ? "20261217T020000Z" : "20261217T010000Z",
                     choice,
                     flipped,
                     timeA,
@@ -128,6 +129,10 @@ it('compares media identities across reversed orders and invalidates stale and i
         expect(comparisons(root)[0].verdict).toBe('disagreement');
         vote(1, 'B', true);
         expect(comparisons(root)[0].verdict).toBe('five-unused');
+        const file = join(folder, '1.json');
+        const duplicate = { ...JSON.parse(readFileSync(file, 'utf8')), session: '20261217T010000Z' };
+        writeFileSync(file, JSON.stringify(duplicate));
+        expect(comparisons(root)[0].verdict).toBe('pending');
         vote(1, 'B', true, 1, true);
         expect(comparisons(root)[0].verdict).toBe('prior exposure');
         vote(0, 'neither', false);
@@ -160,4 +165,16 @@ it('allows long orientation sheets without extending audio or mixing modes', () 
     } finally {
         rmSync(cwd,{recursive:true,force:true});
     }
+});
+
+it('reserves every third accepted pass for a fresh reverse check and falls back when ineligible', () => {
+    const fresh = { ids: ['swap-grin'], votes: [] };
+    const seen = { ids: ['swap-theory'], votes: [{ session: 'one', priorExposure: true }] };
+    const clean = { ids: ['swap-wide'], votes: [{ session: 'two', priorExposure: false }] };
+    expect(prioritizePairs([seen, fresh], 'new')[0]).toBe(fresh);
+    expect(prioritizePairs([fresh, seen, clean], 'new')[0]).toBe(clean);
+    expect(prioritizePairs([fresh, seen, clean], 'two')[0]).toBe(seen);
+    expect(prioritizePairs([fresh, clean, clean], 'two')).toEqual([fresh]);
+    const done = { ids: clean.ids, votes: [...clean.votes, ...seen.votes] };
+    expect(prioritizePairs([done, fresh, clean], 'new')).toEqual([fresh, clean]);
 });
