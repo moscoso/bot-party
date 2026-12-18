@@ -286,11 +286,13 @@ async function loadHearings(){
   get('movies').prepend(get('movies').lastElementChild)
  }
  const outfit=[
+  ['match/outfit-wide','3D preview · the objection'],
+  ['match/outfit-floor','3D preview · close framing'],
   ['match/outfit-radio','The objection'],
   ['match/outfit-suit','First voice test']
  ].filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
  if(outfit.length){
-  addMovie({title:'Claude vs GPT · Blue Suits Me',format:'SECRET HITLER   /   FIVE SEATS',poster:outfit[0][0],edits:outfit,copy:'One policy from victory. Can a blue voting record be trusted? Recorded public excerpts performed with synthetic voices and host commentary. Campaign poster experiment.'})
+  addMovie({title:'Claude vs GPT · Blue Suits Me',format:'SECRET HITLER   /   FIVE SEATS',poster:outfit[0][0],edits:outfit,copy:'One policy from victory. Can a blue voting record be trusted? Recorded public excerpts with synthetic voices and host commentary. The 12 fps previews stage two of five seats during the nomination.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
  if(cycles.some(c=>c.stage==='report'&&c.asset==='coaster/clean-odds'))pub.push(['coaster/clean-odds','The deduction · 35s'])

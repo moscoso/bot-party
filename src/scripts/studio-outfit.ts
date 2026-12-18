@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 interface Take {
@@ -265,4 +265,117 @@ export function drawOutfit(frame: number, film: Film) {
     label(phrase.slice(0, split).join(' '), 480, phrase.length > 7 ? 460 : 482, 34);
     label(phrase.slice(split).join(' '), 480, 503, 34);
     return ctx.canvas.toDataURL('image/jpeg', 0.93).split(',')[1];
+}
+
+/** Reuse the exact soundtrack and caption strip, including the public objection. */
+export function stageFloor(asset: string) {
+    const base = 'exports/studio/match/outfit-radio';
+    const output = 'exports/studio/' + asset;
+    const film: Film = read(base + '.json');
+    verifyOutfit(film, read('data/games/' + film.source + '.json'));
+    assert.equal(readFileSync('exports/studio/worker.lock', 'utf8').trim(), String(process.pid));
+    mkdirSync(output, { recursive: true });
+    const ffmpeg = (...args: string[]) =>
+        execFileSync('node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe', ['-v', 'error', '-xerror', '-y', ...args], {
+            timeout: 90000,
+            windowsHide: true,
+            maxBuffer: 2000000,
+        });
+    const audio = ffmpeg(
+        '-ss',
+        '10.5',
+        '-i',
+        base + '.mp4',
+        '-t',
+        '15.5',
+        '-ac',
+        '1',
+        '-ar',
+        '12000',
+        '-f',
+        's16le',
+        '-',
+    );
+    const levels = Array.from({ length: 186 }, (_, index) => {
+        let energy = 0;
+        for (let n = index * 1000; n < (index + 1) * 1000 && n * 2 < audio.length; n++)
+            energy += audio.readInt16LE(n * 2) ** 2;
+        return Math.min(1, Math.sqrt(energy / 1000) / 4200);
+    });
+    writeFileSync(output + '/levels.json', JSON.stringify(levels));
+    execFileSync(
+        'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
+        [
+            '-b',
+            '--factory-startup',
+            '--python-exit-code',
+            '1',
+            '--python',
+            'studio/outfit-stage.py',
+            '--',
+            asset.endsWith('-wide') ? 'wide' : 'floor',
+        ],
+        { timeout: 240000, windowsHide: true, maxBuffer: 4000000 },
+    );
+    const label = (text: string, x: string, when: string, color: string) =>
+        "drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='" +
+        text +
+        "':fontsize=19:x=" +
+        x +
+        ':y=62:fontcolor=' +
+        color +
+        ":box=1:boxborderw=5:boxcolor=0x090e20@0.9:enable='" +
+        when +
+        "'";
+    const wide = 'between(t,10.5,16.5)+between(t,22.25,25.95)';
+    const filters = [
+        '[1:v]fps=24,scale=960:400,crop=960:323:0:34,setpts=PTS+10.5/TB[insert];[0:v][insert]overlay=0:50:repeatlast=0:eof_action=pass',
+        label('Claude-3   /   NOMINATOR', '18', wide, '0xffcb78'),
+        label('GPT-2   /   VOTER', 'w-tw-18', wide, '0x82ffce'),
+        label('GPT-2   /   VOTER', '(w-tw)/2', 'between(t,16.51,22.24)', '0x82ffce'),
+        'setsar=1[v]',
+    ].join(',');
+    ffmpeg(
+        '-i',
+        base + '.mp4',
+        '-framerate',
+        '12',
+        '-i',
+        output + '/%04d.jpg',
+        '-filter_complex',
+        filters,
+        '-map',
+        '[v]',
+        '-map',
+        '0:a',
+        '-c:a',
+        'copy',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '16',
+        output + '.draft.mp4',
+    );
+    const hash = (file: string) => ffmpeg('-i', file, '-map', '0:a', '-f', 'hash', '-').toString();
+    assert.equal(hash(base + '.mp4'), hash(output + '.draft.mp4'));
+    ffmpeg('-ss', '23', '-i', output + '.draft.mp4', '-frames:v', '1', output + '.jpg');
+    writeFileSync(
+        output + '.json',
+        JSON.stringify(
+            {
+                ...film,
+                staging: {
+                    start: 10.5,
+                    end: 26,
+                    fps: 12,
+                    mode: 'Synthetic acting. Two of five seats. Red minus represents the public no ballot.',
+                },
+            },
+            null,
+            2,
+        ),
+    );
+    renameSync(output + '.draft.mp4', output + '.mp4');
 }

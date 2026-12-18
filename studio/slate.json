@@ -1,5 +1,19 @@
 [
   {
+    "id":"outfit-wide",
+    "asset":"match/outfit-wide",
+    "after":"outfit-floor",
+    "impact":84,
+    "hypothesis":"Keep the mouth visible during the whispered echo. Let the nominator glance down at the ballot and back at GPT-2. Same voice track, same 186 frames at preview quality."
+  },
+  {
+    "id":"outfit-floor",
+    "asset":"match/outfit-floor",
+    "after":"outfit-radio",
+    "impact":83,
+    "hypothesis":"Can the silent voter telegraph doubt before echoing the pitch? Replace the poster for 15.5 seconds with staged acting. Match audio exactly. One local Blender preview at 12 fps."
+  },
+  {
     "id":"outfit-radio",
     "asset":"match/outfit-radio",
     "after":"outfit-poster",

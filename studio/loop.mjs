@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { read, ff, line, cache } from "./capture.mjs";
 import { composeAlibi, stageAlibi, drawAlibi, verifyAlibi, recastBluff } from "../src/scripts/studio-alibi.ts";
-import {stageOutfit,verifyOutfit,drawOutfit} from "../src/scripts/studio-outfit.ts";
+import {stageOutfit,verifyOutfit,drawOutfit,stageFloor} from "../src/scripts/studio-outfit.ts";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
 import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
 import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
@@ -190,6 +190,8 @@ async function work(task) {
                 try {
                     if (["match/alibi-night","match/alibi-fall","match/alibi-focus","match/alibi-evidence"].includes(task.asset)) {
                         composeAlibi(task.asset);
+                    } else if (["match/outfit-floor","match/outfit-wide"].includes(task.asset)) {
+                        stageFloor(task.asset);
                     } else if (task.asset.startsWith("match/outfit-")) {
                         await encode(root + task.asset,stageOutfit(task.asset),drawOutfit);
                     } else if (task.asset === "match/alibi-cast") {
