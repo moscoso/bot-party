@@ -1,9 +1,10 @@
+import { screeningEvidence } from './studio-reviews.ts';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-const modes = ['secret', 'inside', 'relay', 'host'];
+const modes = ['secret', 'inside', 'relay', 'host', 'claim', 'pair'];
 const fingerprint = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 export function registerDuet(root: string, mode: string) {
@@ -32,6 +33,25 @@ export function duetTrials(root: string) {
     return modes.flatMap((mode) => {
         const id = 'duet-' + mode;
         const asset = 'archive/' + id;
+        if (mode === 'pair') {
+            const folder = join(root, 'cycles', 'duet-secret');
+            const report = join(folder, 'report.json');
+            if (!existsSync(report) || !existsSync(join(root, 'duet', 'takes.json'))) return [];
+            const baseline = JSON.parse(readFileSync(report, 'utf8'));
+            const { review } = screeningEvidence(folder, baseline, root);
+            if (!review?.weaknesses.some((note) => /claude-3|center result/i.test(note))) return [];
+            return [
+                {
+                    id,
+                    asset,
+                    impact: 30,
+                    imported: false,
+                    after: 'duet-host',
+                    hypothesis:
+                        'Show the conflicting claims as an unordered center pair after the independent reviewer found the defense unclear.',
+                },
+            ];
+        }
         if (!['.mp4', '.json'].every((ext) => existsSync(join(root, asset + ext)))) return [];
         return [
             {
@@ -40,13 +60,15 @@ export function duetTrials(root: string) {
                 impact: 10,
                 imported: true,
                 hypothesis:
-                    mode === 'host'
-                        ? 'Keep the repeated words visible and let the audience hear the reversal without the picture.'
-                        : mode === 'relay'
-                          ? 'Let the listener lean in before echoing the accusation. Close mouths in the actual pauses.'
-                          : mode === 'secret'
-                            ? 'Withhold both wolves until the outcome so the refusal to join a pile-on lands twice.'
-                            : 'Expose both wolves early so viewers can enjoy the repeated accusation as a bluff.',
+                    mode === 'claim'
+                        ? 'Let viewers spot a single Seer card claimed in two places before judging the defense.'
+                        : mode === 'host'
+                          ? 'Keep the repeated words visible and let the audience hear the reversal without the picture.'
+                          : mode === 'relay'
+                            ? 'Let the listener lean in before echoing the accusation. Close mouths in the actual pauses.'
+                            : mode === 'secret'
+                              ? 'Withhold both wolves until the outcome so the refusal to join a pile-on lands twice.'
+                              : 'Expose both wolves early so viewers can enjoy the repeated accusation as a bluff.',
             },
         ];
     });
@@ -61,12 +83,16 @@ export function verifyDuet(
     assert.equal(fingerprint(path + '.mp4'), film.sha256);
     assert.deepEqual(
         film.timeline.map((line) => line.seq),
-        [248, 486, 511],
+        ['claim', 'pair'].includes(film.mode) ? [248, 196, 486, 511] : [248, 486, 511],
     );
     function event(seq: number) {
         const row = game.events.find((e) => e.seq === seq && e.visibility.scope === 'public');
         assert(row);
         return row.data;
+    }
+    if (['claim', 'pair'].includes(film.mode)) {
+        assert.equal(event(196).playerId, 'Claude-3');
+        assert.match(JSON.stringify(event(18).entries), /, Seer, /);
     }
     assert.deepEqual(
         [248, 486, 511].map((seq) => event(seq).playerId),

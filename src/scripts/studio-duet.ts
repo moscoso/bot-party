@@ -10,11 +10,14 @@ const game = JSON.parse(readFileSync('data/games/' + source + '.json', 'utf8'));
 const events = game.events.filter((event: any) => event.visibility.scope === 'public');
 const data = (seq: number) => events.find((event: any) => event.seq === seq).data;
 const fps = 15;
-const duration = 25;
+const flashback = process.argv.includes('--pair');
+const insertLength = flashback ? 9 : 0;
+const duration = 25 + insertLength;
 const path = 'exports/studio/duet/';
 mkdirSync(path, { recursive: true });
 const ffmpeg = 'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe';
 const lines = [
+    ...(flashback ? [{ seq: 196, id: 'd3f72c2cccb87df074926bbd', start: 4.25, end: 7.72, count: 15 }] : []),
     { seq: 248, id: 'e25171c7769676fce2ea4cdc', start: 0, end: 4.17, count: 11 },
     { seq: 486, id: 'bd807cf4e87a2fdeb4708006', start: 4.25, end: 12.48, count: 23 },
     { seq: 511, id: '1cf4f7b74a5cc29a9d5d028a', start: 13.45, end: 6.05, count: 13 },
@@ -31,6 +34,12 @@ const lines = [
         }));
     return { ...line, offset, player: data(line.seq).playerId, words };
 });
+const edit = lines
+    .map((line) => ({
+        ...line,
+        start: line.start + (line.seq > 248 ? insertLength : 0),
+    }))
+    .sort((a, b) => a.start - b.start);
 assert.equal(data(564).outcome, 'Claude-1 dies');
 assert.deepEqual(
     [568, 569, 570].map(data).map((card) => card.role),
@@ -40,7 +49,7 @@ assert.equal(data(568).detail, 'dealt Seer');
 assert.equal(data(578).reason, 'No werewolf died');
 const rate = 24000;
 const mix = Buffer.alloc(duration * rate * 2);
-for (const line of lines) {
+for (const line of edit) {
     const decoded = execFileSync(
         ffmpeg,
         ['-v', 'error', '-i', 'data/voice/' + line.id + '.mp3', '-ar', String(rate), '-ac', '1', '-f', 's16le', '-'],
@@ -53,12 +62,12 @@ for (const line of lines) {
         mix.writeInt16LE(Math.round(audio.readInt16LE(i * 2) * gain), (Math.round(line.start * rate) + i) * 2);
     }
 }
-const hosted = process.argv.includes('--host');
+const hosted = flashback || process.argv.includes('--host');
 const commentary = [];
 if (hosted) {
     const takes = JSON.parse(readFileSync(path + 'takes.json', 'utf8')).takes;
     const script = JSON.parse(readFileSync('studio/duet.json', 'utf8'));
-    for (const [index, start] of [19.75, 21.85].entries()) {
+    for (const [index, start] of [19.75 + insertLength, 21.85 + insertLength].entries()) {
         const take = takes[index];
         assert.equal(take.text, script.lines[index][1]);
         assert(/^[a-f0-9]{16}\.wav$/.test(take.file));
@@ -113,7 +122,13 @@ const browser = await chromium.launch({ channel: 'chrome' });
 try {
     const page = await browser.newPage();
     await page.setContent('<canvas width="960" height="540"></canvas>');
-    for (const mode of hosted ? ['host'] : process.argv.includes('--relay') ? ['relay'] : ['secret', 'inside']) {
+    for (const mode of flashback
+        ? ['pair']
+        : hosted
+          ? ['host']
+          : process.argv.includes('--relay')
+            ? ['relay']
+            : ['secret', 'inside']) {
         const base = path + mode + '-edit';
         const encoder = spawn(
             ffmpeg,
@@ -146,7 +161,7 @@ try {
         const done = once(encoder, 'exit');
         for (let frame = 0; frame < fps * duration; frame++) {
             const jpeg = await page.evaluate(
-                ({ t, lines, mode, mouth }) => {
+                ({ t, lines, mode, mouth, insertTime }) => {
                     const canvas = document.querySelector('canvas')!;
                     const ctx = canvas.getContext('2d')!;
                     const ink = '#101329',
@@ -165,6 +180,69 @@ try {
                         ctx.beginPath();
                         ctx.roundRect(x, y, w, h, r);
                         ctx.fill();
+                    }
+                    if (insertTime !== null) {
+                        const time = insertTime;
+                        const gradient = ctx.createLinearGradient(0, 0, 960, 540);
+                        gradient.addColorStop(0, '#25204d');
+                        gradient.addColorStop(1, '#0a1023');
+                        ctx.fillStyle = gradient;
+                        ctx.fillRect(0, 0, 960, 540);
+                        label('EARLIER    /    CLAUDE-3    /    CLAUDE OPUS 5.5', 480, 37, 19, gold);
+                        label('ONLY ONE SEER IN THE DECK', 480, 91, 38);
+                        const collision = Math.max(0, Math.min(1, (time - 7.35) * 3));
+                        for (const [index, reveal] of [1.46, 5.3, 6.48].entries()) {
+                            const flip = Math.max(0, Math.min(1, (time - reveal + 0.17) / 0.34));
+                            const face = flip >= 0.5;
+                            const duplicate = collision > 0 && index < 2;
+                            const accent = duplicate ? red : index === 2 ? blue : gold;
+                            const x = [190, 490, 770][index];
+                            if (index === 0) label('CLAUDE-3', x, 145, 20, accent);
+                            if (index === 1) label('CENTER CARDS 2 + 3', 630, 145, 20, paper);
+                            ctx.save();
+                            ctx.translate(x, 281 - (duplicate ? 12 * collision : 0));
+                            ctx.scale(Math.max(0.01, Math.abs(Math.cos(Math.PI * flip))), 1);
+                            box(-98, -110, 196, 220, 16, face ? accent : '#656598');
+                            box(-94, -106, 188, 212, 14, ink);
+                            if (face) {
+                                ctx.strokeStyle = accent;
+                                ctx.lineWidth = 6;
+                                ctx.beginPath();
+                                ctx.moveTo(-57, -28);
+                                ctx.quadraticCurveTo(0, -89, 57, -28);
+                                ctx.quadraticCurveTo(0, 33, -57, -28);
+                                ctx.stroke();
+                                ctx.fillStyle = accent;
+                                ctx.beginPath();
+                                ctx.arc(0, -28, 16, 0, Math.PI * 2);
+                                ctx.fill();
+                                label(index === 2 ? 'INSOMNIAC' : 'SEER', 0, 61, index === 2 ? 24 : 36, accent);
+                            } else label('?', 0, 26, 76, '#8683ac');
+                            ctx.restore();
+                        }
+                        if (collision > 0) label('!', 340, 285, 56, red);
+                        box(0, 432, 960, 108, 0, ink);
+                        const caption =
+                            time < 1
+                                ? 'Hold up.'
+                                : time < 2.7
+                                  ? 'I’M the Seer.'
+                                  : time < 5.25
+                                    ? 'I checked center cards 2 and 3:'
+                                    : time < 7.65
+                                      ? 'Seer and Insomniac.'
+                                      : 'One card. Two places?';
+                        label(caption, 480, 488, 34, time < 7.65 ? paper : gold);
+                        label(
+                            time < 7.65
+                                ? 'CLAUDE-3’S CLAIM    /    SYNTHETIC VOICE'
+                                : 'EDITORIAL REPLAY    /    CLAIMS ONLY',
+                            480,
+                            526,
+                            14,
+                            '#9babc6',
+                        );
+                        return canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
                     }
                     const active = t < 4.25 ? 0 : t < 13.45 ? 1 : 2;
                     const line = lines[active];
@@ -190,7 +268,7 @@ try {
                         42,
                     );
                     const elapsed = t - line.start;
-                    const relay = mode === 'relay' || mode === 'host';
+                    const relay = mode === 'relay' || mode === 'host' || mode === 'pair';
                     function ease(start: number, length: number) {
                         const u = Math.min(1, Math.max(0, (t - start) / length));
                         return u * u * (3 - 2 * u);
@@ -257,7 +335,8 @@ try {
                                     ? i === 0
                                         ? 'VOTED OUT'
                                         : 'VOTED CLAUDE-1'
-                                    : mode === 'host' && ((i === 1 && t > 5.65) || (i === 2 && t > 14.55))
+                                    : (mode === 'host' || mode === 'pair') &&
+                                        ((i === 1 && t > 5.65) || (i === 2 && t > 14.55))
                                       ? '“KEEPS DEMANDING”'
                                       : i === 0
                                         ? 'CLAIMS SEER'
@@ -268,7 +347,7 @@ try {
                         );
                     }
                     box(0, 432, 960, 108, 0, ink);
-                    if (mode === 'host' && vote) {
+                    if ((mode === 'host' || mode === 'pair') && vote) {
                         label(
                             t < 21.85 ? 'They voted out Claude.' : 'Those last two voices? Both wolves.',
                             480,
@@ -295,7 +374,7 @@ try {
                         label(phrase, 480, 488, 34, phrase.includes('demanding') ? gold : paper);
                     }
                     label(
-                        mode === 'host' && vote
+                        (mode === 'host' || mode === 'pair') && vote
                             ? 'HOST COMMENTARY   /   SYNTHETIC VOICE'
                             : 'PUBLIC GAME AUDIO RE-CREATED WITH SYNTHETIC VOICES    /    CONDENSED',
                         480,
@@ -305,7 +384,16 @@ try {
                     );
                     return canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
                 },
-                { t: frame / fps, lines, mode, mouth: aperture(frame) },
+                {
+                    t: frame / fps - (frame / fps >= 4.25 + insertLength ? insertLength : 0),
+                    insertTime:
+                        flashback && frame / fps >= 4.25 && frame / fps < 4.25 + insertLength
+                            ? frame / fps - 4.25
+                            : null,
+                    lines: lines.filter((line) => line.seq !== 196),
+                    mode,
+                    mouth: aperture(frame),
+                },
             );
             if (!encoder.stdin.write(Buffer.from(jpeg, 'base64'))) await once(encoder.stdin, 'drain');
         }
@@ -317,9 +405,9 @@ try {
                 {
                     source,
                     mode,
-                    lines,
+                    lines: edit,
                     commentary,
-                    events: [558, 559, 564, 568, 569, 570, 578],
+                    events: [...(flashback ? [18] : []), 558, 559, 564, 568, 569, 570, 578],
                     fps,
                     duration,
                     acting: 'staged',

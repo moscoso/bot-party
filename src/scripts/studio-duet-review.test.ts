@@ -32,3 +32,45 @@ it('registers only matched edits and preserves trimmed speech in seconds', () =>
         rmSync(root, { recursive: true, force: true });
     }
 });
+
+it('requests the clarification only for a relevant independent review of the matching film', () => {
+    const root = mkdtempSync(join(tmpdir(), 'duet-review-'));
+    try {
+        const folder = join(root, 'cycles', 'duet-secret');
+        mkdirSync(folder, { recursive: true });
+        mkdirSync(join(root, 'duet'));
+        writeFileSync(join(root, 'duet', 'takes.json'), '{}');
+        const report = { asset: 'archive/duet-secret', sha256: 'a'.repeat(64), seconds: 25 };
+        writeFileSync(join(folder, 'report.json'), JSON.stringify(report));
+        const review = {
+            role: 'independent',
+            heardAudio: true,
+            sawFrames: true,
+            priorExposure: true,
+            reviewer: 'fixture',
+            model: 'fixture',
+            windows: ['0-25'],
+            scores: { sound: 3 },
+            verdict: 'fixture',
+            limitations: 'fixture',
+            hash: report.sha256,
+            productionPath: root + '/archive/duet-secret.mp4',
+            strengths: ['opening'],
+            weaknesses: ['Claude-3 is unexplained'],
+            recommendations: ['clarify'],
+        };
+        for (const invalid of [
+            { hash: 'wrong' },
+            { role: 'producer' },
+            { weaknesses: ['slow opening'] },
+            { windows: ['0-12'] },
+        ]) {
+            writeFileSync(join(folder, 'audiovisual.json'), JSON.stringify({ ...review, ...invalid }));
+            expect(duetTrials(root)).toEqual([]);
+        }
+        writeFileSync(join(folder, 'audiovisual.json'), JSON.stringify(review));
+        expect(duetTrials(root)).toMatchObject([{ id: 'duet-pair', after: 'duet-host', imported: false }]);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});

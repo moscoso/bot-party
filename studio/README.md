@@ -476,3 +476,20 @@ The --listen response now includes the first missing window up to ten seconds lo
 and readyToSubmit. These are derived from the reviewer's draft. Requesting playback
 does not count as watching. Independent review requires declared audio and picture
 inspection, coverage, prior exposure disclosure, scores and qualitative findings.
+
+### One card in two places
+
+The duet-secret independent review flagged the unexplained center result. With a
+matching review, cached host takes and a completed duet-host, discovery can enqueue
+duet-pair. The worker ran this follow-up in the local queue. The experiment itself
+was designed by the producer. Reproduce on a fresh tree with the same voice cache
+and host takes using `node src/scripts/studio-duet.ts --pair`.
+
+Deck event 18 lists one Seer. The edit opens on 248 and flashes back to 196 before
+486 and 511. Claude-3 claimed to be the Seer and to have seen the Seer in the center.
+The cards depict that statement. The two center roles are grouped because the
+statement does not explicitly map them to numbered slots. The earlier duet-claim
+prototype implied that mapping and is superseded. Keep duet-host as the short
+baseline. The 34-second candidate still needs independent assessment of the extra
+nine seconds. The rule selects a known render from review evidence and cannot
+execute arbitrary recommendation text.

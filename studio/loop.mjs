@@ -193,7 +193,11 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (["match/alibi-night","match/alibi-fall","match/alibi-focus","match/alibi-evidence"].includes(task.asset)) {
+                    if (task.asset === "archive/duet-pair") {
+                        execFileSync(process.execPath, ["src/scripts/studio-duet.ts", "--pair"], {
+                            timeout: 120000, windowsHide: true,
+                        });
+                    } else if (["match/alibi-night","match/alibi-fall","match/alibi-focus","match/alibi-evidence"].includes(task.asset)) {
                         composeAlibi(task.asset);
                     } else if (task.asset === "match/outfit-receipts") {
                         stageReceipts();
@@ -371,3 +375,4 @@ if (process.argv[1]?.endsWith("loop.mjs")) {
     else if (process.argv.includes("--dry")) console.log(pending());
     else await drain();
 }
+
