@@ -1,0 +1,32 @@
+{
+  "source": "e651915e-2fe0-48e9-915a-2b82c0792d62",
+  "seed": 11735,
+  "radio": {
+    "seed": 41089,
+    "voices": {
+      "Claude-2": ["aiden","Clear American English. Deliver the line straight without laughter or filler."],
+      "Claude-1": ["ryan","Clear English. Deliberate and analytical."],
+      "Claude-3": ["aiden","Clear English. Brisk confident campaign speech."],
+      "GPT-2": ["ryan","Native English, low skeptical whisper. Clear diction."],
+      "Host": ["ryan","English. Deep sports broadcaster, crisp consonants, no ad libs."]
+    }
+  },
+  "voices": {
+    "Claude-2": ["ryan","American English, charming young man, playful with a dry sense of humor."],
+    "Claude-1": ["serena","English, serious woman, intelligent and precise."],
+    "Claude-3": ["aiden","English, a smooth persuasive campaigner."],
+    "GPT-2": ["vivian","English, a wary young woman with dry wit."],
+    "Host": ["dylan","English, low dramatic sports announcer."]
+  },
+  "events": [102,169,586,612,617,643,657,659],
+  "lines": [
+    ["Claude-2","I picked the blue one because it matched my outfit.",0.38,"Smile through the excuse."],
+    ["Claude-1","Claude Two had a free red to slip me and didn't. That's the strongest evidence on the table so far.",0.4,"Confident and fast."],
+    ["Claude-1","Four blues down, one to go.",0.23,"Almost there."],
+    ["Claude-3","Claude Two. Two blue governments, passed blue when he had a free red, and his peek was dead accurate. Let's finish this.",0.45,"Accelerate into the last three words."],
+    ["GPT-2","Let's finish this feels ominous.",0.8,"Repeat the first three words skeptically. Pause, then mutter the rest."],
+    ["Host","Four to one. Claude Two is Chancellor.",0.5,"Call the result."],
+    ["Host","And he's Hitler.",0.36,"Deadpan."],
+    ["Host","His running mate? The other Fascist.",0.6,"Amused at the audacity."]
+  ]
+}

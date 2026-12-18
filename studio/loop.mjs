@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { read, ff, line, cache } from "./capture.mjs";
 import { composeAlibi, stageAlibi, drawAlibi, verifyAlibi, recastBluff } from "../src/scripts/studio-alibi.ts";
+import {stageOutfit,verifyOutfit,drawOutfit} from "../src/scripts/studio-outfit.ts";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
 import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
 import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
@@ -46,6 +47,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("match/outfit-")) verifyOutfit(edl,game);
     else if(task.asset.startsWith("match/alibi-")) verifyAlibi(edl,game);
     else if(task.asset.startsWith("match/discard-")) verifyDiscard(edl,game);
     else if(task.asset.startsWith("match/showdown-")) verifyShowdown(edl,game);
@@ -80,6 +82,8 @@ function evaluate(task) {
     else if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
+        // The campaign short verifies its local takes against public excerpts in verifyOutfit.
+        if (task.asset.startsWith("match/outfit-")) continue;
         const e = game.events.find((e) => e.seq === shot.seq && e.visibility.scope === "public");
         assert(e && /^[a-f0-9]{24}$/.test(shot.id));
         const text = read("data/voice/" + shot.id + ".json").text;
@@ -186,6 +190,8 @@ async function work(task) {
                 try {
                     if (["match/alibi-night","match/alibi-fall","match/alibi-focus","match/alibi-evidence"].includes(task.asset)) {
                         composeAlibi(task.asset);
+                    } else if (task.asset.startsWith("match/outfit-")) {
+                        await encode(root + task.asset,stageOutfit(task.asset),drawOutfit);
                     } else if (task.asset === "match/alibi-cast") {
                         recastBluff();
                     } else if (task.asset.startsWith("match/alibi-")) {

@@ -285,6 +285,14 @@ async function loadHearings(){
   addMovie({title:'Claude vs GPT · One Seer Too Many',format:'WEREWOLF   /   EIGHT SEATS',poster:alibi[0][0],edits:alibi,copy:'One Seer card. Two rival claims. Follow GPT-4’s decision in a recorded match. Three of eight seats staged in 3D with synthetic voices. GPT-4 is seat four for GPT-6 Luna.'})
   get('movies').prepend(get('movies').lastElementChild)
  }
+ const outfit=[
+  ['match/outfit-radio','The objection'],
+  ['match/outfit-suit','First voice test']
+ ].filter(([asset])=>cycles.some(c=>c.asset===asset&&c.stage==='report'))
+ if(outfit.length){
+  addMovie({title:'Claude vs GPT · Blue Suits Me',format:'SECRET HITLER   /   FIVE SEATS',poster:outfit[0][0],edits:outfit,copy:'One policy from victory. Can a blue voting record be trusted? Recorded public excerpts performed with synthetic voices and host commentary. Campaign poster experiment.'})
+  get('movies').prepend(get('movies').lastElementChild)
+ }
  if(cycles.some(c=>c.stage==='report'&&c.asset==='coaster/clean-odds'))pub.push(['coaster/clean-odds','The deduction · 35s'])
  for(const [path,label] of [['coaster/wager','Double or nothing'],['coaster/tab','Final tab'],['coaster/house','Bartender’s story'],['coaster/odds','The wager']]){
   const episode=cycles.find(trial=>trial.asset===path&&trial.stage==='report')

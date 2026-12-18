@@ -1,5 +1,19 @@
 [
   {
+    "id":"outfit-radio",
+    "asset":"match/outfit-radio",
+    "after":"outfit-poster",
+    "impact":82,
+    "hypothesis":"Separate GPT-2's warning from the public ballot objection. Test clearer performances on the same campaign artwork."
+  },
+  {
+    "id":"outfit-poster",
+    "asset":"match/outfit-suit",
+    "after":"alibi-cast-mix",
+    "impact":81,
+    "hypothesis":"Use a blue campaign suit as a running joke. Test whether the lone GPT objection and a red tie reversal explain the final election in under forty seconds with one local render."
+  },
+  {
     "id": "alibi-cast-mix",
     "asset": "match/alibi-cast",
     "after": "alibi-evidence",
