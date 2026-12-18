@@ -9,6 +9,8 @@ const root = 'exports/studio/';
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const hypotheses = {
+    'two-seats-cards': 'Can viewers follow the discard and pass with the card names and both players visible?',
+    'two-seats-slot': 'Does seeing the only blue card dropped and two reds passed make the objection intuitive?',
     'two-seats-carry': 'Does carrying the worried looks through the button press make the reveal feel continuous?',
     'two-seats-decision': 'Does watching the president choose GPT-2 connect the claim and the reveal?',
     'two-seats-loyalty': 'Does turning over the same claim at the reveal make the false endorsement easier to follow?',

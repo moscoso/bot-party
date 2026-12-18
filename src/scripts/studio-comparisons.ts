@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['two-seats-carry', 'two-seats-cards'],
+        start: 0,
+        duration: 9,
+        requiresAudio: true,
+        question: 'What choice was left to the second speaker? Which opening made you want to hear the response?',
+    },
+    {
         ids: ['two-seats-loyalty', 'two-seats-carry'],
         start: 9,
         duration: 12,
