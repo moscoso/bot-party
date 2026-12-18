@@ -1,3 +1,4 @@
+import { pactRoomTrials } from '../src/scripts/studio-pact-room.ts';
 import { tableShowTrials } from '../src/scripts/studio-table-show.ts';
 import { doubleTrials } from '../src/scripts/studio-double.ts';
 import { retortTrials } from '../src/scripts/studio-retort.ts';
@@ -38,6 +39,7 @@ export function pending(root = 'exports/studio') {
     trials.push(...retortTrials(root));
     trials.push(...doubleTrials(root));
     trials.push(...tableShowTrials(root));
+    trials.push(...pactRoomTrials(root));
     trials.push(...openingTrials(root));
     trials.push({
         id: 'word-flip', asset: 'archive/word-flip', after: 'word-replay', impact: 67,

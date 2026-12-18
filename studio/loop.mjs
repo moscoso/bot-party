@@ -1,3 +1,4 @@
+import { renderPactRoom, pactRoomEdit, callbackEdit, renderCallback } from '../src/scripts/studio-pact-room.ts';
 import { renderTableShow, showEdit } from '../src/scripts/studio-table-show.ts';
 import { renderDouble, doubleEdit } from '../src/scripts/studio-double.ts';
 import { renderRetort, retortEdit } from '../src/scripts/studio-retort.ts';
@@ -78,7 +79,9 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if (['seer-table','seer-ballots','seer-split'].includes(task.id)) assert.deepEqual(edl,showEdit(line,task.baseline,task.id !== 'seer-table',task.id === 'seer-split'));
+    if (task.id === 'seer-together') assert.deepEqual(edl,callbackEdit(line,task.baseline));
+    else if (task.id === 'seer-room') assert.deepEqual(edl,pactRoomEdit(line,task.baseline));
+    else if (['seer-table','seer-ballots','seer-split'].includes(task.id)) assert.deepEqual(edl,showEdit(line,task.baseline,task.id !== 'seer-table',task.id === 'seer-split'));
     else if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) assert.deepEqual(edl, doubleEdit(line,task.baseline,task.id !== 'seer-cold',task.id === 'seer-grip'));
     else if (['seer-three','seer-count'].includes(task.id)) assert.deepEqual(edl, retortEdit(line,task.baseline,task.id === 'seer-count'));
     else if (task.id === 'divide-relief-room') verifyRelief(file, task.baseline);
@@ -307,7 +310,9 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (['seer-table','seer-ballots','seer-split'].includes(task.id)) renderTableShow(root+task.asset,line,task.baseline);
+                    if (task.id === 'seer-together') renderCallback(root+task.asset,line,task.baseline);
+                    else if (task.id === 'seer-room') renderPactRoom(root+task.asset,line,task.baseline);
+                    else if (['seer-table','seer-ballots','seer-split'].includes(task.id)) renderTableShow(root+task.asset,line,task.baseline);
                     else if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) renderDouble(root + task.asset,line,task.baseline);
                     else if (['seer-three','seer-count'].includes(task.id)) renderRetort(root + task.asset,line,task.baseline);
                     else if (task.id === 'divide-relief-room') renderRelief(root + task.asset, task.baseline);
