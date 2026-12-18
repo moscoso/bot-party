@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['divide-alibi', 'divide-relief-room'],
+        start: 29,
+        duration: 10,
+        requiresAudio: true,
+        question: 'Who won and how did the apology land? Which ending, if either, would you watch again?',
+    },
+    {
         ids: ['word-pond-close', 'word-pond-call'],
         start: 27,
         duration: 10,

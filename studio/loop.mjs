@@ -1,3 +1,4 @@
+import { renderRelief, verifyRelief } from '../src/scripts/studio-relief.ts';
 import { renderPond, verifyPond } from '../src/scripts/studio-pond.ts';
 import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket.ts';
 import { crossEdit } from '../src/scripts/studio-cross.ts';
@@ -74,7 +75,8 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if (['word-pond-close', 'word-pond-call'].includes(task.id)) verifyPond(file, task.baseline);
+    if (task.id === 'divide-relief-room') verifyRelief(file, task.baseline);
+    else if (['word-pond-close', 'word-pond-call'].includes(task.id)) verifyPond(file, task.baseline);
     else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
         assert.deepEqual(edl, streakEdit(task.id !== 'word-perfect', task.id === 'word-flip'));
     else if (task.id.startsWith('opening-')) verifyOpening(task);
@@ -180,6 +182,12 @@ function evaluate(task) {
     else if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
+        if (task.id === 'divide-relief-room') {
+            const event = game.events.find(e => e.seq === shot.seq && e.visibility.scope === 'public');
+            assert(event && (event.data.voterId ?? event.data.playerId) === shot.role);
+            assert((event.data.reason ?? event.data.text).includes(shot.text));
+            continue;
+        }
         // The campaign short verifies its local takes against public excerpts in verifyOutfit.
         if (ticket || task.id.startsWith('opening-') || task.id === 'high-listener-panel' || task.asset.startsWith("match/outfit-")) continue;
         const e = game.events.find((e) => e.seq === shot.seq && e.visibility.scope === "public");
@@ -293,7 +301,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (['word-pond-close', 'word-pond-call'].includes(task.id)) renderPond(root + task.asset, task.baseline);
+                    if (task.id === 'divide-relief-room') renderRelief(root + task.asset, task.baseline);
+                    else if (['word-pond-close', 'word-pond-call'].includes(task.id)) renderPond(root + task.asset, task.baseline);
                     else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
                         await encode(root + task.asset, stageStreak(root + task.asset), drawStreak);
                     else if (task.id.startsWith('opening-')) renderOpening(task);

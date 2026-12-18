@@ -969,3 +969,9 @@ The producer sampled the boast, miss and payoff with sound. At 33.5 the miss was
 With the word-flip master and hash-matched producer feedback, run node studio/loop.mjs --probe and node studio/loop.mjs on an idle local worker. Blender renders 96 cached frames in exports/studio/pond for word-pond-close. Use a fresh cache folder when changing the performance. The original word-pond preflight failed on an absent legacy edit hash. Both new cuts reconstruct and compare the source edit, verify the video hash, match audio packets and check frame counts. No new paid calls.
 
 The staged 12 fps Claude shot begins at 28 seconds. Compare the original board, word-pond-close and word-pond-call from 27 to 37 with sound. The close-up recommendation unlocks the shorter cut with a larger result at 33.4 and a return to the board at 34.85. This changes timing and typography together. The producer prefers clarity over keeping the last glare. Independent preference remains open. Roll back to word-flip for the full-size board throughout.
+
+### After the apology
+
+The swap-grin producer note suggested testing delayed reactions in another game. With that review and the registered divide-alibi master, run node studio/loop.mjs --probe then node studio/loop.mjs on an idle worker. The local 12 fps insert in divide-relief-room starts at 34.5 and ends at 36.5. Compare 29–39 seconds against divide-alibi, the rollback. Same audio packets and frame count. The result is public, the reaction is staged. No paid calls.
+
+The first divide-relief failed on legacy cues. The adaptation now verifies each spoken public excerpt against its seat. The hold revision clipped HOST. The label comparison at 35 seconds rejects hold and accepts room. The producer prefers the delayed release after the apology. The seven-seat winner board is shorter, so independent recall remains open. Clear the render cache by choosing a new folder if changing the rig.
