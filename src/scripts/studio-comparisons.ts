@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['divide-ballot', 'divide-proof'],
+        start: 0,
+        duration: 39,
+        question: 'Why did the president choose that player? Which players won together? When did you know?',
+    },
+    {
         ids: ['swap-retake', 'swap-witness'],
         start: 0,
         duration: 20.29,
@@ -420,7 +426,7 @@ function run() {
     if (!['--next', '--submit'].includes(action) || !/^[0-9]{8}T[0-9]{6}Z$/.test(session ?? ''))
         throw Error('Use --next SESSION or --submit SESSION TOKEN with UTC session YYYYMMDDTHHMMSSZ');
     // Within each pass, give the requested real model competitions first access to reviewers.
-    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(swap|seer|duet|echo|outfit|alibi|discard|showdown)-/.test(id)));
+    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(divide|swap|seer|duet|echo|outfit|alibi|discard|showdown)-/.test(id)));
     rows.sort((a, b) => a.votes.length - b.votes.length || priority(a) - priority(b));
     const eligible = rows.filter((r) => !r.votes.some((v) => v.session === session));
     const row = action === '--submit' ? eligible.find((r) => r.key === token) : eligible[0];

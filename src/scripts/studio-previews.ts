@@ -1,3 +1,4 @@
+import { reversals } from './studio-reversals.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { constants, copyFileSync, existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -9,6 +10,8 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['divide-ballot', 'divide', 'Can viewers follow a model split and the later elimination?'],
+    ['divide-proof', 'divide-evidence', 'Do the public statements and delayed captions clarify the reversal?'],
     [
         'swap-homework',
         'homework-odds',
@@ -60,7 +63,26 @@ export function registerPreview(name: string) {
         return record.data;
     }
     const host = id.startsWith('host-');
-    if (host) {
+    const divide = id.startsWith('divide-');
+    if (divide) {
+        assert.equal(edit.source, 'c84d2380-b8a2-4ff1-a974-b665eec4f996');
+        const game = read('data/games/' + edit.source + '.json');
+        assert.deepEqual(
+            reversals(game).find((l) => l.vote === 537),
+            edit.lead,
+        );
+        assert(edit.lead?.wasHitler);
+        const script = read('studio/divide.json');
+        assert.equal(edit.cues.length, script.lines.length);
+        for (const [index, cue] of edit.cues.entries()) {
+            const [role, text, , , seq] = script.lines[index];
+            assert.deepEqual([cue.role, cue.text, cue.seq], [role, text, seq]);
+            if (role === 'Host') continue;
+            const event = game.events.find((e: { seq: number; visibility: {scope:string} }) => e.seq === seq && e.visibility.scope === 'public');
+            assert.equal(event.data.voterId ?? event.data.playerId, role);
+            assert.equal(event.data.reason ?? event.data.text, text);
+        }
+    } else if (host) {
         assert.equal(edit.base, 'archive/parallel-a8587bae-cut');
         assert.equal(
             hash(root + edit.base + '.mp4'),
@@ -146,7 +168,7 @@ export function registerPreview(name: string) {
                 id,
                 asset,
                 hypothesis,
-                source,
+                source: divide ? edit.source : source,
                 sha256,
                 seconds,
                 // Older live dashboard processes require a string. Empty means unknown.

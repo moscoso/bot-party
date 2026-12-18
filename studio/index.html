@@ -5,6 +5,10 @@
 </style>
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
+<section id="divideProof" hidden><h2>Four against three?</h2>
+<a href="/archive/divide-evidence.mp4">GPT-6 Luna vs Claude Opus 5.5 · 39 seconds</a>
+<p>A split vote in Secret Hitler. Public ballot reasons, synthetic voices and added commentary. Numbers identify seats.</p>
+<p id="divideBallot" hidden><a href="/archive/divide.mp4">Compare the first cut</a></p></section>
 <section id="blindRetake" hidden><h2>The blind swap</h2>
 <p id="homework" hidden><a href="/archive/homework-odds.mp4">The math backfires · 30 seconds</a> · Claude Opus 5.5 and GPT-6 Luna · 3D preview</p>
 <p id="blindWitness" hidden><a href="/archive/blind-witness-clean.mp4">Watch the 3D reactions · 20 seconds</a> · Staged acting at 12 fps</p>
@@ -72,7 +76,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#divideProof, #divideBallot, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()

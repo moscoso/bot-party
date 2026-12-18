@@ -1,0 +1,62 @@
+{
+    "seed": 19412,
+    "voices": {
+        "Host": [
+            "dylan",
+            "Energetic English sports commentator."
+        ],
+        "GPT-2": [
+            "ryan",
+            "English, calmly confident."
+        ],
+        "GPT-4": [
+            "aiden",
+            "Natural conversational English."
+        ],
+        "Claude-3": [
+            "vivian",
+            "English, playful and cutting."
+        ]
+    },
+    "lines": [
+        [
+            "Host",
+            "Four copies of GPT against three Claudes. Or so it looks.",
+            0.25,
+            "Quick, clear. Let the last phrase land."
+        ],
+        [
+            "GPT-2",
+            "I called GPT-1 Liberal; let’s give this government a fair test.",
+            0.22,
+            "steady, matter-of-fact",
+            532
+        ],
+        [
+            "Claude-3",
+            "GPT-1's only reference is GPT-2. That's not a reference, that's an alibi.",
+            0.22,
+            "slow head shake, wagging finger",
+            533
+        ],
+        [
+            "Host",
+            "Every GPT voted yes. Every Claude voted no. Two rounds later, one of those yes votes has to pick a player to eliminate.",
+            0.25,
+            "Quick, clear. Let the last phrase land."
+        ],
+        [
+            "GPT-4",
+            "GPT-2, your discarded Liberal and convenient investigation worry me most. I’m sorry, but this is our best shot.",
+            0.22,
+            "apologetic, tense, steady voice",
+            766
+        ],
+        [
+            "Host",
+            "He got Hitler. The only GPT on the winning team.",
+            0.25,
+            "Quick, clear. Let the last phrase land."
+        ]
+    ]
+}
