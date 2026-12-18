@@ -13,6 +13,18 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['pressure-216836d8-panel', 'pressure-216836d8-cost'],
+        start: 8,
+        duration: 14,
+        question: 'What happened to the questioners? Which player did you watch at the end?',
+    },
+    {
+        ids: ['pressure-216836d8-mic', 'pressure-216836d8-panel'],
+        start: 7,
+        duration: 15,
+        question: 'Which players asked for a role? Where were you looking when the vote count landed?',
+    },
+    {
         ids: ['pressure-216836d8-dodge', 'pressure-216836d8-mic'],
         start: 0,
         duration: 9,

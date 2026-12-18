@@ -40,6 +40,7 @@ const save = (f, x) => {
 import { pending, produceHearing } from "./discovery.mjs";
 import { refrainEdition } from "../src/scripts/studio-refrain.ts";
 import { stagePressure } from "../src/scripts/studio-pressure.ts";
+import { ballotEvidence } from "../src/scripts/studio-interview.ts";
 import { performRefrain,verifyPerformance } from "../src/scripts/studio-performance.ts";
 function evaluate(task) {
     let listenFrom;
@@ -55,9 +56,13 @@ function evaluate(task) {
     if(cardGame) checkFive(edl);
     else if(task.asset.startsWith("archive/pressure-")) {
         const {interview,...edit}=edl;
-        const mic=task.id.endsWith('-mic');
-        if(mic) assert.equal(interview.baseline,read(root+"cycles/"+task.id.replace(/-mic$/,"-dodge")+"/report.json").sha256);
-        assert.deepEqual(edit,stagePressure(game,line,/-(cut|dodge|mic)$/.test(task.id),mic||task.id.endsWith('-dodge')));
+        const mic=/-(mic|panel|cost)$/.test(task.id);
+        if(mic) assert.equal(interview.baseline,read(root+"cycles/"+task.id.replace(/-(mic|panel|cost)$/,"-dodge")+"/report.json").sha256);
+        if(task.id.endsWith('-cost')){
+            assert.deepEqual(edit.interviewEvidence,ballotEvidence(game));
+            delete edit.interviewEvidence;
+        }
+        assert.deepEqual(edit,stagePressure(game,line,/-(cut|dodge|mic|panel|cost)$/.test(task.id),mic||task.id.endsWith('-dodge')));
     }
     else if(task.asset.startsWith("archive/refrain-")) {
         if (/-(reaction|stage|evidence)$/.test(task.id)) {
@@ -279,7 +284,7 @@ async function work(task) {
                     else if (/^archive\/echo-[0-9a-f]{8}-(seats|crowd|bump)$/.test(task.asset)) renderReactions(task.asset);
                     else if (task.asset.startsWith("archive/echo-")) await encode(root + task.asset,stageEcho(task.story,task.asset,line,ff),drawEcho);
                     else if (/^refrain-[a-f0-9]{8}-(reaction|stage|evidence)$/.test(task.id)) performRefrain(task.id);
-                    else if (/^pressure-[a-f0-9]{8}-mic$/.test(task.id)) {
+                    else if (/^pressure-[a-f0-9]{8}-(mic|panel|cost)$/.test(task.id)) {
                         const {renderInterview}=await import("../src/scripts/studio-interview.ts");
                         renderInterview(task.id);
                     }

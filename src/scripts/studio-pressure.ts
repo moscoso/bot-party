@@ -167,6 +167,26 @@ export function pressureTrials(voice: Voice) {
                     impact: 36,
                     hypothesis: 'Stage GPT-3 turning the microphone on the questioner with the same audio.',
                 });
+            if (trials.at(-1)?.id === id + '-mic')
+                trials.push({
+                    id: id + '-panel',
+                    after: id + '-mic',
+                    asset: 'archive/' + id + '-panel',
+                    story: lead,
+                    impact: 37,
+                    hypothesis:
+                        'Show both challengers and the accused simultaneously to clarify speaker identity and let viewers see the cost of the vote.',
+                });
+            if (trials.at(-1)?.id === id + '-panel')
+                trials.push({
+                    id: id + '-cost',
+                    after: id + '-panel',
+                    asset: 'archive/' + id + '-cost',
+                    story: lead,
+                    impact: 38,
+                    hypothesis:
+                        'Let viewers see who was eliminated beside the wolf who escaped. Match the reaction eyeline to each challenger.',
+                });
         }
     }
     return trials;

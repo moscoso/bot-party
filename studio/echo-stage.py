@@ -31,9 +31,17 @@ navy = surface("Midnight", (0.012, 0.02, 0.063))
 coral = surface("Coral", (0.33, 0.11, 0.72) if debate else (0.95, 0.086, 0.094), 0.35)
 ice = surface("Ice", (0.25, 0.77, 1), 0, 2.8)
 interview = "microphone" in frames[0]
+challengers = frames[0].get("challengers",False)
+if challengers:
+    coral = surface("Jade", (0.015,0.68,0.46),0.38)
 left_paint = surface("Tangerine", (0.99,0.28,0.035),0.45) if interview else rig["blue"]
 blue = rig["Seat"](-0.76, left_paint, ice)
 red = rig["Seat"](0.76, coral, rig["amber"])
+if challengers:
+    for n in range(-2,3):
+        block((n*.108,0,.41),(.075,.52,.22-abs(n)*.05),rig["blue"],.03,blue.head)
+    for sign in (-1,1):
+        block((sign*.5,0,0),(.18,.28,.52),coral,.08,red.head)
 if interview:
     # Both the stand and hand use the same hinge transform.
     stand = rig["pivot"]((0,-0.83,0.22))

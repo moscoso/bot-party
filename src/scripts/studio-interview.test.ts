@@ -1,5 +1,46 @@
 import { expect, test } from 'vitest';
-import { interviewFrame } from './studio-interview.js';
+import { ballotEvidence, challengerFrame, interviewFrame } from './studio-interview.js';
+
+test('the ending requires public counts and the final role, never the dealt role', () => {
+    const tally = {
+        seq: 564,
+        type: 'vote.tallied',
+        visibility: { scope: 'public' },
+        data: { counts: { 'Claude-1': 5, 'GPT-2': 3 }, outcome: 'Claude-1 dies' },
+    };
+    const role = {
+        seq: 568,
+        type: 'player.revealed',
+        visibility: { scope: 'public' },
+        data: { playerId: 'Claude-1', role: 'Villager' },
+    };
+    const game = { events: [tally, role] };
+    expect(ballotEvidence(game)).toEqual([564, 568]);
+    role.visibility.scope = 'private';
+    expect(() => ballotEvidence(game)).toThrow();
+    role.visibility.scope = 'public';
+    role.data.role = 'Seer';
+    expect(() => ballotEvidence(game)).toThrow();
+    role.data.role = 'Villager';
+    tally.data.counts['Claude-1'] = 4;
+    expect(() => ballotEvidence(game)).toThrow();
+});
+
+test('the challengers speak in public event order and stay silent during commentary', () => {
+    for (const [time, left, right] of [
+        [8.34, 0, 0],
+        [9, 1, 0],
+        [11.8, 0, 0],
+        [12, 0, 1],
+        [13.3, 0, 0],
+        [20.8, 0, 0],
+    ]) {
+        const frame = challengerFrame(time, 1);
+        expect([frame.blue.voice, frame.red.voice]).toEqual([left, right]);
+    }
+    expect(challengerFrame(20, 0).red.shock).toBe(0);
+    expect(challengerFrame(21, 0).red.shock).toBe(1);
+});
 
 test('the hand grips the microphone through the entire redirect', () => {
     for (let frame = 72; frame <= 78; frame++) {

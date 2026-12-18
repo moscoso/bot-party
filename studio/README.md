@@ -595,3 +595,8 @@ The animated microphone and spotlight are staged. No independent preference yet.
 
 ### Microphone reversal
 The local queue (node studio/loop.mjs --probe, then node studio/loop.mjs on an idle worker) stages pressure-216836d8-mic after dodge. This 12 fps Blender study uses the same decoded audio and public event sequence 307, 334, 366, 520. Direction is specific to this recording. The microphone swing and flinch at 6–7 seconds make the evasion legible. The partially cropped listener during the later offscreen questions risks mistaken speaker identity. Test a clean single and one tally before promotion. Producer observations only. The first nine seconds are registered for blind comparison.
+
+### Three-way interrogation
+The same queue runs pressure-216836d8-panel after mic and pressure-216836d8-cost after panel. Keep both source JPEG sequences. Panel renders the challengers from frame 100 at 12 fps. Cost reuses both sequences, mirrors the isolated center reaction to face the speaker, and pairs Claude-1’s elimination (public tally 564) with the final Villager role (568). All edits check identical decoded audio against dodge. Motion is staged. This is a combined editing test, so a preference cannot isolate the effect of gaze from the extra ballot information.
+
+Producer prefers cost at 12.67 and 21.27 seconds. The other players stand almost still during the host summary, and the elimination is easy to miss on audio alone. Both comparisons are registered for blind review. No claim about why anyone voted follows from this excerpt.
