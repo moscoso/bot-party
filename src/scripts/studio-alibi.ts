@@ -327,6 +327,105 @@ export function drawAlibi(frame: number, film: Film) {
     return ctx.canvas.toDataURL('image/jpeg', 0.93).split(',')[1];
 }
 
+interface BluffTake {
+    role: string;
+    text: string;
+    file: string;
+    duration: number;
+    voice: string;
+    seed: number;
+}
+
+// Keep the original words and picture timings for comparison. The replacement
+// readings have no word-level alignment, so the original timestamps are reference only.
+export function recastBluff() {
+    const root = 'exports/studio/';
+    const baseline = root + 'match/alibi-evidence';
+    const output = root + 'match/alibi-cast';
+    const film: Film = JSON.parse(readFileSync(baseline + '.json', 'utf8'));
+    verifyAlibi(film, JSON.parse(readFileSync('data/games/' + source + '.json', 'utf8')));
+    const cues = film.timeline.filter((cue) => cue.speaker === 'Claude-3');
+    if (!existsSync(root + 'bluff/takes.json')) {
+        assert.equal(readFileSync(root + 'worker.lock', 'utf8').trim(), String(process.pid));
+        execFileSync('tts-server/.venv/Scripts/python.exe', ['studio/perform.py', 'bluff'], {
+            env: { ...process.env, BOT_PARTY_WORKER_PID: String(process.pid) },
+            timeout: 180000,
+            windowsHide: true,
+        });
+    }
+    const { takes, revision }: { takes: BluffTake[]; revision: string } = JSON.parse(
+        readFileSync(root + 'bluff/takes.json', 'utf8'),
+    );
+    assert.equal(takes.length, cues.length);
+    const inputs = ['-i', baseline + '.mp4'];
+    const mute: string[] = [];
+    const tracks: string[] = [];
+    const replacements = cues.map((cue, index) => {
+        const take = takes[index];
+        const spoken = cue.text.replace('2 and 3:', 'two and three.').replace('Claude-1', 'Claude One');
+        assert.equal(take.text, spoken);
+        assert.equal(take.role, cue.speaker);
+        assert.equal(take.voice, 'serena');
+        assert.match(take.file, /^[a-f0-9]{16}\.wav$/);
+        const tempo = take.duration / cue.duration;
+        assert(tempo > 0.8 && tempo < 1.25);
+        const gain = [4, 5, 1][index];
+        inputs.push('-i', root + 'bluff/' + take.file);
+        mute.push(
+            "volume=0:enable='between(t," + (cue.start - 0.035) + ',' + (cue.start + cue.duration + 0.035) + ")'",
+        );
+        tracks.push(
+            `[${index + 1}:a]aresample=44100,atempo=${tempo},volume=${gain}dB,adelay=${Math.round(cue.start * 1000)}[v${index}]`,
+        );
+        return { ...take, tempo, gain, start: cue.start, seq: cue.seq };
+    });
+    const mix = [
+        '[0:a]' + mute.join(',') + '[bed]',
+        ...tracks,
+        '[bed][v0][v1][v2]amix=inputs=4:duration=first:dropout_transition=100000,volume=4[out]',
+    ].join(';');
+    const draft = output + '.partial.mp4';
+    execFileSync(
+        'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',
+        [
+            '-v',
+            'error',
+            '-xerror',
+            '-y',
+            ...inputs,
+            '-filter_complex',
+            mix,
+            '-map',
+            '0:v',
+            '-map',
+            '[out]',
+            '-c:v',
+            'copy',
+            '-c:a',
+            'aac',
+            '-b:a',
+            '192k',
+            draft,
+        ],
+        { timeout: 90000, windowsHide: true },
+    );
+    writeFileSync(
+        output + '.json',
+        JSON.stringify(
+            {
+                ...film,
+                mode: film.mode + ' Claude-3 revoiced locally. Original word times are approximate.',
+                revision,
+                replacements,
+            },
+            null,
+            2,
+        ),
+    );
+    writeFileSync(output + '.jpg', readFileSync(baseline + '.jpg'));
+    renameSync(draft, output + '.mp4');
+}
+
 export function composeAlibi(asset: string) {
     const evidence = asset === 'match/alibi-evidence';
     const followCamera = evidence || asset === 'match/alibi-focus';

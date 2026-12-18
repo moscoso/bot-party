@@ -1,5 +1,12 @@
 [
   {
+    "id": "alibi-cast-mix",
+    "asset": "match/alibi-cast",
+    "after": "alibi-evidence",
+    "impact": 80,
+    "hypothesis": "Give the returning claimant a recognizable voice. Reuse every frame and three local readings. Check the pace, number cues and the command to vote."
+  },
+  {
     "id": "alibi-evidence",
     "asset": "match/alibi-evidence",
     "after": "alibi-focus",

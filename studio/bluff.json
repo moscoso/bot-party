@@ -1,0 +1,14 @@
+{
+  "seed": 8841,
+  "source": "216836d8-aa40-4e4d-91b7-93bf7cba6d62",
+  "events": [196, 398, 398],
+  "hypothesis": "A single recognizable voice will make it easier to hear the original claimant return. Match the existing shots with three offline takes and keep all other audio.",
+  "voices": {
+    "Claude-3": ["serena", "Native American English. A cool, amused woman playing a high stakes game. Clear and conversational, slightly fast."]
+  },
+  "lines": [
+    ["Claude-3", "Hold up. I'M the Seer. I checked center cards two and three. Seer and Insomniac.", 0, "Interrupt confidently. Stress I'm, and pause before the two roles."],
+    ["Claude-3", "Two Seers, one card. One of us is lying, and the liar is the wolf.", 0, "Dry amusement. Land the word liar."],
+    ["Claude-3", "I gave you exact center cards. Vote Claude One.", 0, "Sound offended, then decisive."]
+  ]
+}
