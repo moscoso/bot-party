@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-const modes = ['secret', 'inside'];
+const modes = ['secret', 'inside', 'relay', 'host'];
 const fingerprint = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 export function registerDuet(root: string, mode: string) {
@@ -40,9 +40,13 @@ export function duetTrials(root: string) {
                 impact: 10,
                 imported: true,
                 hypothesis:
-                    mode === 'secret'
-                        ? 'Withhold both wolves until the outcome so the refusal to join a pile-on lands twice.'
-                        : 'Expose both wolves early so viewers can enjoy the repeated accusation as a bluff.',
+                    mode === 'host'
+                        ? 'Keep the repeated words visible and let the audience hear the reversal without the picture.'
+                        : mode === 'relay'
+                          ? 'Let the listener lean in before echoing the accusation. Close mouths in the actual pauses.'
+                          : mode === 'secret'
+                            ? 'Withhold both wolves until the outcome so the refusal to join a pile-on lands twice.'
+                            : 'Expose both wolves early so viewers can enjoy the repeated accusation as a bluff.',
             },
         ];
     });

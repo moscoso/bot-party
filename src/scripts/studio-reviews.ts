@@ -8,10 +8,10 @@ interface Production {
 }
 
 // Coverage is a claim by the reviewer. Check its arithmetic without treating it as proof of listening.
-export function coversMovie(windows: unknown, seconds: number) {
-    if (!Array.isArray(windows) || !Number.isFinite(seconds) || seconds <= 0) return false;
+export function nextScreeningWindow(windows: unknown, seconds: number) {
+    if (!Number.isFinite(seconds) || seconds <= 0) throw Error('Invalid running time');
     const ranges: [number, number][] = [];
-    for (const window of windows) {
+    for (const window of Array.isArray(windows) ? windows : []) {
         if (typeof window !== 'string') continue;
         const match = /^\s*(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)\s*s?\s*$/.exec(window);
         if (!match) continue;
@@ -21,10 +21,41 @@ export function coversMovie(windows: unknown, seconds: number) {
     }
     let covered = 0;
     for (const [start, end] of ranges.sort((a, b) => a[0] - b[0])) {
-        if (start > covered + 0.01) return false;
+        if (start > covered + 0.01) return { start: covered, end: Math.min(start, covered + 10) };
         covered = Math.max(covered, end);
     }
-    return covered > 0 && covered >= seconds - 0.1;
+    if (covered > 0 && covered >= seconds - 0.1) return null;
+    return { start: covered, end: Math.min(seconds, covered + 10) };
+}
+
+export function coversMovie(windows: unknown, seconds: number) {
+    return Number.isFinite(seconds) && seconds > 0 && nextScreeningWindow(windows, seconds) === null;
+}
+
+export function independentListening(record: Record<string, unknown>) {
+    if (
+        record.role !== 'independent' ||
+        record.heardAudio !== true ||
+        record.sawFrames !== true ||
+        typeof record.priorExposure !== 'boolean'
+    )
+        return false;
+    const filled = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+    if (![record.reviewer, record.model, record.verdict, record.limitations].every(filled)) return false;
+    if (
+        ![record.strengths, record.weaknesses, record.recommendations].every(
+            (items) => Array.isArray(items) && items.length && items.every(filled),
+        )
+    )
+        return false;
+    const scores = record.scores as Record<string, unknown> | undefined;
+    return (
+        !!scores &&
+        (Number.isFinite(scores.sound) || Number.isFinite(scores.performances)) &&
+        Object.values(scores).every(
+            (score) => score === null || (typeof score === 'number' && score >= 1 && score <= 5),
+        )
+    );
 }
 
 export function screeningEvidence(directory: string, production: Production, root = 'exports/studio') {
@@ -40,6 +71,7 @@ export function screeningEvidence(directory: string, production: Production, roo
             if (!legacy && !coversMovie(record.windows, production.seconds)) return;
             if (!record.windows?.length || !record.verdict || !record.limitations || !record.scores) return;
             const visual = legacy || name === 'visual-only.json';
+            if (!visual && name !== 'producer.json' && !independentListening(record)) return;
             if (visual && ['performances', 'sound', 'sync'].some((key) => record.scores[key] != null)) return;
             if (!visual && !['performances', 'sound'].some((key) => Number.isFinite(record.scores[key]))) return;
             const suggestions = [record.recommendations].flat().filter((value) => typeof value === 'string');

@@ -459,3 +459,20 @@ The blind opening comparison covers 0–10 seconds. Whole-film review is separat
 Use `node src/scripts/studio-screen.ts --pending` for anonymous whole-film tickets.
 The creator's notes do not count as independent judgments. Preserve existing
 edits and their hashes when trying new directions by assigning fresh asset IDs.
+
+### Review-led follow-up on Two against one
+
+The oversight review of duet-secret covered 0–25.002625 with prior exposure disclosed.
+The listener flagged a silent reversal. The producer tested an anticipatory lean and
+audio-driven mouths with `node src/scripts/studio-duet.ts --relay`, then generated
+two offline host takes with `tts-server/.venv/Scripts/python.exe studio/perform.py duet`
+and rendered `node src/scripts/studio-duet.ts --host`. Run from the repository root.
+The host cut also repeats the shared language under both speakers. The 15–25 second
+comparison evaluates these changes together. The onset diagnostic checks the three
+competitor lines. Host lines are separate in commentary. The producer heard a clearer
+payoff and still found the competing Seer claim confusing. No winner promoted.
+
+The --listen response now includes the first missing window up to ten seconds long
+and readyToSubmit. These are derived from the reviewer's draft. Requesting playback
+does not count as watching. Independent review requires declared audio and picture
+inspection, coverage, prior exposure disclosure, scores and qualitative findings.

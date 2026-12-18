@@ -1,0 +1,8 @@
+{
+    "seed": 51491,
+    "voices": { "Host": ["aiden", "Dry English sports commentator, precise and brisk."] },
+    "lines": [
+        ["Host", "They voted out Claude.", 0, "Call the result with quiet disbelief."],
+        ["Host", "Those last two voices? Both wolves.", 0, "Deadpan, then land the last two words together."]
+    ]
+}

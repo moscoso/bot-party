@@ -46,6 +46,15 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
                         hash: sha256,
                         windows: ['0–5'],
                         scores: { sound: 3 },
+                        reviewer: 'fixture',
+                        model: 'fixture',
+                        role: 'independent',
+                        priorExposure: false,
+                        heardAudio: true,
+                        sawFrames: true,
+                        strengths: ['fixture'],
+                        weaknesses: ['fixture'],
+                        recommendations: ['fixture'],
                         verdict: 'tested',
                         limitations: 'fixture',
                     }),
@@ -77,11 +86,30 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
             join(root, 'cycles/other/audiovisual.json'),
             JSON.stringify({ ...visual, hash: sha256, scores: { sound: 4 } }),
         );
+        expect(run('--pending')).toHaveLength(3);
+        writeFileSync(
+            join(root, 'cycles/other/audiovisual.json'),
+            JSON.stringify({
+                ...visual,
+                hash: sha256,
+                scores: { sound: 4 },
+                role: 'independent',
+                reviewer: 'fixture',
+                model: 'fixture',
+                priorExposure: true,
+                heardAudio: true,
+                sawFrames: true,
+                strengths: ['fixture'],
+                weaknesses: ['fixture'],
+                recommendations: ['fixture'],
+            }),
+        );
         expect(run('--pending')).toHaveLength(2);
         writeFileSync(join(root, 'quiz/other.mp4'), 'changed');
         expect(() => run(tickets[2].ticket, '--reveal')).toThrow(/changed/);
         const ticket = tickets[1].ticket;
-        const { draft } = run(ticket, '--listen');
+        const { draft, next } = run(ticket, '--listen');
+        expect(next).toEqual({ start: 0, end: 5 });
         expect(draft).toContain(ticket);
         const notes = {
             ...JSON.parse(readFileSync(draft, 'utf8')),
@@ -100,7 +128,7 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
         };
         writeFileSync(draft, JSON.stringify(notes));
         expect(run('--pending')[0].ticket).toBe(ticket);
-        expect(run(ticket, '--listen').draft).toBe(draft);
+        expect(run(ticket, '--listen')).toMatchObject({ draft, next: { start: 2, end: 3 }, readyToSubmit: false });
         expect(JSON.parse(readFileSync(draft, 'utf8'))).toEqual(notes);
         expect(() => run(ticket, '--submit')).toThrow(/entire film/);
         notes.windows = ['0-3', '3-5'];
@@ -114,6 +142,7 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
             expect(() => run(ticket, '--submit')).toThrow();
         }
         writeFileSync(draft, JSON.stringify(notes));
+        expect(run(ticket, '--listen')).toMatchObject({ next: null, readyToSubmit: true });
         expect(run(ticket, '--submit').accepted).toBe(true);
         expect(run('--pending')).toHaveLength(1);
         expect(() => run(ticket, '--submit')).toThrow(/Already reviewed/);

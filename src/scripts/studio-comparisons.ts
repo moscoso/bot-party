@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['duet-relay', 'duet-host'],
+        start: 15,
+        duration: 10,
+        question: 'What happened in the vote? Which ending made the outcome more satisfying, and why?',
+    },
+    {
         ids: ['duet-secret', 'duet-inside'],
         start: 0,
         duration: 10,

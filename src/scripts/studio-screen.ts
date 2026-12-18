@@ -2,7 +2,7 @@ import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 
 import { randomInt, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { coversMovie, screeningEvidence } from './studio-reviews.ts';
+import { coversMovie, independentListening, nextScreeningWindow, screeningEvidence } from './studio-reviews.ts';
 import assert from 'node:assert/strict';
 
 // Only completed, checksummed public films can be sampled. Never read a private replay lane.
@@ -86,26 +86,8 @@ if (process.argv.includes('--submit')) {
     const notes = JSON.parse(readFileSync(draft, 'utf8').replace(/^\uFEFF/, ''));
     assert.equal(notes.ticket, request);
     assert.equal(notes.hash, hash);
-    assert.equal(notes.role, 'independent');
-    assert.equal(notes.heardAudio, true);
-    assert.equal(notes.sawFrames, true);
-    assert.equal(typeof notes.priorExposure, 'boolean');
     assert(coversMovie(notes.windows, report.seconds), 'Review the entire film including its ending');
-    for (const field of ['model', 'reviewer', 'verdict', 'limitations']) {
-        assert(typeof notes[field] === 'string' && notes[field].trim(), 'Missing ' + field);
-    }
-    for (const field of ['strengths', 'weaknesses', 'recommendations']) {
-        assert(
-            Array.isArray(notes[field]) &&
-                notes[field].length &&
-                notes[field].every((entry: unknown) => typeof entry === 'string' && entry.trim()),
-            'Missing ' + field,
-        );
-    }
-    assert(Number.isFinite(notes.scores?.sound) || Number.isFinite(notes.scores?.performances));
-    for (const score of Object.values(notes.scores)) {
-        assert(score === null || (typeof score === 'number' && score >= 1 && score <= 5));
-    }
+    assert(independentListening(notes), 'Incomplete independent listening evidence or invalid score');
     const folder = root + 'cycles/' + id;
     assert(!screeningEvidence(folder, report).review, 'Already reviewed');
     const record = {
@@ -153,7 +135,19 @@ if (process.argv.includes('--watch') || process.argv.includes('--listen')) {
                 ),
                 { flag: 'wx' },
             );
-        console.log(JSON.stringify({ path, seconds: report.seconds, hash, draft }));
+        const notes = JSON.parse(readFileSync(draft, 'utf8').replace(/^\uFEFF/, ''));
+        assert(notes.ticket === request && notes.hash === hash, 'Draft does not match this film');
+        const next = nextScreeningWindow(notes.windows, report.seconds);
+        console.log(
+            JSON.stringify({
+                path,
+                seconds: report.seconds,
+                hash,
+                draft,
+                next,
+                readyToSubmit: !next && independentListening(notes),
+            }),
+        );
     } else console.log(JSON.stringify({ path, seconds: report.seconds, hash }));
     process.exit(0);
 }

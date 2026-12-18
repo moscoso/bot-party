@@ -10,13 +10,18 @@
  <p>One Night Werewolf · 25 seconds · Condensed public dialogue with synthetic voices and staged animation</p>
  <a href="/archive/duet-secret.mp4">Watch the mystery</a> &nbsp; / &nbsp;
  <a href="/archive/duet-inside.mp4">Watch with roles visible</a>
+ <span id="duetHost" hidden> &nbsp; / &nbsp; <a href="/archive/duet-host.mp4">Watch the narrated ending</a></span>
 </section>
 <script>
-Promise.all([...document.querySelectorAll('#duet a')].map(async link => {
+Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  const response = await fetch(link.href, {headers: {Range: 'bytes=0-1'}})
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
+fetch('/archive/duet-host.mp4', {headers:{Range:'bytes=0-1'}}).then(response => {
+ document.querySelector('#duetHost').hidden = !response.ok
+ return response.body?.cancel()
+}).catch(() => {})
 </script>
 <section id=lab><div class=row><h2>Screening room</h2><select id=trial aria-label="Comparison"></select></div>
 <div id="matched" class=row><b>A &nbsp; / &nbsp; LEFT</b><small>SAME VOICE &nbsp; • &nbsp; 12 FPS</small><b>B &nbsp; / &nbsp; RIGHT</b></div>

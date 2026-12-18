@@ -53,17 +53,45 @@ for (const line of lines) {
         mix.writeInt16LE(Math.round(audio.readInt16LE(i * 2) * gain), (Math.round(line.start * rate) + i) * 2);
     }
 }
-// A short wooden impact for the vote, then a falling fifth under the unmasking.
-for (const [start, pitch, decay] of [
-    [19.6, 173, 12],
-    [22, 147, 3],
-    [22.38, 98, 2],
-]) {
-    for (let i = 0; i < rate * 1.5; i++) {
-        const index = (Math.round(start * rate) + i) * 2;
-        const time = i / rate;
-        const wave = Math.sin(2 * Math.PI * pitch * time) + 0.25 * Math.sin(4 * Math.PI * pitch * time);
-        mix.writeInt16LE(mix.readInt16LE(index) + Math.round(4300 * wave * Math.exp(-decay * time)), index);
+const hosted = process.argv.includes('--host');
+const commentary = [];
+if (hosted) {
+    const takes = JSON.parse(readFileSync(path + 'takes.json', 'utf8')).takes;
+    const script = JSON.parse(readFileSync('studio/duet.json', 'utf8'));
+    for (const [index, start] of [19.75, 21.85].entries()) {
+        const take = takes[index];
+        assert.equal(take.text, script.lines[index][1]);
+        assert(/^[a-f0-9]{16}\.wav$/.test(take.file));
+        const pcm = execFileSync(ffmpeg, [
+            '-v',
+            'error',
+            '-i',
+            path + take.file,
+            '-ar',
+            String(rate),
+            '-ac',
+            '1',
+            '-f',
+            's16le',
+            '-',
+        ]);
+        assert(start + pcm.length / 2 / rate < duration);
+        pcm.copy(mix, Math.round(start * rate) * 2);
+        commentary.push({ ...take, start });
+    }
+} else {
+    // A short wooden impact for the vote, then a falling fifth under the unmasking.
+    for (const [start, pitch, decay] of [
+        [19.6, 173, 12],
+        [22, 147, 3],
+        [22.38, 98, 2],
+    ]) {
+        for (let i = 0; i < rate * 1.5; i++) {
+            const index = (Math.round(start * rate) + i) * 2;
+            const time = i / rate;
+            const wave = Math.sin(2 * Math.PI * pitch * time) + 0.25 * Math.sin(4 * Math.PI * pitch * time);
+            mix.writeInt16LE(mix.readInt16LE(index) + Math.round(4300 * wave * Math.exp(-decay * time)), index);
+        }
     }
 }
 execFileSync(
@@ -71,11 +99,21 @@ execFileSync(
     ['-v', 'error', '-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', '-', path + 'mix.wav'],
     { input: mix },
 );
+// Match aperture to a frame of speech. The ballot effects begin after the dialogue.
+function aperture(frame: number) {
+    const samples = rate / fps;
+    let power = 0;
+    for (let i = 0; i < samples; i++) {
+        const value = mix.readInt16LE((frame * samples + i) * 2) / 32768;
+        power += value * value;
+    }
+    return Math.min(1, Math.max(0, (Math.sqrt(power / samples) - 0.007) * 9));
+}
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
     const page = await browser.newPage();
     await page.setContent('<canvas width="960" height="540"></canvas>');
-    for (const mode of ['secret', 'inside']) {
+    for (const mode of hosted ? ['host'] : process.argv.includes('--relay') ? ['relay'] : ['secret', 'inside']) {
         const base = path + mode + '-edit';
         const encoder = spawn(
             ffmpeg,
@@ -108,7 +146,7 @@ try {
         const done = once(encoder, 'exit');
         for (let frame = 0; frame < fps * duration; frame++) {
             const jpeg = await page.evaluate(
-                ({ t, lines, mode }) => {
+                ({ t, lines, mode, mouth }) => {
                     const canvas = document.querySelector('canvas')!;
                     const ctx = canvas.getContext('2d')!;
                     const ink = '#101329',
@@ -152,6 +190,14 @@ try {
                         42,
                     );
                     const elapsed = t - line.start;
+                    const relay = mode === 'relay' || mode === 'host';
+                    function ease(start: number, length: number) {
+                        const u = Math.min(1, Math.max(0, (t - start) / length));
+                        return u * u * (3 - 2 * u);
+                    }
+                    const glance = ease(11.3, 0.22) - ease(13.6, 0.23);
+                    const lean = ease(11.75, 0.68) - ease(14.6, 0.55);
+                    const recoil = ease(13.65, 0.22) - ease(14.45, 0.7);
                     for (let i = 0; i < 3; i++) {
                         const live = i === active && t < 19.5;
                         const wolf = i > 0 && reveal;
@@ -159,11 +205,17 @@ try {
                         const dir = i === 0 ? 1 : -1;
                         const lift = live ? Math.min(1, elapsed * 4) : 0;
                         ctx.save();
+                        if (relay) {
+                            if (i === 2) ctx.translate(-42 * lean, -10 * lean);
+                            if (i === 0) ctx.translate(-32 * recoil, 12 * recoil);
+                            if (i === 1) ctx.translate(13 * glance, 6 * glance);
+                        }
                         ctx.translate(
                             180 + i * 300,
                             251 + 3 * Math.sin(t * 3 + i) - lift * 12 + (i === 0 && vote ? 16 : 0),
                         );
                         ctx.rotate(dir * (lift * 0.08 + 0.025 * Math.sin(t * 4 + i)));
+                        if (relay) ctx.rotate(i === 2 ? -0.19 * lean : i === 1 ? 0.18 * glance : -0.21 * recoil);
                         box(-90, 40, 180, 64, 30, ink);
                         box(-71, 47, 142, 50, 20, color);
                         if (wolf) {
@@ -183,7 +235,7 @@ try {
                         box(-99, -79, 198, 151, 48, color);
                         box(-89, -69, 178, 131, 42, ink);
                         const blink = Math.cos(t * 2.7 + i * 4) > 0.986;
-                        const gaze = i === 1 && active === 2 ? 1 : dir;
+                        const gaze = i === 1 && active === 2 ? 1 : relay && i === 1 ? -1 + 2 * glance : dir;
                         for (const side of [-1, 1]) {
                             ctx.save();
                             ctx.translate(36 * side + gaze * 9, -19);
@@ -191,7 +243,8 @@ try {
                             box(-14, -9, 28, blink ? 3 : wolf ? 12 : 24, 6, color);
                             ctx.restore();
                         }
-                        const jaw = live && word >= 0 ? 5 + 15 * Math.abs(Math.sin(t * 16)) : 4;
+                        const jaw =
+                            live && word >= 0 ? 4 + (relay ? 23 * mouth : 1 + 15 * Math.abs(Math.sin(t * 16))) : 4;
                         box(-21, 24, 42, jaw, 6, paper);
                         ctx.restore();
                         label(lines[i].player, 180 + i * 300, 389, 30, color);
@@ -204,16 +257,26 @@ try {
                                     ? i === 0
                                         ? 'VOTED OUT'
                                         : 'VOTED CLAUDE-1'
-                                    : i === 0
-                                      ? 'CLAIMS SEER'
-                                      : '',
+                                    : mode === 'host' && ((i === 1 && t > 5.65) || (i === 2 && t > 14.55))
+                                      ? '“KEEPS DEMANDING”'
+                                      : i === 0
+                                        ? 'CLAIMS SEER'
+                                        : '',
                             180 + i * 300,
                             414,
                             17,
                         );
                     }
                     box(0, 432, 960, 108, 0, ink);
-                    if (vote && t < 22) {
+                    if (mode === 'host' && vote) {
+                        label(
+                            t < 21.85 ? 'They voted out Claude.' : 'Those last two voices? Both wolves.',
+                            480,
+                            488,
+                            34,
+                            gold,
+                        );
+                    } else if (vote && t < 22) {
                         label('Five votes for Claude-1. Three for GPT-2.', 480, 488, 34, gold);
                     } else if (t >= 22) {
                         label('Claude saw a wolf. The village killed Claude.', 480, 488, 34, gold);
@@ -232,7 +295,9 @@ try {
                         label(phrase, 480, 488, 34, phrase.includes('demanding') ? gold : paper);
                     }
                     label(
-                        'PUBLIC GAME AUDIO RE-CREATED WITH SYNTHETIC VOICES    /    CONDENSED',
+                        mode === 'host' && vote
+                            ? 'HOST COMMENTARY   /   SYNTHETIC VOICE'
+                            : 'PUBLIC GAME AUDIO RE-CREATED WITH SYNTHETIC VOICES    /    CONDENSED',
                         480,
                         526,
                         13,
@@ -240,7 +305,7 @@ try {
                     );
                     return canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
                 },
-                { t: frame / fps, lines, mode },
+                { t: frame / fps, lines, mode, mouth: aperture(frame) },
             );
             if (!encoder.stdin.write(Buffer.from(jpeg, 'base64'))) await once(encoder.stdin, 'drain');
         }
@@ -249,7 +314,16 @@ try {
         writeFileSync(
             base + '.json',
             JSON.stringify(
-                { source, mode, lines, events: [558, 559, 564, 568, 569, 570, 578], fps, duration, acting: 'staged' },
+                {
+                    source,
+                    mode,
+                    lines,
+                    commentary,
+                    events: [558, 559, 564, 568, 569, 570, 578],
+                    fps,
+                    duration,
+                    acting: 'staged',
+                },
                 null,
                 2,
             ),
