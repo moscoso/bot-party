@@ -106,6 +106,12 @@ const pairs: Pair[] = [
         question: 'What changed about the winner at the reveal, and which ending makes the result easier to remember?',
     },
     {
+        ids: ['echo-93535607-crowd', 'echo-93535607-bump'],
+        start: 25,
+        duration: 5,
+        question: 'How did the players respond to one another? Which ending held your interest?',
+    },
+    {
         ids: ['outfit-radio', 'outfit-wide'],
         start: 16,
         duration: 10,
@@ -283,7 +289,7 @@ function run() {
     if (!['--next', '--submit'].includes(action) || !/^[0-9]{8}T[0-9]{6}Z$/.test(session ?? ''))
         throw Error('Use --next SESSION or --submit SESSION TOKEN with UTC session YYYYMMDDTHHMMSSZ');
     // Within each pass, give the requested real model competitions first access to reviewers.
-    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(outfit|alibi|discard|showdown)-/.test(id)));
+    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(echo|outfit|alibi|discard|showdown)-/.test(id)));
     rows.sort((a, b) => a.votes.length - b.votes.length || priority(a) - priority(b));
     const eligible = rows.filter((r) => !r.votes.some((v) => v.session === session));
     const row = action === '--submit' ? eligible.find((r) => r.key === token) : eligible[0];

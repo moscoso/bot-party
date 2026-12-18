@@ -419,3 +419,26 @@ The call edit waits for the end of each line. Live uses the approximate midpoint
 The seats and crowd experiments follow live for replays with one identifiable guesser per team. Run node studio/loop.mjs --probe to see eligible work. The existing worker renders the 12 fps panel under its Blender GPU lease. The crowd cycle reuses the same JPEG sequence and checks the saved acting instructions against regenerated cues. Both require the decoded live audio hash. The gestures are staged reactions, never input to a competitor.
 
 Compare 20–22s in 93535607. The original result bar hides the losing face. Crowd puts it below the scores, then cuts to a two-shot once the winning word is visible. The static victory pose at 26–29s remains a weakness. Use live in the player to return to the board without acting.
+
+### Public retorts and consequences
+
+Run `node src/scripts/studio-retorts.ts` to rank public exchanges across modern saved games.
+The directory under exports/studio/retorts is keyed by the selector SHA-256 and each file by source SHA-256.
+Keep all suggestions, including misses. Inspect the intervening discussion before editing.
+The first pass found 81 pairs across eight previously explored recordings. In 755f8b71,
+143 and 192 turn the same odds against the person who introduced them. In 93535607,
+the rainbow clue and answer merely share vocabulary. The second pass prioritizes a later
+public vote against the speaker. Four games had such a top pair. In 216836d8, watch
+248, 284, 486, 511, 559 and 564 together. GPT-3 challenges Claude-3's defense,
+then echoes GPT-2's objection to Claude-1 and votes against Claude-1. The sequence
+does not establish why GPT-3 changed emphasis. These are development observations.
+No fresh genuine Codenames recording was available for validation.
+
+### Reaction timing
+
+Run `node studio/loop.mjs --probe` to check pending work and `node studio/loop.mjs` to drain it.
+For Hop Again? compare crowd and bump at 25 seconds. The motion diagnostic found
+low change from 26.24 to 28.40 in crowd while the audio continued. The follow-up
+removed that flag. In the producer sample at 27–29 seconds the hands meet at 28
+during GG everyone, though the torsos remain stiff. This is staged acting. The
+blind comparison is separate and the motion metric alone cannot promote an edit.

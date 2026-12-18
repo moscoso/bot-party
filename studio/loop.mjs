@@ -11,6 +11,7 @@ import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
 import { stageFive, drawFive, checkFive } from "../src/scripts/studio-five-show.ts";
 import { prepareSeries } from "../src/scripts/studio-five-producer.ts";
 import { measureHolds } from "../src/scripts/studio-holds.ts";
+import { inspectReaction } from "../src/scripts/studio-reaction-motion.ts";
 import { inspectOnsets } from "../src/scripts/studio-onsets.ts";
 import { produce } from "./quiz.mjs";
 import { encode } from "./encode.mjs";
@@ -247,7 +248,7 @@ async function work(task) {
                     else if (task.asset.startsWith("match/orbit-")) await encode(root + task.asset, stageOrbit(task.asset.split("/")[1]), drawOrbit);
                     else if (task.asset.startsWith("match/")) await encode(root + task.asset, stageMatch(task.asset.split("/")[1],line), drawMatch);
                     else if (task.asset.startsWith("dissent/")) await encode(root + task.asset, stageDissent(task), drawDissent);
-                    else if (/^archive\/echo-[0-9a-f]{8}-(seats|crowd)$/.test(task.asset)) renderReactions(task.asset);
+                    else if (/^archive\/echo-[0-9a-f]{8}-(seats|crowd|bump)$/.test(task.asset)) renderReactions(task.asset);
                     else if (task.asset.startsWith("archive/echo-")) await encode(root + task.asset,stageEcho(task.story,task.asset,line,ff),drawEcho);
                     else if (task.asset.startsWith("archive/")) await produceHearing(task);
                     else if (task.asset.startsWith("coaster/"))
@@ -277,6 +278,13 @@ async function work(task) {
         }
         const result = evaluate(task);
         // A failed diagnostic must never discard a playable performance.
+        if (/^archive\/echo-[0-9a-f]{8}-(crowd|bump)$/.test(task.asset)) {
+            try {
+                save(folder+"reaction-motion.json",inspectReaction(task.asset,result.sha256));
+            } catch(error) {
+                save(folder+"reaction-error.json",{reason:error.message.split("\n")[0].slice(0,160)});
+            }
+        }
         if (task.asset.startsWith("coaster/retake-")) {
             try {
                 checkSpeech(task.id, task.asset, result.sha256);

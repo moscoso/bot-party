@@ -1,5 +1,24 @@
 import { expect, it } from 'vitest';
-import { findEcho, visibleBoards, remainingWord, callLines, mentionTime, reactionAt } from './studio-echo';
+import { findEcho, visibleBoards, remainingWord, callLines, mentionTime, reactionAt, sportsmanship } from './studio-echo';
+import { sustainedPoses } from './studio-reaction-motion';
+
+it('flags a held body even when a small part of the picture moves',()=>{
+    const size=165*79;
+    const frames=Buffer.alloc(size*15);
+    for(let i=1;i<15;i+=2)frames.fill(255,i*size,i*size+200);
+    expect(sustainedPoses(frames,11).windows).toEqual([{start:11,end:11+14/6}]);
+    frames.fill(255,7*size,8*size);
+    expect(sustainedPoses(frames,11).windows).toEqual([]);
+});
+
+it('separates the offer, acceptance and release',()=>{
+    expect(sportsmanship(-2.2,true).reach).toBe(1);
+    expect(sportsmanship(-2.2,false).reach).toBe(0);
+    for(const winner of [true,false]){
+        expect(sportsmanship(-1.4,winner).reach).toBe(1);
+        expect(sportsmanship(0,winner).reach).toBe(0);
+    }
+});
 
 it('keeps the other guesser quiet and defers shock until the result', () => {
     const story = findEcho(example())!;

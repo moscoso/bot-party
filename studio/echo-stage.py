@@ -2,6 +2,7 @@
 import json
 import math
 import runpy
+import shutil
 import sys
 from pathlib import Path
 
@@ -64,6 +65,11 @@ def act(seat, t, cue):
         shoulder.location = seat.body.location+Vector((sign*0.42,0,0.57))
         hand.location = (x+sign*(0.4+0.17*lift),-0.58-0.12*lift,0.14+lift)
         hand.rotation_euler = (0.56*lift,sign*0.3*lift,sign*0.46*lift)
+        if sign == direction and cue.get("reach", 0):
+            # Hand blocks are 0.24 wide. Bring their inner edges to the centre line.
+            amount = cue["reach"]
+            hand.location = hand.location.lerp(Vector((-direction*0.12,-0.75,0.88)),amount)
+            hand.rotation_euler = tuple(angle*(1-amount) for angle in hand.rotation_euler)
         elbow.location = (shoulder.location+hand.location)/2+Vector((sign*0.16,0,-0.1))
         segment(upper,shoulder.location,elbow.location)
         segment(lower,elbow.location,hand.location)
@@ -72,6 +78,10 @@ def act(seat, t, cue):
 for index, frame in enumerate(frames):
     if Path("exports/studio/STOP").exists():
         raise SystemExit("Cancelled")
+    if frame.get("reuse"):
+        original = folder.with_name(folder.name.removesuffix("-bump")+"-seats")
+        shutil.copyfile(original/f"{index:04d}.jpg",folder/f"{index:04d}.jpg")
+        continue
     act(blue, frame["time"], frame["blue"])
     act(red, frame["time"], frame["red"])
     camera.location = (0,-4.6,1.48)

@@ -228,6 +228,16 @@ export function echoTrials(voice: Voice, directory = 'data/games') {
                         hypothesis:
                             'Move the banner below the hands and cut to both rivals after the winning guess. Reuse every animation frame and all audio.',
                     });
+                    const folder='exports/studio/cycles/'+id+'-crowd/';
+                    if(existsSync(folder+'report.json')&&existsSync(folder+'reaction-motion.json')){
+                        const baseline=read(folder+'report.json');
+                        const motion=read(folder+'reaction-motion.json');
+                        if(motion.probe==='reaction-motion-v1' && motion.hash===baseline.sha256 &&
+                           motion.asset==='archive/'+id+'-crowd' && motion.windows?.length && motion.end-motion.start>=3.6){
+                            trials.push({id:id+'-bump',asset:'archive/'+id+'-bump',story,after:id+'-crowd',impact:84,
+                            hypothesis:'A measured hold during the celebration suggests a second acting beat. Test a delayed fist bump, preserving shot length and audio. Check the result visually before promotion.'});
+                        }
+                    }
                 }
             }
         }
@@ -681,12 +691,21 @@ export function reactionAt(film: Film, side: Side, time: number, volume: number)
     };
 }
 
+export function sportsmanship(time:number,winner:boolean){
+    // Time is relative to the start of the replay host's commentary.
+    const ease=(start:number,length:number)=>0.5-0.5*Math.cos(Math.PI*Math.max(0,Math.min(1,(time-start)/length)));
+    const glance=ease(winner?-3.5:-2.65,0.4)-ease(-0.94,0.5);
+    const reach=ease(winner?-2.98:-1.97,winner?0.58:0.46)-ease(-1.26,0.53);
+    return {glance,reach,relax:ease(-3.6,0.62)};
+}
+
 export function renderReactions(asset: string) {
-    assert.match(asset, /^archive\/echo-[0-9a-f]{8}-(seats|crowd)$/);
-    const crowd = asset.endsWith('-crowd');
+    assert.match(asset, /^archive\/echo-[0-9a-f]{8}-(seats|crowd|bump)$/);
+    const bump=asset.endsWith('-bump');
+    const crowd = asset.endsWith('-crowd')||bump;
     const output = 'exports/studio/' + asset;
     const folder = output.replace(/-crowd$/, '-seats');
-    const base = folder.replace(/-seats$/, '-live');
+    const base = folder.replace(/-(seats|bump)$/, '-live');
     const film: Film = read(base + '.json');
     verifyEcho(film, read('data/games/' + film.source + '.json'));
     const cast = castFor(film);
@@ -705,9 +724,23 @@ export function renderReactions(asset: string) {
         for (let n = index * 1000; n < (index + 1) * 1000 && n * 2 < audio.length; n++)
             energy += audio.readInt16LE(n * 2) ** 2;
         const level = Math.min(1, Math.sqrt(energy / 1000) / 3200);
-        return { time, blue: reactionAt(film, 'blue', time, level), red: reactionAt(film, 'red', time, level) };
+        const frame={ time, blue: reactionAt(film, 'blue', time, level), red: reactionAt(film, 'red', time, level) };
+        if(!bump)return frame;
+        const relative=time-film.commentary![0].start;
+        if(relative<=-3.6 || relative>=1.1)return {...frame,reuse:true};
+        for(const side of ['blue','red'] as const){
+            const cue=frame[side];
+            const {reach,glance,relax}=sportsmanship(relative,film.winner===side);
+            cue.lift*=1-relax*0.89;
+            cue.slump*=1-glance*0.84;
+            cue.pride*=1-relax*0.61;
+            cue.turn=Math.max(cue.turn,glance);
+            cue.look=side==='blue'?cue.turn*2-1:-1;
+            Object.assign(cue,{reach});
+        }
+        return frame;
     });
-    if (crowd) {
+    if (crowd && !bump) {
         assert.deepEqual(read(folder + '/acting.json'), frames);
     } else {
         mkdirSync(output, { recursive: true });
