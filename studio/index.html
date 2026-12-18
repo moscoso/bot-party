@@ -5,6 +5,10 @@
 </style>
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
+<section id="twoSeats" hidden><h2>Would you trust GPT-2 twice?</h2>
+<p>Secret Hitler · GPT-6 Luna and Claude Opus 5.5 · Two separate games with the same seat label. Edited public play, synthetic voices, staged visuals and host commentary.</p>
+<a href="/match/two-seats-straight.mp4">Game by game · 60s</a>
+<a href="/match/two-seats-cross.mp4">Interrupted election · 60s</a></section>
 <section id="matchedTables" hidden><h2>Two tables, one running joke</h2>
 <a href="/match/tables-rally.mp4">GPT-6 Luna and Claude Opus 5.5 · Intercut</a>
 <a href="/match/tables-rounds.mp4">Table by table</a>
@@ -136,7 +140,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#matchedTables, #reversalRecord, #reversalHook, #courtWide, #nightCourt, #secondCourt, #secretDesk, #dimmer, #orbitInside, #orbitFull, #orbitStudio, #ticketFamilies, #chefsPartner, #targetObjection, #targetQuiet, #targetStrike, #targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#twoSeats, #matchedTables, #reversalRecord, #reversalHook, #courtWide, #nightCourt, #secondCourt, #secretDesk, #dimmer, #orbitInside, #orbitFull, #orbitStudio, #ticketFamilies, #chefsPartner, #targetObjection, #targetQuiet, #targetStrike, #targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()
