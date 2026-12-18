@@ -975,3 +975,9 @@ The staged 12 fps Claude shot begins at 28 seconds. Compare the original board, 
 The swap-grin producer note suggested testing delayed reactions in another game. With that review and the registered divide-alibi master, run node studio/loop.mjs --probe then node studio/loop.mjs on an idle worker. The local 12 fps insert in divide-relief-room starts at 34.5 and ends at 36.5. Compare 29–39 seconds against divide-alibi, the rollback. Same audio packets and frame count. The result is public, the reaction is staged. No paid calls.
 
 The first divide-relief failed on legacy cues. The adaptation now verifies each spoken public excerpt against its seat. The hold revision clipped HOST. The label comparison at 35 seconds rejects hold and accepts room. The producer prefers the delayed release after the apology. The seven-seat winner board is shorter, so independent recall remains open. Clear the render cache by choosing a new folder if changing the rig.
+
+### Three times
+
+With wolf-first registered and original voice files available, run node studio/loop.mjs --probe and node studio/loop.mjs on an idle worker. The seer-three review unlocks seer-count. Public examples 73, 94 and 118 precede the taunt in 164. Another match at 158 is omitted. The number is a player's rhetoric. The sequence adds 224 frames at 18 fps to the original duel/verdict. Roll back to wolf-first to remove it. Both inserts share AAC packets. Compare 22–37 seconds with sound. The producer prefers the delayed caption but the portraits freeze. Independent preference is unknown.
+
+The detector was designed after reading this exchange. These are development examples. Run node node_modules/vitest/vitest.mjs run src/scripts/studio-retort.test.ts for public scope, order, speaker and undercount checks. This does not establish generalization to other games.

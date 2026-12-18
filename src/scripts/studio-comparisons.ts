@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['seer-three', 'seer-count'],
+        start: 22,
+        duration: 15,
+        requiresAudio: true,
+        question: 'How did GPT-1 defend the claim? What did Claude-1 leave out, and which retort landed better?',
+    },
+    {
         ids: ['divide-alibi', 'divide-relief-room'],
         start: 29,
         duration: 10,

@@ -1,3 +1,4 @@
+import { renderRetort, retortEdit } from '../src/scripts/studio-retort.ts';
 import { renderRelief, verifyRelief } from '../src/scripts/studio-relief.ts';
 import { renderPond, verifyPond } from '../src/scripts/studio-pond.ts';
 import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket.ts';
@@ -75,7 +76,8 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if (task.id === 'divide-relief-room') verifyRelief(file, task.baseline);
+    if (['seer-three','seer-count'].includes(task.id)) assert.deepEqual(edl, retortEdit(line,task.baseline,task.id === 'seer-count'));
+    else if (task.id === 'divide-relief-room') verifyRelief(file, task.baseline);
     else if (['word-pond-close', 'word-pond-call'].includes(task.id)) verifyPond(file, task.baseline);
     else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
         assert.deepEqual(edl, streakEdit(task.id !== 'word-perfect', task.id === 'word-flip'));
@@ -301,7 +303,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.id === 'divide-relief-room') renderRelief(root + task.asset, task.baseline);
+                    if (['seer-three','seer-count'].includes(task.id)) renderRetort(root + task.asset,line,task.baseline);
+                    else if (task.id === 'divide-relief-room') renderRelief(root + task.asset, task.baseline);
                     else if (['word-pond-close', 'word-pond-call'].includes(task.id)) renderPond(root + task.asset, task.baseline);
                     else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
                         await encode(root + task.asset, stageStreak(root + task.asset), drawStreak);
