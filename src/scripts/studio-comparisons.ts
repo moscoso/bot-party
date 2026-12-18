@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['reversal-record', 'reversal-transfer'],
+        start: 40,
+        duration: 10,
+        requiresAudio: true,
+        question: 'Which ending makes it easier to explain who started as Seer and why the wolves won?',
+    },
+    {
+        ids: ['reversal-record', 'reversal-hook'],
+        start: 0,
+        duration: 10,
+        requiresAudio: true,
+        question: 'Which opening made you want to hear the rest of the argument?',
+    },
+    {
         ids: ['orbit-theatre-dimmer-panel', 'orbit-theatre-dimmer'],
         start: 14,
         duration: 11,

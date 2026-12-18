@@ -65,12 +65,29 @@ block((0,-2.14,-.06),(6.86,.045,.04),gold)
 
 actors=[]
 boards=[]
+quartet = len(production["cast"]) == 4
+if quartet:
+    paints = [surface("Wine red",(.6,.026,.087),.35), paints[0], paints[1],
+              surface("Cobalt",(.055,.19,.7),.41)]
+    lights = [light,lights[0],lights[1],surface("Ice",(.42,.81,1),0,1.7)]
+    # The red challenge key belongs to the staging. It is not a recorded vote.
+    block((1.76,-.76,.09),(.38,.4,.16),ink,.04)
+    key = block((1.76,-.76,.22),(.3,.32,.14),wine,.06)
+    indicator=block((1.76,-.97,.11),(.22,.02,.048),moon,.014)
 for i,person in enumerate(production["cast"]):
     sign=1 if i==0 else -1
-    x=-sign*1.03
+    x=(i-1.5)*1.71 if quartet else -sign*1.03
     actor=rig["Seat"](x,paints[i],lights[i])
     actors.append(actor)
-    if i==0:
+    if quartet and i==0:
+        block((0,0,.4),(1.18,.8,.09),ink,.04,actor.head)
+        block((0,0,.54),(.8,.63,.25),paints[i],.09,actor.head)
+        block((0,0,.46),(.81,.64,.04),gold,.01,actor.head)
+    elif quartet and i==3:
+        block((0,0,.419),(.18,.67,.14),gold,.04,actor.head)
+        for s in [-1,1]:
+            block((s*.54,0,0),(.17,.5,.4),paints[i],.07,actor.head)
+    elif i==0 or quartet and i==1:
         for s in [-1,1]:
             block((s*.54,0,0),(.2,.48,.48),paints[i],.095,actor.head)
             block((s*.47,0,.27),(.09,.15,.44),gold,.04,actor.head)
@@ -87,6 +104,8 @@ for i,person in enumerate(production["cast"]):
     block((0,0,0),(1.44,.12,.415),gold,.035,board)
     block((0,-.065,0),(1.38,.03,.36),ink,.015,board)
     letters(person["front"],(0,-.09,0),.16,light,board)
+    if quartet and i==2:
+        opinion=bpy.context.object
     back=pivot((0,0,0))
     back.parent=board
     back.rotation_euler.z=math.pi
@@ -98,7 +117,11 @@ for index,frame in enumerate(production["frames"]):
     if Path("exports/studio/STOP").exists():
         raise SystemExit("Cancelled")
     path=folder/f"{index:04d}.jpg"
-    if path.exists(): continue
+    if path.exists() and path.stat().st_size>0: continue
+    if quartet:
+        opinion.data.body=frame["opinion"]
+        key.location.z=.22-.065*frame["press"]
+        indicator.hide_render=not frame["lit"]
     for actor,board,p in zip(actors,boards,frame["actors"]):
         x=actor.x
         board.location.z=-.42+.95*p["board"]
@@ -120,11 +143,17 @@ for index,frame in enumerate(production["frames"]):
             shoulder.location=(x+p["shift"]*.46+side*.43,-.08-p["lean"]*.45,.6+p["bob"])
             hand.location=(x+side*(.46+.19*h),-.7-.085*h,.109+.81*h)
             hand.rotation_euler=(-1.34*h,side*.31*h,side*.25)
+            if quartet and actor==actors[3] and side==-1:
+                tip=Vector((1.76,-.65,key.location.z+.136))
+                hand.location=hand.location.lerp(tip,frame["touch"])
+                hand.rotation_euler.x *= 1-frame["touch"]
             elbow.location=(hand.location+shoulder.location)/2+Vector((side*.13,0,-.22))
             rig["segment"](upper,shoulder.location,elbow.location)
             rig["segment"](lower,elbow.location,hand.location)
     camera.location=frame["camera"]
     camera.data.lens=44
     rig["aim"](camera,frame["aim"])
-    scene.render.filepath=str(path.resolve())
+    pending=path.with_suffix(".part.jpg")
+    scene.render.filepath=str(pending.resolve())
     bpy.ops.render.render(write_still=True)
+    pending.replace(path)
