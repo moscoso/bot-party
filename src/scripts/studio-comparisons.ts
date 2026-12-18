@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['seer-ballots', 'seer-split'],
+        start: 38,
+        duration: 20,
+        requiresAudio: true,
+        question: 'Who voted together and who was eliminated? Which reveal was easier to follow?',
+    },
+    {
+        ids: ['seer-grip', 'seer-split'],
+        start: 10,
+        duration: 50,
+        requiresAudio: true,
+        question: 'Which competitors did you follow? How did the vote play out, and which version held your attention?',
+    },
+    {
         ids: ['seer-cold', 'seer-grip'],
         start: 0,
         duration: 14,

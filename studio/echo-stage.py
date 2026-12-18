@@ -40,6 +40,8 @@ if claims:
 if challengers:
     coral = surface("Jade", (0.015,0.68,0.46),0.38)
 left_paint = surface("Tangerine", (0.99,0.28,0.035),0.45) if interview else rig["blue"]
+if frames[0].get("voters"):
+    left_paint = surface("Turquoise", (.01,.53,.4),.45)
 if jury:
     left_paint = surface("Jade enamel",(.015,.59,.42),.46)
     coral = surface("Vermilion",(.87,.05,.075),.44)
@@ -134,6 +136,13 @@ if debate:
 if not ballot:
     block((0,-0.24,0.35), (0.94,0.33,0.082), navy, 0.03, blue.head)
 
+if frames[0].get("voters"):
+    for side in (-1, 1):
+        block((side*.54,0,.03),(.18,.51,.49),left_paint,.075,blue.head)
+        block((side*.36,0,.42),(.14,.32,.25),coral,.05,red.head)
+    blue.head.scale = (.9,1,1.04)
+    red.body.scale.x = .86
+
 if "claude" in frames[0]:
     copper = surface("Burnished copper", (0.95,0.26,0.04), 0.52)
     claude = rig["Seat"](-2.28, copper, rig["amber"])
@@ -170,7 +179,13 @@ def unmask(seat, amount):
         ear.hide_render = amount <= 0
         ear.rotation_euler.x = -1.48*(1-amount)
         ear.scale.z = max(0.01,amount)
+    if amount == 0 and hasattr(seat, "original_lights"):
+        for (_, eye, brow), (eye_mat, brow_mat) in zip(seat.eyes, seat.original_lights):
+            eye.data.materials[0] = eye_mat
+            brow.data.materials[0] = brow_mat
     if amount > 0:
+        if not hasattr(seat, "original_lights"):
+            seat.original_lights = [(eye.data.materials[0], brow.data.materials[0]) for _, eye, brow in seat.eyes]
         for sign,eye,brow in seat.eyes:
             eye.data.materials[0] = ruby
             brow.data.materials[0] = ruby
@@ -265,7 +280,7 @@ def pose_pair(frame):
     act(blue, frame["time"], frame["blue"], frame.get("press",0))
     act(red, frame["time"], frame["red"], frame.get("press",0))
     if "unmask" in frame:
-        unmask(blue,0 if interview or jury else frame["unmask"])
+        unmask(blue,0 if interview or jury or frame.get("single_wolf") else frame["unmask"])
         unmask(red,frame["unmask"])
 
 
