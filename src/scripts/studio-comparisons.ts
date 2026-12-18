@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['refrain-c84d2380', 'refrain-c84d2380-bin'],
+        start: 0,
+        duration: 12,
+        question: 'What could the player have done differently? Which opening makes you want to see the consequence?',
+    },
+    {
         ids: ['duet-close', 'duet-ballot'],
         start: 26,
         duration: 8,

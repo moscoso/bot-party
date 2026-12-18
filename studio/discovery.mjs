@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { refrainTrials,stageRefrain,drawRefrain } from '../src/scripts/studio-refrain.ts';
 import { echoTrials } from '../src/scripts/studio-echo.ts';
 import { duetTrials } from '../src/scripts/studio-duet-review.ts';
 import { discoverStories } from '../src/scripts/studio-discovery.ts';
@@ -12,6 +13,7 @@ import { retakeTrials } from '../src/scripts/studio-retake.ts';
 
 export function pending(root = 'exports/studio') {
 	const trials = dissentTrials();
+	trials.push(...refrainTrials(line));
 	trials.push(...duetTrials(root));
 	trials.push(...echoTrials(line));
 	trials.push(...retakeTrials());
@@ -63,7 +65,9 @@ export function pending(root = 'exports/studio') {
 
 export async function produceHearing(task) {
 	const game = read('data/games/' + task.story.source + '.json');
-	const film = hearing(task.story, game.events, (seq) => line(seq, game), !!task.after, task.id.endsWith('-jury'));
+	const refrain = task.asset.startsWith('archive/refrain-');
+	const film = refrain ? stageRefrain(game,line,/-(chorus|bin)$/.test(task.id),task.id.endsWith('-bin')) :
+		hearing(task.story, game.events, (seq) => line(seq, game), !!task.after, task.id.endsWith('-jury'));
 	const path = 'exports/studio/' + task.asset;
 	fs.mkdirSync('exports/studio/archive', { recursive: true });
 	const samples = new Float32Array(Math.ceil(44100 * film.clock));
@@ -97,5 +101,5 @@ export async function produceHearing(task) {
 	}
 	fs.writeFileSync(path + '.f32', Buffer.from(samples.buffer));
 	fs.writeFileSync(path + '.json', JSON.stringify(film, null, 2));
-	await encode(path, film, drawHearing);
+	await encode(path, film, refrain ? drawRefrain : drawHearing);
 }

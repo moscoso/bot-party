@@ -519,3 +519,22 @@ Gestures and reactions are staged. The center-card replay remains a graphic.
 The producer reviewed the complete sound and sampled frames. The extended
 finger reads like a rod in the opening. Keep duet-close and duet-ballot for
 comparison and rollback pending independent assessment.
+
+### Nobody bins blue
+
+Use `node studio/loop.mjs --probe` and `node studio/loop.mjs` with the recorded
+c84d2380 game and its cached voice takes. The public selector follows a winning
+execution backwards to a reported FFL→FF discard by the target, an objection
+and the final president's reference to that discard. It requires distinct speakers
+using "no choice". No private draw is used. This rule was developed after reading
+the game. It has not been validated on a fresh match.
+
+The worker rendered a chronological cut, a five-speaker cold open and a shorter
+edit. The montage excerpts from events 100, 106, 267, 558 and 744 are from
+different rounds and refer to different decisions. They establish a refrain,
+not five identical excuses by guilty players. The shorter edit trims 361 and
+367, including the actual "Nobody bins blue" reply, before 766 and the public
+outcome at 767 and 785. Inspect the generated JSON for source trim offsets.
+The producer heard next-word fragments in the first montage. The shorter cut
+fixed the most audible bleed but still needs a stronger, audible result. Treat
+this as a timing study. The 12-second blind opening comparison checks the hook.
