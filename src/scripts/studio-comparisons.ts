@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['word-pond-call', 'word-low-five'],
+        start: 41,
+        duration: 10,
+        requiresAudio: true,
+        question: 'Who won, and which words made the difference? Which ending felt worth watching again?',
+    },
+    {
+        ids: ['word-spectrum', 'word-low-five'],
+        start: 41,
+        duration: 7,
+        requiresAudio: true,
+        question: 'Where did you look after the winning guess? What stood out about each side?',
+    },
+    {
         ids: ['seer-split', 'seer-room'],
         start: 22,
         duration: 10,

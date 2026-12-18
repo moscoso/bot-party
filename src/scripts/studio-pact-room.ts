@@ -187,38 +187,7 @@ export function renderPactRoom(path: string, voice: Voice, expected: string) {
         const power = pcm.subarray(i * 1000, (i + 1) * 1000).reduce((total, v) => total + v * v, 0);
         return stagePact(i, Math.min(1, Math.sqrt(power / 1000) * 7));
     });
-    const json = JSON.stringify(poses);
-    const cache = createHash('sha256')
-        .update(json)
-        .update(hash('studio/pact-room.py'))
-        .update(hash('studio/echo-stage.py'))
-        .update(hash('studio/discard-stage.py'))
-        .digest('hex')
-        .slice(0, 12);
-    const folder = 'exports/studio/pact-room/' + cache;
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(folder + '/acting.json', json);
-    execFileSync(
-        blender,
-        [
-            '-b',
-            '--factory-startup',
-            '-t',
-            '4',
-            '--python-exit-code',
-            '1',
-            '-P',
-            'studio/pact-room.py',
-            '--',
-            folder,
-        ],
-        {
-            timeout: 360000,
-            maxBuffer: 20000000,
-            windowsHide: true,
-            env: { ...process.env, BOT_PARTY_WORKER_PID: String(process.pid) },
-        },
-    );
+    const folder = renderSharedRoom(poses);
     const { events, line } = orbitSubtitles();
     edit.room.seats.forEach((id: string, i: number) => {
         const x = [146, 368, 592, 814][i];
@@ -382,4 +351,41 @@ export function renderCallback(path: string, voice: Voice, expected: string) {
         1107,
     );
     writeFileSync(path + '.json', JSON.stringify(edit, null, 2));
+}
+
+export function renderSharedRoom(poses: unknown[]) {
+    const json = JSON.stringify(poses);
+    const cache = createHash('sha256')
+        .update(json)
+        .update(hash('studio/pact-room.py'))
+        .update(hash('studio/spectrum.py'))
+        .update(hash('studio/echo-stage.py'))
+        .update(hash('studio/discard-stage.py'))
+        .digest('hex')
+        .slice(0, 12);
+    const folder = 'exports/studio/pact-room/' + cache;
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(folder + '/acting.json', json);
+    execFileSync(
+        blender,
+        [
+            '-b',
+            '--factory-startup',
+            '-t',
+            '4',
+            '--python-exit-code',
+            '1',
+            '-P',
+            'studio/pact-room.py',
+            '--',
+            folder,
+        ],
+        {
+            timeout: 360000,
+            maxBuffer: 20000000,
+            windowsHide: true,
+            env: { ...process.env, BOT_PARTY_WORKER_PID: String(process.pid) },
+        },
+    );
+    return folder;
 }

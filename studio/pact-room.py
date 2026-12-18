@@ -26,8 +26,12 @@ def pair(key):
 
 rivals = pair("rivals")
 voters = pair("voters")
-rivals["blue"].x = -2.31
-rivals["red"].x = 2.31
+race = "spectrum" in frames[0]
+if race:
+    celebrate = runpy.run_path("studio/spectrum.py")["prepare"](rig, rivals, voters, "offer" in frames[0]["spectrum"])
+else:
+    rivals["blue"].x = -2.31
+    rivals["red"].x = 2.31
 scene.render.resolution_x = 960
 scene.render.resolution_y = 320
 scene.cycles.samples = 4
@@ -61,6 +65,8 @@ for index, frame in enumerate(frames):
         continue
     rivals["pose_pair"](frame["rivals"])
     voters["pose_pair"](frame["voters"])
+    if race:
+        celebrate(frame["spectrum"])
     camera.location = frame["camera"]
     camera.data.lens = 43
     rig["aim"](camera, frame["target"])

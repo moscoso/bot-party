@@ -999,3 +999,9 @@ The worker caches two Blender passes by rig and cue hashes. Use node src/scripts
 With seer-split and the producer note registered, use node studio/loop.mjs --probe and node studio/loop.mjs on an idle worker. The room cut renders frames 422–547 at 18 fps. Compare 22–32 seconds against seer-split. The gesture is staged. GPT-2 does not accept the offered hand. The matched voice lines at event 144 and the actual four ballots support a closing replay. A hash-matched room review unlocks seer-together. Compare 52–61.4 seconds against seer-room. Both changes preserve all 1107 frames in duration and the AAC packets. Roll back to seer-split for the previous camera treatment.
 
 The producer prefers the shared glance and voting labels but those labels last only 1.7 seconds. Empty stands and the transition between sets remain visual limitations. Blind review is open. The earlier seat diagnostic was calibrated for pairs only. It does not cover four-seat compositions. Run node node_modules/vitest/vitest.mjs run src/scripts/studio-pact-room.test.ts for speech routing, gesture timing, excerpt matching and ballot checks.
+
+### High Five, Low Five
+
+With the worker idle, run `node studio/loop.mjs --probe` to check eligibility and `node studio/loop.mjs` to process the next eligible experiment. The seer-together producer review and word-pond-call baseline lead to word-spectrum. Its producer review unlocks word-low-five. Completed runs are deduplicated.
+
+Compare 42.65–46.05 in the archive MP4s. Both staged 20 fps inserts retain the baseline audio. The revision changes gaze, palm orientation and the losing team's response together. Producer preference is exploratory pending independent screening. Return to word-pond-call for the original board finish.
