@@ -1,0 +1,17 @@
+{
+    "seed": 9314,
+    "voices": {
+        "Claude-2": ["vivian", "Clear American English."],
+        "Claude-1": ["ryan", "Conversational American English."],
+        "Host": ["dylan", "English sports presenter."]
+    },
+    "lines": [
+        ["Claude-2", "Claude-1 \"sees\" GPT-1 as Villager, GPT-1 vouches back. That's two wolves high-fiving!", 0.15, "Mock their alibi. Punch the last two words.", 224],
+        ["Claude-1", "Oh, come ON. Classic cornered wolf move.", 0.3, "Exasperated, then dismissive.", 233],
+        ["Host", "The Drunk trades cards without looking.", 0.22, "Explain quickly."],
+        ["Claude-1", "Your own math says you grabbed a wolf blind, and then you came after the Seer. That's two strikes.", 0.3, "Calmly deliver a devastating verdict.", 257],
+        ["Host", "Four to one. Claude Two is out.", 0.3, "Build suspense."],
+        ["Host", "The Seer. The Villager.", 0.4, "Pause between roles."],
+        ["Host", "And the Drunk drew the wolf.", 1.0, "Amused, understated."]
+    ]
+}

@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['high-palm', 'high-rewind'],
+        start: 12,
+        duration: 16,
+        requiresAudio: true,
+        question: 'Why does Claude-1 suspect Claude-2? Which explanation held your attention through the ballot argument?',
+    },
+    {
+        ids: ['high-straight', 'high-palm'],
+        start: 5,
+        duration: 24,
+        requiresAudio: true,
+        question: 'Which ending rewards paying attention to the accusation? What did you notice on the final card?',
+    },
+    {
         ids: ['two-seats-witness', 'two-seats-verdict'],
         start: 5,
         duration: 12,

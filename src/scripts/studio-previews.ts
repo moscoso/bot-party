@@ -13,6 +13,9 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['high-straight', 'high-five-straight', 'Does the card reveal alone resolve the accusation?'],
+    ['high-palm', 'high-five-high-five', 'Does a delayed gesture pay off the accusation?'],
+    ['high-rewind', 'high-five-rewind', 'Does the earlier public deduction make the ballot explanation land?'],
     ['chefs-partner', 'chefs-partner', 'Does the rejected pairing make the sole opposing vote feel like a payoff?'],
     ['target-objection', 'target-objection', 'Does a silent interrupted objection add a payoff to the elimination?'],
     ['target-quiet', 'target-quiet', 'Do in-room signs convey the roles and the immediate result?'],
@@ -93,7 +96,34 @@ export function registerPreview(name: string) {
     const proof = id.startsWith('proof-');
     const target = id.startsWith('target-');
     const chefs = id === 'chefs-partner';
-    if (chefs) {
+    if (id.startsWith('high-')) {
+        assert.equal(edit.source, source);
+        const rewind = id === 'high-rewind';
+        const expected = rewind ? [224, 233, 143, 257] : [224, 233, 257];
+        assert.deepEqual(edit.timeline.filter((c: {seq?:number}) => c.seq).map((c: {seq:number}) => c.seq), expected);
+        for (const cue of edit.timeline) {
+            if (!cue.seq) {
+                assert.equal(cue.role, 'Host');
+                continue;
+            }
+            const type = cue.seq === 257 ? 'vote.cast' : cue.seq === 233 ? 'player.reacted' : 'player.spoke';
+            const data = event(source, cue.seq, type);
+            assert.equal(data.playerId ?? data.voterId, cue.role);
+            assert((data.text ?? data.reason).includes(cue.text));
+        }
+        assert.deepEqual(event(source,262,'vote.tallied').counts, {'Claude-2':4,'Claude-1':1});
+        for (const [i, role] of ['Seer','Villager','Werewolf'].entries()) {
+            const data = event(source,265+i,'player.revealed');
+            assert.equal(data.role, role);
+            assert.equal(data.playerId, ['Claude-1','GPT-1','Claude-2'][i]);
+        }
+        assert.equal(event(source,267,'player.revealed').detail,'dealt Drunk');
+        assert.deepEqual(event(source,273,'game.ended').winningTeams,['village']);
+        if (id === 'high-palm') {
+            const audio = (path:string) => ff('-i',path,'-map','0:a','-c','copy','-f','adts','-');
+            assert(audio(file).equals(audio(root+'archive/high-five-straight.mp4')));
+        }
+    } else if (chefs) {
         assert.equal(edit.source, 'e651915e-2fe0-48e9-915a-2b82c0792d62');
         const game = read('data/games/' + edit.source + '.json');
         assert.deepEqual(

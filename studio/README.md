@@ -899,3 +899,29 @@ Starting with the registered two-seats-cards master, its original local voices a
     node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe -i exports/studio/match/two-seats-verdict.mp4 -t 32 -c:v libx264 -preset veryfast -crf 15 -c:a aac -movflags +faststart exports/studio/verdict-pan/game-a.mp4
 
 The last command extracts the first contest for viewing. It ends on both role cards. The two edits restore public dialogue at 7.25s with staged 12 fps acting. Verdict includes events 367 and 372. Witness keeps only 372. Compare the transition into the investigation and claim (378, 385, 386). The producer preferred the five-second version because the emphatic accusation sets up the dry objection. The gesture across the middle seat still needs the target label. Timing and content both vary. Independent preference remains open. The original cards edit remains available for rollback.
+
+### Ballot callbacks (exploratory)
+
+Run node src/scripts/studio-crossfire.ts. The local snapshot exports/studio/ballot-callbacks/dbcb81d73f45f9fa/a97e1966dacef9eb.json contains 94 candidates across eight recordings, including an abstention on Codenames. The original pre-format selector f4f5c690126b6d84 produced identical rows. The search received no game IDs or dialogue hints. These games have been used before, so this is an archive test with prior exposure. Scores measure word overlap only.
+
+Producer review of the first result per recording, 18 Dec 2026. The highest score (216836d8, 217/242/562) repeats technical timing arguments and even rewards a contraction fragment. 41f6cde4 repeats a role dispute. 99a292c9 has a strong costume joke but has already been covered. Both policy games reward fairly routine agreement. 75e58726 has a good sarcastic response, though spreading votes differs from abstaining.
+
+Best new staging lead from this pass is 755f8b71. Preserve the logic of mutual alibis at 224 before “two wolves high-fiving”, the irritated answer at 233 and the public reason at 257. Have the two accused players almost high-five, hesitate under scrutiny, and finish the gesture only after their Seer and Villager cards appear. That physical gag is staged. Hold the 4–1 vote (262) before revealing Claude-2 was dealt Drunk and ended Werewolf (265–267). Avoid implying knowledge of the blind draw. Test against a straight reveal with identical voices. Check if newcomers understand why the accuser could be wrong about their own team. The punchline depends on the final roles, which the lexical selector ignores.
+
+### Two wolves high-fiving · matched preview
+
+Use an idle GPU and fresh exports/studio/high-five directory. Frames resume by filename, so use a fresh output directory after changing poses or voice timing.
+
+    tts-server/.venv/Scripts/python.exe studio/perform.py high-five
+    blender -b --factory-startup -t 4 --python-exit-code 1 -P studio/high-five.py
+    node src/scripts/studio-high-five.ts
+    blender -b --factory-startup -t 4 --python-exit-code 1 -P studio/high-five.py -- --gag
+    node src/scripts/studio-high-five.ts --gag
+    Copy-Item exports/studio/high-five/straight.mp4 exports/studio/archive/high-five-straight.mp4
+    Copy-Item exports/studio/high-five/high-five.mp4 exports/studio/archive/high-five-high-five.mp4
+
+Producer screening, 18 Dec 2026. Baseline sampled with sound across the sequence, candidate at 5.5–10 and 25.7–29.1 including contact at 28.0. Decoded audio hashes matched. First attempt touched too early and looked like a fist bump. Revised palms stop short at 7.5 and meet on wolf at 28.0. Prefer this payoff. Check small-screen legibility and whether the vote makes sense without the omitted earlier math. Neither cut establishes how the Drunk calculated those odds. Three of five players shown. Both use 8 fps animation, synthetic speech, staged movement and added host lines. Independent review outstanding. Preserve straight.mp4 as control. Early encode outran the renderer, so the assembler now checks every frame first.
+
+### Your own math
+
+After the high-five preview and registered swap-retake, run node src/scripts/studio-rewind.ts and node src/scripts/studio-digest.ts. The first command archives both previews and adds seven seconds of the earlier public theory (143) before the ballot explanation. It verifies both input hashes and preserves registered copies. Do not repeat the manual copy steps over registered masters. Compare high-palm against high-rewind from 12–28 seconds for comprehension. The longer cut reaches the ballot later, so compare their full endings separately. Compare high-straight against high-palm from 5–29 seconds for the gesture only. Producer preference and independent comparisons are separate. The presenter labels the three center cards as a conditional theory.
