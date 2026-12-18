@@ -1,3 +1,4 @@
+import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket.ts';
 import { contradictionEdit, renderContradiction } from '../src/scripts/studio-contradiction.ts';
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -58,7 +59,15 @@ function evaluate(task) {
     assert(Math.abs(seconds - edl.clock) < 0.18 && samples.some((x) => Math.abs(x) > 200));
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
-    if(cardGame) checkFive(edl);
+    const ticket = isTicket(task.id);
+    if(ticket) {
+        assert.deepEqual(edl,ticketEdit(task.id));
+        if(edl.compare){
+            const audio = path => ff('-i',path,'-map','0:a','-c','copy','-f','adts','-');
+            assert(audio(file+'.mp4').equals(audio(root+'archive/ticket-unanimous.mp4')));
+        }
+    }
+    else if(cardGame) checkFive(edl);
     else if(task.id.startsWith('parallel-')) assert.deepEqual(edl,parallelEdit(task.pair,task.id.endsWith('-cut')));
     else if(/^seer-216836d8-(double|outline)$/.test(task.id)) assert.deepEqual(edl,contradictionEdit(task.id.endsWith('-outline')));
     else if(/^seer-216836d8-(jury|button|room|coverage|seats)$/.test(task.id)){
@@ -128,7 +137,7 @@ function evaluate(task) {
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
         // The campaign short verifies its local takes against public excerpts in verifyOutfit.
-        if (task.asset.startsWith("match/outfit-")) continue;
+        if (ticket || task.asset.startsWith("match/outfit-")) continue;
         const e = game.events.find((e) => e.seq === shot.seq && e.visibility.scope === "public");
         assert(e && /^[a-f0-9]{24}$/.test(shot.id));
         const text = read("data/voice/" + shot.id + ".json").text;
@@ -136,6 +145,9 @@ function evaluate(task) {
     }
     const choices = edl.timeline.filter((e) => e.kind === "predict" || (!edl.linear && e.shot === "ballots"));
     const flags = [];
+    if(ticket && !edl.compare && edl.votes.filter(v=>v.current!==v.previous).length===3){
+        flags.push('unseen-switches');
+    }
     if (task.asset.startsWith("dissent/")) {
         const script = audition(task.lead, game.events);
         assert.deepEqual(edl.script, script);
@@ -233,7 +245,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (["archive/duet-ballot","archive/duet-accuse"].includes(task.asset)) {
+                    if (isTicket(task.id)) renderTicket(task.id);
+                    else if (["archive/duet-ballot","archive/duet-accuse"].includes(task.asset)) {
                         const {renderBallot} = await import("../src/scripts/studio-debate.ts");
                         renderBallot(task.asset === "archive/duet-accuse");
                     } else if (["archive/duet-debate","archive/duet-close"].includes(task.asset)) {
