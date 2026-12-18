@@ -8,8 +8,12 @@ from pathlib import Path
 from mathutils import Vector
 
 root = Path("exports/studio")
-wide = "--wide" in sys.argv
+carry = "--carry" in sys.argv
+wide = "--wide" in sys.argv or carry
+rig_only = "--rig" in sys.argv
 folder = root / ("loyalty-wide" if wide else "loyalty")
+if carry:
+    folder = root / "decision-carry"
 folder.mkdir(exist_ok=True)
 sys.argv = [sys.argv[0], "--", "portrait"]
 stage = runpy.run_path("studio/outfit-stage.py")
@@ -75,6 +79,13 @@ def act(t, reveal, volume):
             glance=pose(t,4.44,5.67,.25) if not i else pose(t,.48,1.64,.19)
             worry=turn if i else .48*follow+turn
             yaw=direction*(.52*follow+.09)
+            if carry:
+                # Continue the look toward the button, then settle into the
+                # original poses before the second player's reaction.
+                remaining = 1-smooth((t-.74)/.78)
+                worry = max(worry, (.82 if i else .48)*remaining)
+                yaw += (.44-yaw)*(1-smooth(t/.57))
+                glance = max(glance, .8*(1-smooth(t/.52)))
             boards[i].rotation_euler.z=math.pi*turn
         else:
             follow=pose(t,.26 if i else .49,1.63,.32)
@@ -114,21 +125,28 @@ def act(t, reveal, volume):
     camera.data.lens=44 if wide else 50
     rig["aim"](camera,(0,0,.845 if wide else .91))
 
-levels=json.loads((root/"loyalty/levels.json").read_text())
-lock=root/"worker.lock"
-with lock.open("x") as f:
-    f.write(str(os.getpid()))
-try:
-    for frame in range(124):
+def render_frames():
+    levels=json.loads((root/"loyalty/levels.json").read_text())
+    for frame in (range(20) if carry else range(124)):
         if (root/"STOP").exists():
             raise SystemExit("Cancelled")
         target=folder/f"{frame:04d}.jpg"
         if target.exists():
             continue
-        act((frame-36 if frame>=36 else frame)/12,frame>=36,levels[frame] if frame<36 else 0)
+        if carry:
+            act(frame/12,True,0)
+        else:
+            act((frame-36 if frame>=36 else frame)/12,frame>=36,levels[frame] if frame<36 else 0)
         temp=target.with_suffix(".part.jpg")
         scene.render.filepath=str(temp.resolve())
         bpy.ops.render.render(write_still=True)
         temp.replace(target)
-finally:
-    lock.unlink()
+
+if not rig_only:
+    lock=root/"worker.lock"
+    with lock.open("x") as f:
+        f.write(str(os.getpid()))
+    try:
+        render_frames()
+    finally:
+        lock.unlink()

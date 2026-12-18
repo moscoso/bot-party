@@ -9,6 +9,8 @@ const root = 'exports/studio/';
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const hypotheses = {
+    'two-seats-carry': 'Does carrying the worried looks through the button press make the reveal feel continuous?',
+    'two-seats-decision': 'Does watching the president choose GPT-2 connect the claim and the reveal?',
     'two-seats-loyalty': 'Does turning over the same claim at the reveal make the false endorsement easier to follow?',
     'two-seats-portrait': 'Does a staged double take make the host question feel personal?',
     'two-seats-contact': 'Does holding the hand against the chest through the smile make the reaction clearer?',
