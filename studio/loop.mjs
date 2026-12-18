@@ -38,7 +38,7 @@ const save = (f, x) => {
     fs.renameSync(f + ".tmp", f);
 };
 import { pending, produceHearing } from "./discovery.mjs";
-import { stageRefrain } from "../src/scripts/studio-refrain.ts";
+import { refrainEdition } from "../src/scripts/studio-refrain.ts";
 function evaluate(task) {
     let listenFrom;
     const file = root + task.asset;
@@ -51,7 +51,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
-    else if(task.asset.startsWith("archive/refrain-")) assert.deepEqual(edl,stageRefrain(game,line,/-(chorus|bin)$/.test(task.id),task.id.endsWith("-bin")));
+    else if(task.asset.startsWith("archive/refrain-")) assert.deepEqual(edl,refrainEdition(game,line,task.id));
     else if(task.asset.startsWith("archive/duet-")) verifyDuet(file,edl,game);
     else if(task.asset.startsWith("archive/echo-")) verifyEcho(edl,game);
     else if(task.asset.startsWith("match/outfit-")) verifyOutfit(edl,game);

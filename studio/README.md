@@ -538,3 +538,18 @@ outcome at 767 and 785. Inspect the generated JSON for source trim offsets.
 The producer heard next-word fragments in the first montage. The shorter cut
 fixed the most audible bleed but still needs a stronger, audible result. Treat
 this as a timing study. The 12-second blind opening comparison checks the hook.
+
+### Nobody bins blue · investigation payoff
+
+The double edit requires the public investigation (378), statement (386), final
+choice (766–767), and role reveal (777). It reuses the two local host takes
+from studio/discard.json for this match. The first render cut off the number in
+GPT-1. The worker detected activity beyond the nominal cut and rendered pause
+with 3.24 seconds of the voice instead of 2.42. The producer heard the complete
+name and both outcomes in the corrected mix. The quiet-gap rule only operates
+within the next word boundary and does not verify pronunciation.
+
+With the original voice cache and exports/studio/discard/takes.json, inspect
+`node studio/loop.mjs --probe` then drain `node studio/loop.mjs`. The 10–18
+second comparison tests the spoken name. Preserve bin as the shorter alternative
+and double as evidence of clipping. No template promotion or claim of retention.

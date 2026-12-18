@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['refrain-c84d2380-double', 'refrain-c84d2380-pause'],
+        start: 10,
+        duration: 8,
+        question: 'Who investigated whom? Quote the claim you heard. Did either edit interrupt the speaker?',
+    },
+    {
         ids: ['refrain-c84d2380', 'refrain-c84d2380-bin'],
         start: 0,
         duration: 12,

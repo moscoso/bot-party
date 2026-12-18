@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { refrainTrials,stageRefrain,drawRefrain } from '../src/scripts/studio-refrain.ts';
+import { refrainTrials,refrainEdition,drawRefrain } from '../src/scripts/studio-refrain.ts';
 import { echoTrials } from '../src/scripts/studio-echo.ts';
 import { duetTrials } from '../src/scripts/studio-duet-review.ts';
 import { discoverStories } from '../src/scripts/studio-discovery.ts';
@@ -66,16 +66,17 @@ export function pending(root = 'exports/studio') {
 export async function produceHearing(task) {
 	const game = read('data/games/' + task.story.source + '.json');
 	const refrain = task.asset.startsWith('archive/refrain-');
-	const film = refrain ? stageRefrain(game,line,/-(chorus|bin)$/.test(task.id),task.id.endsWith('-bin')) :
+	const film = refrain ? refrainEdition(game,line,task.id) :
 		hearing(task.story, game.events, (seq) => line(seq, game), !!task.after, task.id.endsWith('-jury'));
 	const path = 'exports/studio/' + task.asset;
 	fs.mkdirSync('exports/studio/archive', { recursive: true });
 	const samples = new Float32Array(Math.ceil(44100 * film.clock));
-	for (const beat of film.timeline) {
-		if (!beat.id) continue;
+	for (const beat of [...film.timeline,...(refrain ? film.commentary ?? [] : [])]) {
+		const host = refrain && beat.file;
+		if (!beat.id && !host) continue;
 		const sound = ff(
 			'-i',
-			'data/voice/' + beat.id + '.mp3',
+			host ? 'exports/studio/discard/'+beat.file : 'data/voice/' + beat.id + '.mp3',
 			'-ss',
 			String(beat.offset),
 			'-t',
