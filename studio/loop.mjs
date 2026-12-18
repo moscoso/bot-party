@@ -1,3 +1,4 @@
+import { contradictionEdit, renderContradiction } from '../src/scripts/studio-contradiction.ts';
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -59,6 +60,7 @@ function evaluate(task) {
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
     else if(task.id.startsWith('parallel-')) assert.deepEqual(edl,parallelEdit(task.pair,task.id.endsWith('-cut')));
+    else if(/^seer-216836d8-(double|outline)$/.test(task.id)) assert.deepEqual(edl,contradictionEdit(task.id.endsWith('-outline')));
     else if(/^seer-216836d8-(jury|button|room|coverage|seats)$/.test(task.id)){
         const extra=task.id.endsWith('-jury')?{}:{
             button:buttonEdit(),
@@ -305,6 +307,7 @@ async function work(task) {
                         const {renderInterview}=await import("../src/scripts/studio-interview.ts");
                         renderInterview(task.id);
                     }
+                    else if(/^seer-216836d8-(double|outline)$/.test(task.id)) renderContradiction(task.asset);
                     else if(/^seer-216836d8-(coverage|seats)$/.test(task.id)) renderCoverage(task.id.endsWith('-seats'));
                     else if(task.id==='seer-216836d8-room') renderRoom(task.id);
                     else if(task.id.startsWith('parallel-')) await encode(root+task.asset,mixParallel(task.pair,task.id),drawParallel);

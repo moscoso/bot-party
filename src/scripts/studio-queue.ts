@@ -51,6 +51,16 @@ export function reviewTrials(parent: Trial, review: Screening): Trial[] {
         .flatMap(value => Array.isArray(value) ? value : [])
         .filter(value => typeof value === 'string').join(' ');
     const trials: Trial[] = [];
+    if (parent.asset === 'archive/seer-216836d8-ballot' &&
+        /unique seer|same unique card/i.test(suggestions) && /center|middle/i.test(suggestions)) {
+        return [{
+            id:'seer-216836d8-double', asset:'archive/seer-216836d8-double', after:'seer-216836d8-seats', impact:55,
+            hypothesis:'Can a viewer spot the impossible double claim and understand why GPT-4 used it against the other Seer?',
+        }, {
+            id:'seer-216836d8-outline', asset:'archive/seer-216836d8-outline', after:'seer-216836d8-double', impact:55,
+            hypothesis:'Keep both center positions visible. Does outlining the paddle and the pair make the ballot reversal land?',
+        }];
+    }
     if (parent.asset === 'match/five-unused' && /preview.{0,32}(accumulating|rising) pot/i.test(suggestions)) {
         return [{
             id: 'pot-preview', asset: 'match/five-preview', after: parent.id, impact: 32,

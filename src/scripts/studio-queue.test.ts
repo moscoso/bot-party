@@ -98,3 +98,20 @@ describe('continuous creative queue', () => {
         }
     });
 });
+it('queues the two bounded claim edits only for the matching review and completed sources', () => {
+    const parent = {id:'seer-216836d8-ballot',asset:'archive/seer-216836d8-ballot',impact:1,hypothesis:'ballot'};
+    const review = {productionPath:'exports/studio/'+parent.asset+'.mp4', recommendations:['Show the unique Seer in the center and over the claimant.']};
+    const trials = reviewTrials(parent,review);
+    expect(trials.map(t=>t.id)).toEqual(['seer-216836d8-double','seer-216836d8-outline']);
+    expect(reviewTrials(parent,{...review,productionPath:'other'})).toEqual([]);
+    expect(reviewTrials(parent,{...review,recommendations:['Different lighting']})).toEqual([]);
+    const completed=new Map<string,{flags:string[]}>();
+    const pending=()=>eligibleTrials(trials,completed,new Set(),[]).map(t=>t.id);
+    expect(pending()).toEqual([]);
+    completed.set('seer-216836d8-seats',{flags:[]});
+    expect(pending()).toEqual([trials[0].id]);
+    completed.set(trials[0].id,{flags:[]});
+    expect(pending()).toEqual([trials[1].id]);
+    completed.set(trials[1].id,{flags:[]});
+    expect(pending()).toEqual([]);
+});
