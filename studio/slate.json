@@ -168,6 +168,13 @@
     "hypothesis": "Move the same Nobody bins blue line back into chronological order and drop the flashback cue. Test opening clarity and interest."
   },
   {
+    "id": "discard-gentle",
+    "asset": "match/discard-gentle",
+    "after": "discard-cold",
+    "impact": 81,
+    "hypothesis": "Replace the flat replay with a 12 fps staged card demonstration and reaction. Preserve all speech and cuts around it. Check game comprehension, physical contact and whether the silent reaction carries the joke."
+  },
+  {
     "id": "discard-cover",
     "asset": "match/discard-cover",
     "after": "discard-table",

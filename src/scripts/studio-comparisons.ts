@@ -579,6 +579,12 @@ const pairs: Pair[] = [
         question: 'What is GPT-4 planning to do and which cue makes the disagreement easier to follow?',
     },
     {
+        ids: ['discard-cold', 'discard-gentle'],
+        start: 17,
+        duration: 11,
+        question: 'Who chose blue? Which version lets the joke land and what did the listener do?',
+    },
+    {
         ids: ['discard-cold', 'discard-straight'],
         start: 0,
         duration: 11,

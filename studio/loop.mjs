@@ -1,4 +1,4 @@
-import { binEdit, renderBin } from '../src/scripts/studio-bin.ts';
+import { binEdit, renderBin, gentleEdit, renderGentle } from '../src/scripts/studio-bin.ts';
 import { renderSpectrum, spectrumEdit } from '../src/scripts/studio-spectrum.ts';
 import { renderPactRoom, pactRoomEdit, callbackEdit, renderCallback } from '../src/scripts/studio-pact-room.ts';
 import { renderTableShow, showEdit } from '../src/scripts/studio-table-show.ts';
@@ -161,6 +161,7 @@ function evaluate(task) {
     else if(task.asset.startsWith("match/outfit-")) verifyOutfit(edl,game);
     else if(task.asset.startsWith("match/alibi-")) verifyAlibi(edl,game);
     else if (['discard-nomination', 'discard-names'].includes(task.id)) verifyNomination(file, game);
+    else if (task.id === "discard-gentle") assert.deepEqual(edl, gentleEdit());
     else if (["discard-cold", "discard-straight"].includes(task.id)) assert.deepEqual(edl, binEdit(task.id === "discard-cold"));
     else if(task.asset.startsWith("match/discard-")) verifyDiscard(edl,game);
     else if(task.asset.startsWith("match/showdown-")) verifyShowdown(edl,game);
@@ -361,6 +362,8 @@ async function work(task) {
                         callDiscardResult(task.asset);
                     } else if (["match/discard-cinema","match/discard-feature"].includes(task.asset)) {
                         composeDiscardStage(task.asset);
+                    } else if (task.id === "discard-gentle") {
+                        renderGentle(task.asset);
                     } else if (["discard-cold", "discard-straight"].includes(task.id)) {
                         renderBin(task.asset);
                     } else if (task.asset.startsWith("match/discard-")) {

@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -197,5 +199,96 @@ export function renderBin(asset: string) {
         '+faststart',
         out + '.mp4',
     );
+    writeFileSync(out + '.json', JSON.stringify(edit, null, 2));
+}
+
+const gentleFrames = root + 'discard/gentle-v2/';
+const baseline = root + 'match/discard-cold.mp4';
+
+export function gentleEdit() {
+    const edit = binEdit(true);
+    const parent = read(root + 'cycles/discard-cold/report.json');
+    assert.equal(createHash('sha256').update(readFileSync(baseline)).digest('hex'), parent.sha256);
+    assert.deepEqual(read(root + 'match/discard-cold.json'), edit);
+    const shots = edit.timeline.filter((shot) => shot.seq === 468);
+    const first = Math.round(shots[0].start * fps);
+    const end = Math.round((shots[1].start + shots[1].duration) * fps);
+    assert.deepEqual([first, end], [265, 658]);
+    return {
+        ...edit,
+        insert: {
+            first,
+            end,
+            rate: 12,
+            frames: Math.ceil((end - first) / 2),
+            parent: parent.sha256,
+            direction:
+                'Staged reconstruction of the claimed discard and pass. Claude-2 chose blue. Listener reactions are invented.',
+        },
+    };
+}
+
+function badge(text: string, x: string, y: number, when: string) {
+    return label(text, y, 17, when).replace('x=(w-tw)/2', 'x=' + x) + ':box=1:boxcolor=0x05131f@0.86:boxborderw=6';
+}
+
+export function renderGentle(asset: string) {
+    const edit = gentleEdit();
+    const { first, end, frames } = edit.insert;
+    if (!existsSync(gentleFrames + '0196.jpg')) {
+        execFileSync(
+            'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
+            ['-b', '-t', '4', '--python-exit-code', '1', '-P', 'studio/gentle.py', '--', gentleFrames],
+            { windowsHide: true, timeout: 360000, maxBuffer: 4000000 },
+        );
+    }
+    for (let index = 0; index < frames; index++) {
+        const jpeg = readFileSync(gentleFrames + String(index).padStart(4, '0') + '.jpg');
+        assert.equal(jpeg.readUInt16BE(jpeg.length - 2), 0xffd9);
+    }
+    // Insert spans an odd number of 24 fps frames. Keep the last exposure for one frame.
+    const during = 'gte(n,' + first + ')*lt(n,' + end + ')';
+    const filters = [
+        '[1:v]scale=960:400,fps=24,setpts=PTS-STARTPTS+' +
+            first +
+            "[room];[0:v][room]overlay=0:0:enable='" +
+            during +
+            "'",
+        badge('Claude-3   /   claude-opus-5-5', '15', 10, during + '*not(between(t,19.32,21.4))*lt(t,25.33)'),
+        badge('GPT-2   /   gpt-6-luna', 'w-tw-15', 10, during + '*not(between(t,21.41,23.49))'),
+        badge('ROUND 5    /    CLAIMED DRAW', '(w-tw)/2', 10, 'between(t,11.05,14.3)'),
+        badge('CLAUDE-3 DISCARDS RED', '(w-tw)/2', 356, 'between(t,13.4,14.52)'),
+        badge('CLAUDE-2 GETS A CHOICE', '(w-tw)/2', 356, 'between(t,14.53,17.44)'),
+        badge('CLAUDE-2 PLAYS BLUE', '(w-tw)/2', 10, 'between(t,17.45,19.25)'),
+        badge('ROUND 5    BLUE 3    RED 2', '(w-tw)/2', 10, 'between(t,19.26,27.39)'),
+    ];
+    const out = root + asset;
+    ff(
+        '-i',
+        baseline,
+        '-framerate',
+        '12',
+        '-i',
+        gentleFrames + '%04d.jpg',
+        '-filter_complex',
+        filters.join(',') + '[v]',
+        '-map',
+        '[v]',
+        '-map',
+        '0:a',
+        '-c:a',
+        'copy',
+        '-c:v',
+        'libx264',
+        '-crf',
+        '16',
+        '-preset',
+        'veryfast',
+        '-movflags',
+        '+faststart',
+        out + '.mp4',
+    );
+    const audio = (file: string) => ff('-i', file, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+    assert(audio(baseline).equals(audio(out + '.mp4')));
     writeFileSync(out + '.json', JSON.stringify(edit, null, 2));
 }
