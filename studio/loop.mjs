@@ -39,6 +39,7 @@ const save = (f, x) => {
 };
 import { pending, produceHearing } from "./discovery.mjs";
 import { refrainEdition } from "../src/scripts/studio-refrain.ts";
+import { stagePressure } from "../src/scripts/studio-pressure.ts";
 import { performRefrain,verifyPerformance } from "../src/scripts/studio-performance.ts";
 function evaluate(task) {
     let listenFrom;
@@ -52,6 +53,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("archive/pressure-")) assert.deepEqual(edl,stagePressure(game,line,/-(cut|dodge)$/.test(task.id),task.id.endsWith('-dodge')));
     else if(task.asset.startsWith("archive/refrain-")) {
         if (/-(reaction|stage|evidence)$/.test(task.id)) {
             verifyPerformance(task.id,edl);

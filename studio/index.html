@@ -5,6 +5,13 @@
 </style>
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
+<section id="pressure" hidden>
+ <h2>What role are you? · Claude Opus 5.5 vs GPT-6 Luna</h2>
+ <p>One Night Werewolf · Public dialogue excerpts with synthetic voices · Animated timing study</p>
+ <a href="/archive/pressure-216836d8-dodge.mp4">Watch the counterquestion · 22 seconds</a> &nbsp; / &nbsp;
+ <a href="/archive/pressure-216836d8-cut.mp4">Longer reply · 25 seconds</a> &nbsp; / &nbsp;
+ <a href="/archive/pressure-216836d8.mp4">Fuller exchange · 36 seconds</a>
+</section>
 <section id="refrain" hidden>
  <h2>Nobody bins blue · GPT-6 Luna vs Claude Opus 5.5</h2>
  <p>Secret Hitler · Public dialogue excerpts with synthetic voices · Animated edit study</p>
@@ -27,11 +34,13 @@
  <span id="duetHost" hidden> &nbsp; / &nbsp; <a href="/archive/duet-host.mp4">Watch the narrated ending</a></span>
 </section>
 <script>
-Promise.all([...document.querySelectorAll('#refrain > a')].map(async link => {
+for(const section of document.querySelectorAll('#pressure, #refrain')) {
+Promise.all([...section.querySelectorAll(':scope > a')].map(async link => {
  const response = await fetch(link.href, {headers: {Range: 'bytes=0-1'}})
  await response.body?.cancel()
  return response.ok
-})).then(available => { document.querySelector('#refrain').hidden = !available.every(Boolean) }).catch(() => {})
+})).then(available => { section.hidden = !available.every(Boolean) }).catch(() => {})
+}
 Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  const response = await fetch(link.href, {headers: {Range: 'bytes=0-1'}})
  await response.body?.cancel()

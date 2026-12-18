@@ -571,3 +571,24 @@ composition with its top 400 pixels and 24 fps timebase. This layout and the
 specific cached performance limit generalization. Compare 15–25 seconds for
 acting and 10–20 for the claim. Keep pause as rollback. At 24.4 seconds the
 last consonant of shot is weak even in the original take.
+
+### What role are you?
+
+Run `node src/scripts/studio-pressure.ts` to store candidate rankings and
+abstentions under exports/studio/pressure by selector revision. The selector
+looks for two or more speakers asking about a named seat's role, intervening
+speech from that seat, and a complete public ballot. It ranks before consulting
+the reveal. A named question is a heuristic for a challenge. Neither a role
+label nor its absence proves intent. This was designed after reading 216836d8.
+The other four current One Night recordings produced no candidates.
+
+For hosted edits use `tts-server/.venv/Scripts/python.exe studio/perform.py pressure`
+under the local lock, then inspect `node studio/loop.mjs --probe` and drain
+with `node studio/loop.mjs`. The first cut needs only cached player speech.
+The two hosted cuts require the specific counts and outcome in the script.
+In the 22-second edit the second half of the token GPT-2—why begins after a
+verified pause within one specific recording. The 6.12 second source trim is
+bound to that voice ID. Question events 307, 366 and 520 bracket reaction 334.
+Earlier and intervening public lines were omitted. The counterquestion is an
+excerpt. The joke is the contrast between public scrutiny and the actual votes.
+The animated microphone and spotlight are staged. No independent preference yet.

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {pressureTrials,stagePressure,drawPressure} from '../src/scripts/studio-pressure.ts';
 import { refrainTrials,refrainEdition,drawRefrain } from '../src/scripts/studio-refrain.ts';
 import { echoTrials } from '../src/scripts/studio-echo.ts';
 import { duetTrials } from '../src/scripts/studio-duet-review.ts';
@@ -13,6 +14,7 @@ import { retakeTrials } from '../src/scripts/studio-retake.ts';
 
 export function pending(root = 'exports/studio') {
 	const trials = dissentTrials();
+	trials.push(...pressureTrials(line));
 	trials.push(...refrainTrials(line));
 	trials.push(...duetTrials(root));
 	trials.push(...echoTrials(line));
@@ -66,17 +68,18 @@ export function pending(root = 'exports/studio') {
 export async function produceHearing(task) {
 	const game = read('data/games/' + task.story.source + '.json');
 	const refrain = task.asset.startsWith('archive/refrain-');
-	const film = refrain ? refrainEdition(game,line,task.id) :
+	const pressure = task.asset.startsWith('archive/pressure-');
+	const film = pressure ? stagePressure(game,line,/-(cut|dodge)$/.test(task.id),task.id.endsWith('-dodge')) : refrain ? refrainEdition(game,line,task.id) :
 		hearing(task.story, game.events, (seq) => line(seq, game), !!task.after, task.id.endsWith('-jury'));
 	const path = 'exports/studio/' + task.asset;
 	fs.mkdirSync('exports/studio/archive', { recursive: true });
 	const samples = new Float32Array(Math.ceil(44100 * film.clock));
-	for (const beat of [...film.timeline,...(refrain ? film.commentary ?? [] : [])]) {
-		const host = refrain && beat.file;
+	for (const beat of [...film.timeline,...(refrain || pressure ? film.commentary ?? [] : [])]) {
+		const host = (refrain || pressure) && beat.file;
 		if (!beat.id && !host) continue;
 		const sound = ff(
 			'-i',
-			host ? 'exports/studio/discard/'+beat.file : 'data/voice/' + beat.id + '.mp3',
+			host ? 'exports/studio/'+(pressure?'pressure/':'discard/')+beat.file : 'data/voice/' + beat.id + '.mp3',
 			'-ss',
 			String(beat.offset),
 			'-t',
@@ -102,5 +105,5 @@ export async function produceHearing(task) {
 	}
 	fs.writeFileSync(path + '.f32', Buffer.from(samples.buffer));
 	fs.writeFileSync(path + '.json', JSON.stringify(film, null, 2));
-	await encode(path, film, refrain ? drawRefrain : drawHearing);
+	await encode(path, film, pressure ? drawPressure : refrain ? drawRefrain : drawHearing);
 }

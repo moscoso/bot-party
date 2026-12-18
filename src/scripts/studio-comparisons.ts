@@ -13,6 +13,11 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['pressure-216836d8-cut','pressure-216836d8-dodge'],
+        start:0,duration:11,
+        question:'What did the questioner want to know? Which reply is more entertaining and why?',
+    },
+    {
         ids: ['refrain-c84d2380-pause', 'refrain-c84d2380-reaction'],
         start: 15,
         duration: 10,

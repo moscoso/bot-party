@@ -1,0 +1,9 @@
+{
+    "seed": 71312,
+    "voices": {"Host":["aiden","Dry English sports commentator. Speak briskly and clearly."]},
+    "lines": [
+        ["Host","Nine comments. Three players ask the same question.",0,"Incredulous tally. Keep it moving."],
+        ["Host","Votes against G P T Three? Zero.",0,"Ask, pause briefly, then land zero."],
+        ["Host","A werewolf.",0,"Dry, understated punchline."]
+    ]
+}
