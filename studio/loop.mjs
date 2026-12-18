@@ -2,6 +2,7 @@ import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket
 import { crossEdit } from '../src/scripts/studio-cross.ts';
 import { courtEdit, renderCourt } from '../src/scripts/studio-night-court.ts';
 import {reversalVersion,assembleReversal} from '../src/scripts/studio-reversal.ts';
+import {saveMatches} from '../src/scripts/studio-matched-remarks.ts';
 import {shiftAudit} from '../src/scripts/studio-shifts.ts';
 import { saveDuelSearch } from '../src/scripts/studio-duel-search.ts';
 import { calledEdit,renderCalled } from '../src/scripts/studio-cross-call.ts';
@@ -476,7 +477,7 @@ export async function drain() {
     }
     fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
     try {
-        if(!exists(root+'STOP')) { saveDuelSearch(); shiftAudit(); }
+        if(!exists(root+'STOP')) { saveDuelSearch(); shiftAudit(); saveMatches(); }
         while (!exists(root + "STOP")) {
             const task = pending()[0];
             if (!task) break;
