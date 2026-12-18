@@ -133,6 +133,41 @@
     "hypothesis": "Replace seconds 10–24.83 with an offline 3D exchange. Follow the physical blue card to GPT-2’s reaction while Claude speaks. Match soundtrack exactly, keep seats fixed, check framing and listener timing."
   },
   {
+    "id": "discard-lesson",
+    "asset": "match/discard-lesson",
+    "after": "discard-cover",
+    "impact": 74,
+    "hypothesis": "Use public speech 468 instead of 407 to show how a different discard lets Claude-2 choose. Test comprehension against the extra four seconds."
+  },
+  {
+    "id": "discard-contrast",
+    "asset": "match/discard-contrast",
+    "after": "discard-lesson",
+    "impact": 75,
+    "hypothesis": "Bring back the round four discard beside the enacted blue as Claude-3 teases GPT-2. Preserve the lesson audio and duration. Check whether viewers can explain the joke."
+  },
+  {
+    "id": "discard-seated",
+    "asset": "match/discard-seated",
+    "after": "discard-contrast",
+    "impact": 76,
+    "hypothesis": "Seat each card beside its president and label their actions. Can viewers identify who threw blue away? One render, identical sound."
+  },
+  {
+    "id": "discard-cold",
+    "asset": "match/discard-cold",
+    "after": "discard-seated",
+    "impact": 79,
+    "hypothesis": "Introduce the table norm before the violation. Test a 44 second 3D match with a tactical replay and two spoken reveals."
+  },
+  {
+    "id": "discard-straight",
+    "asset": "match/discard-straight",
+    "after": "discard-cold",
+    "impact": 80,
+    "hypothesis": "Move the same Nobody bins blue line back into chronological order and drop the flashback cue. Test opening clarity and interest."
+  },
+  {
     "id": "discard-cover",
     "asset": "match/discard-cover",
     "after": "discard-table",

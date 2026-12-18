@@ -29,6 +29,9 @@ interface Film {
     mode: string;
     clock: number;
     fps: number;
+    lesson?: boolean;
+    contrast?: boolean;
+    seated?: boolean;
     timeline: Cue[];
     result: number;
     kinetic: boolean;
@@ -36,7 +39,9 @@ interface Film {
     omitted: number[];
     references: number[];
 }
-const exchanges = [361, 367, 386, 407, 766];
+function exchangeOrder(lesson = false) {
+    return [361, 367, 386, lesson ? 468 : 407, 766];
+}
 export function verifyDiscard(film: Film, game: Game) {
     const visible = game.events.filter((event) => event.visibility.scope === 'public');
     function event(seq: number, type: string) {
@@ -52,8 +57,15 @@ export function verifyDiscard(film: Film, game: Game) {
     }
     assert.deepEqual(
         film.timeline.map((c) => c.seq),
-        exchanges,
+        exchangeOrder(film.lesson),
     );
+    if (film.lesson) {
+        const claim = event(467, 'secret-hitler.claim');
+        assert.equal(claim.playerId, 'Claude-3');
+        assert.equal(claim.claim, 'FFL\u2192FL');
+        assert.equal(event(460, 'secret-hitler.policy').chancellor, 'Claude-2');
+        assert(film.references.includes(467));
+    }
     for (const cue of film.timeline) {
         const speech = event(cue.seq, 'player.spoke');
         assert.equal(speech.text, cue.text);
@@ -91,6 +103,10 @@ export function stageDiscard(asset: string, line: (seq: number, game: Game) => R
         for (let i = 0; i < Math.round(seconds * rate); i++) track.push(0);
     }
     pause(0.24);
+    const seated = asset.endsWith('-seated');
+    const contrast = seated || asset.endsWith('-contrast');
+    const lesson = contrast || asset.endsWith('-lesson');
+    const exchanges = exchangeOrder(lesson);
     const timeline: Cue[] = [];
     for (const seq of exchanges) {
         const { id, words, text, playerId } = line(seq, game);
@@ -98,7 +114,19 @@ export function stageDiscard(asset: string, line: (seq: number, game: Game) => R
         assert.match(id, /^[a-f0-9]{24}$/);
         const bytes = execFileSync(
             'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',
-            ['-v', 'error', '-i', 'data/voice/' + id + '.mp3', '-ar', String(rate), '-ac', '1', '-f', 'f32le', '-'],
+            [
+                '-v',
+                'error',
+                '-i',
+                'data/voice/' + id + '.mp3',
+                '-ar',
+                String(rate),
+                '-ac',
+                '1',
+                '-f',
+                'f32le',
+                '-',
+            ],
             { maxBuffer: 6000000 },
         );
         const audio = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
@@ -117,11 +145,15 @@ export function stageDiscard(asset: string, line: (seq: number, game: Game) => R
         audio.forEach((sample) => track.push((0.8 * sample) / peak));
     }
     const result = track.length / rate;
-    const coda = asset.endsWith('-cover');
+    const coda = lesson || asset.endsWith('-cover');
     pause(coda ? 7.6 : 4.2);
     const references = [353, 460, 735, 767, 785];
     if (coda) references.splice(4, 0, 777);
+    if (lesson) references.push(467);
     const film: Film = {
+        lesson,
+        contrast,
+        seated,
         source,
         clock: track.length / rate,
         fps: 24,
@@ -165,7 +197,8 @@ export function drawDiscard(frame: number, film: Film) {
     const age = time - cue.start;
     const ending = time - film.result;
     const decision = cue.seq === 766;
-    const fifth = cue.seq === 407;
+    const lesson = cue.seq === 468;
+    const fifth = lesson || cue.seq === 407;
     const red = '#d74542',
         blue = '#1977b9',
         cream = '#fff1ce',
@@ -193,9 +226,11 @@ export function drawDiscard(frame: number, film: Film) {
     label(
         decision
             ? 'ROUND 8    •    BLUE 3    RED 5'
-            : fifth
-              ? 'ROUND 5    •    BLUE 3    RED 2'
-              : 'ROUND 4    •    BLUE 2    RED 2',
+            : cue.seq === 407
+              ? 'ROUND 5    /    BLUE 2    RED 2'
+              : lesson
+                ? 'ROUND 5    •    BLUE 3    RED 2'
+                : 'ROUND 4    •    BLUE 2    RED 2',
         742,
         30,
         20,
@@ -209,13 +244,15 @@ export function drawDiscard(frame: number, film: Film) {
               ? 'GPT-4 eliminates GPT-2'
               : decision
                 ? 'Find Hitler to win. One more red loses.'
-                : fifth
-                  ? 'Claude-3 remembers the discard.'
-                  : cue.seq === 386
-                    ? 'GPT-2 says GPT-1 is Liberal.'
-                    : cue.seq === 367
-                      ? 'Was red really forced?'
-                      : 'GPT-2’s account of the draw';
+                : lesson
+                  ? 'Same claimed draw. Different discard.'
+                  : fifth
+                    ? 'Claude-3 remembers the discard.'
+                    : cue.seq === 386
+                      ? 'GPT-2 says GPT-1 is Liberal.'
+                      : cue.seq === 367
+                        ? 'Was red really forced?'
+                        : 'GPT-2’s account of the draw';
     const ease = (n: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, n)));
     const beat = (start: number, end: number) => ease((time - start) / 0.22) - ease((time - end) / 0.27);
     const toss = ease((time - 2.48) / 0.85);
@@ -224,7 +261,12 @@ export function drawDiscard(frame: number, film: Film) {
     const replay = beat(16.58, 18.52);
     const transition = film.kinetic && fifth && age > cue.duration;
     const cover = film.coda && ending >= 4.25;
-    label(cover ? 'And the player GPT-2 cleared?' : transition ? 'Three red policies later…' : title, 480, 101, 31);
+    label(
+        cover ? 'And the player GPT-2 cleared?' : transition ? 'Three red policies later…' : title,
+        480,
+        101,
+        31,
+    );
     const left = decision ? 'GPT-4' : fifth ? 'Claude-3' : 'Claude-1';
     const right = 'GPT-2';
     function player(name: string, x: number) {
@@ -235,7 +277,9 @@ export function drawDiscard(frame: number, film: Film) {
             const side = x < 480 ? 1 : -1;
             const listener = x > 480;
             const worry = film.coda && decision && !listener ? beat(49.5, 58.63) : 0;
-            const alarm = listener ? beat(17.49, 18.95) + beat(40.65, 42.24) + beat(51.45, 54.75) : objection + worry;
+            const alarm = listener
+                ? beat(17.49, 18.95) + beat(40.65, 42.24) + beat(51.45, 54.75)
+                : objection + worry;
             const accuse = listener
                 ? beat(7.2, 9.45) + beat(26.1, 27.8)
                 : beat(16.23, 17.9) + beat(22, 24.1) + beat(55.6, 58.25);
@@ -264,7 +308,8 @@ export function drawDiscard(frame: number, film: Film) {
             }
             disc(0, 61, ink);
             const blink = Math.max(0, 1 - Math.abs(((time + side * 0.62) % 3.65) - 0.2) / 0.12);
-            const talking = active && cue.words.some((word) => word.startMs <= age * 1000 && word.endMs >= age * 1000);
+            const talking =
+                active && cue.words.some((word) => word.startMs <= age * 1000 && word.endMs >= age * 1000);
             const smirk = (!listener && fifth ? beat(39.42, 42.48) + beat(45.26, 48.12) : 0) + triumph;
             for (const eye of [-1, 1]) {
                 const eyeX = eye * 22 + side * (9 - 7 * peek);
@@ -312,7 +357,58 @@ export function drawDiscard(frame: number, film: Film) {
         ctx.restore();
     }
     const discarded = cue.seq !== 361 || age > 2.4;
-    if (film.kinetic && ending < 0) {
+    if (lesson) {
+        // Show the president's public account, then the enacted policy.
+        const discardRed = ease((age - 2.28) / 1.06);
+        const chooseBlue = ease((age - 6.39) / 0.98);
+        const gentle = ease((age - 15.7) / 1.72);
+        ctx.save();
+        ctx.globalAlpha = 1 - discardRed;
+        card(350 - discardRed * 62, 228 + discardRed * 82, false, -0.15 - discardRed);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = 1 - chooseBlue;
+        card(480 - 69 * discardRed, 228, false, -0.08);
+        ctx.restore();
+        ctx.save();
+        const compare = film.contrast ? ease((age - 9.8) / 0.72) : 0;
+        if (compare > 0) {
+            ctx.save();
+            ctx.globalAlpha = compare;
+            ctx.translate(film.seated ? 577 : 389, 154 + 74 * compare);
+            ctx.rotate(-0.14);
+            card(0, 0, true, 0);
+            box(-67, -18, 134, 36, 5, '#932f35');
+            label('DISCARDED', 0, 0, 19);
+            ctx.restore();
+        }
+        ctx.translate(
+            610 - 53 * discardRed - 77 * chooseBlue + (film.seated ? -97 : 91) * compare,
+            228 - 12 * gentle,
+        );
+        ctx.rotate(0.12 * (1 - chooseBlue) + 0.15 * Math.sin(Math.PI * gentle));
+        ctx.scale(1 + 0.1 * gentle, 1 + 0.1 * gentle);
+        card(0, 0, true, 0);
+        ctx.restore();
+        if (compare > 0.5 && film.seated) {
+            label('PASSED BLUE', 383, 348, 21, gold);
+            label('BINNED BLUE', 577, 348, 21, gold);
+        } else if (compare > 0.5) {
+            label('GPT-2 / ROUND 4', 389, 348, 18, gold);
+            label('CLAUDE-3 / ROUND 5', 571, 348, 18, gold);
+        } else
+            label(
+                age < 3.35
+                    ? 'CLAUDE-3 / CLAIMED DRAW'
+                    : age < 6.93
+                      ? 'CLAUDE-2 GETS A CHOICE'
+                      : 'CLAUDE-2 PLAYED BLUE',
+                480,
+                353,
+                20,
+                gold,
+            );
+    } else if (film.kinetic && ending < 0) {
         const gather = cue.seq === 386 ? ease(age / 0.6) : fifth || decision ? 1 : 0;
         const reminder = decision ? ease((age - 1.4) / 0.47) : 0;
         const redX = 414 - 99 * pass + 74 * gather;

@@ -579,6 +579,24 @@ const pairs: Pair[] = [
         question: 'What is GPT-4 planning to do and which cue makes the disagreement easier to follow?',
     },
     {
+        ids: ['discard-cold', 'discard-straight'],
+        start: 0,
+        duration: 11,
+        question: 'What did GPT-2 do and why is Claude upset? Which opening makes you want to stay for the resolution?',
+    },
+    {
+        ids: ['discard-contrast', 'discard-seated'],
+        start: 43,
+        duration: 10,
+        question: 'Which player discarded blue and which passed it on? Which shot makes that easier to tell?',
+    },
+    {
+        ids: ['discard-lesson', 'discard-contrast'],
+        start: 43,
+        duration: 10,
+        question: 'What is Claude-3 teasing GPT-2 about? Which version lets the joke land more clearly?',
+    },
+    {
         ids: ['discard-cover', 'discard-feature'],
         start: 38.8,
         duration: 9,

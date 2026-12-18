@@ -1005,3 +1005,15 @@ The producer prefers the shared glance and voting labels but those labels last o
 With the worker idle, run `node studio/loop.mjs --probe` to check eligibility and `node studio/loop.mjs` to process the next eligible experiment. The seer-together producer review and word-pond-call baseline lead to word-spectrum. Its producer review unlocks word-low-five. Completed runs are deduplicated.
 
 Compare 42.65–46.05 in the archive MP4s. Both staged 20 fps inserts retain the baseline audio. The revision changes gaze, palm orientation and the losing team's response together. Producer preference is exploratory pending independent screening. Return to word-pond-call for the original board finish.
+
+### Gently. With love.
+
+Run `node studio/loop.mjs --probe` then `node studio/loop.mjs` with the worker idle. After discard-cover the slate orders discard-lesson, discard-contrast and discard-seated. Each uses the cached public performances and one local browser render. See match/discard-*.json for omissions and timings. Return to discard-cover to restore the coupon joke. Its historical render showed the third blue too early at nomination 407. Rebuilding now uses the pre-policy score for that line.
+
+The lesson replaces 407 with 468 after policy 460. Claude-3 claims to have passed a choice (467), Claude-2 enacted blue. Compare the same audio at 43–53 seconds with one card, chronological order or seat order. The last also changes labels, so the effect of placement alone is unknown. The slate explicitly encodes this sequence. Producer feedback motivated the variants, independent screening is separate.
+
+### Nobody bins blue
+
+The slate follows discard-seated with discard-cold and discard-straight. Keep both discard-verdict and discard-seated and their cycle reports. The binEdit function verifies their hashes and the public speech, uses frame ranges [first,last) at 24 fps, then records source IDs, cuts and the shifted host cues. The opener moves one excerpt of event 367 ahead of 361. Both versions return to the same investigation claim at frame 183. The 2D replay is an editorial comparison of claims. No participant heard the host.
+
+Use node studio/loop.mjs --probe and node studio/loop.mjs when idle. For an isolated preview run node --input-type=module -e "import {renderBin} from './src/scripts/studio-bin.ts';renderBin('match/preview-cold')" and use preview-straight for the other order. Use unique preview paths so the worker cannot pick up an earlier draft. The stale preview rejection is preserved in cycles/discard-cold/failed-stale-preview.json. Roll back by selecting either parent in the dashboard.
