@@ -1,3 +1,4 @@
+import { chamberEdit, renderChamber, closeEdit, renderClose } from '../src/scripts/studio-chamber.ts';
 import { binEdit, renderBin, gentleEdit, renderGentle } from '../src/scripts/studio-bin.ts';
 import { renderSpectrum, spectrumEdit } from '../src/scripts/studio-spectrum.ts';
 import { renderPactRoom, pactRoomEdit, callbackEdit, renderCallback } from '../src/scripts/studio-pact-room.ts';
@@ -87,6 +88,8 @@ function evaluate(task) {
     else if (['seer-table','seer-ballots','seer-split'].includes(task.id)) assert.deepEqual(edl,showEdit(line,task.baseline,task.id !== 'seer-table',task.id === 'seer-split'));
     else if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) assert.deepEqual(edl, doubleEdit(line,task.baseline,task.id !== 'seer-cold',task.id === 'seer-grip'));
     else if (['seer-three','seer-count'].includes(task.id)) assert.deepEqual(edl, retortEdit(line,task.baseline,task.id === 'seer-count'));
+    else if (task.id === 'divide-focus') assert.deepEqual(edl, closeEdit());
+    else if (task.id === 'divide-chamber') assert.deepEqual(edl, chamberEdit());
     else if (task.id === 'divide-relief-room') verifyRelief(file, task.baseline);
     else if (['word-pond-close', 'word-pond-call'].includes(task.id)) verifyPond(file, task.baseline);
     else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
@@ -196,7 +199,7 @@ function evaluate(task) {
     else if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
-        if (task.id === 'divide-relief-room') {
+        if (['divide-focus','divide-chamber','divide-relief-room'].includes(task.id)) {
             const event = game.events.find(e => e.seq === shot.seq && e.visibility.scope === 'public');
             assert(event && (event.data.voterId ?? event.data.playerId) === shot.role);
             assert((event.data.reason ?? event.data.text).includes(shot.text));
@@ -321,6 +324,8 @@ async function work(task) {
                     else if (['seer-table','seer-ballots','seer-split'].includes(task.id)) renderTableShow(root+task.asset,line,task.baseline);
                     else if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) renderDouble(root + task.asset,line,task.baseline);
                     else if (['seer-three','seer-count'].includes(task.id)) renderRetort(root + task.asset,line,task.baseline);
+                    else if (task.id === 'divide-focus') renderClose(root + task.asset);
+                    else if (task.id === 'divide-chamber') renderChamber(root + task.asset);
                     else if (task.id === 'divide-relief-room') renderRelief(root + task.asset, task.baseline);
                     else if (['word-pond-close', 'word-pond-call'].includes(task.id)) renderPond(root + task.asset, task.baseline);
                     else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))

@@ -77,6 +77,20 @@ const pairs: Pair[] = [
         question: 'How did GPT-1 defend the claim? What did Claude-1 leave out, and which retort landed better?',
     },
     {
+        ids: ['divide-chamber', 'divide-focus'],
+        start: 4,
+        duration: 23,
+        requiresAudio: true,
+        question: 'Who defended whom, and who has the final decision? Which cut makes that easier to follow?',
+    },
+    {
+        ids: ['divide-relief-room', 'divide-chamber'],
+        start: 17,
+        duration: 22,
+        requiresAudio: true,
+        question: 'What made the last result surprising given the vote? Which version makes that easier to see?',
+    },
+    {
         ids: ['divide-alibi', 'divide-relief-room'],
         start: 29,
         duration: 10,

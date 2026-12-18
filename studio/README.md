@@ -1031,3 +1031,11 @@ The paired reviewer uses node src/scripts/studio-comparisons.ts --next SESSION w
 Every third accepted pass favors a reverse order. Within a tier, rotate across source sets, starting with the least recently reviewed. Most fresh slots favor recent listening tests. One fresh slot in four admits older work across modalities. A double feature has its own source set. The order is independent of preference, scores and file names. Only accepted passes advance the rotation. Observations of previously seen work still need disclosure.
 
 The producer checked anonymous files for the 17–28 second discard comparison. Both sides had two 5.5 second WAVs and frame sheets. The independent reviewer must listen and make their own judgment. A single-film review cannot settle this comparison. Track pending listening pairs and source diversity in the digest.
+
+### Four against three
+
+The worker processes divide-chamber after divide-relief-room, then divide-focus after divide-chamber. On an idle worker, node studio/loop.mjs --probe lists eligible work and node studio/loop.mjs runs pending work. Both use the existing split ballot recording. The source replay c84d2380 records the election at 537, the elimination at 767 and the winning seats at 785. Check the public vote reasons at 532 and 533. The host and staged gestures belong to the edit.
+
+The 12 fps Blender inserts use the shared seat rig with OptiX denoising. The frame cache under exports/studio/chamber is keyed by pose data and both Blender scripts. The first denoiser configuration took about 12 seconds per frame. Its partial cache is separate from the faster retry. Camera and hand timing live in src/scripts/studio-chamber.ts. The renderer applies the poses in studio/chamber.py.
+
+Compare the seat grid with the ensemble at 0–5.25, 18–22 and 36.5–39.04 seconds. Then compare the ensemble with the tighter coverage at 5.25–10.67 and 22–26.17 seconds. The middle experiment retains an extra frame after the soundtrack. The tighter edit trims to the original 937 frames, retains the original AAC packets and masks old board fragments at the edges of the ballot booth. Use divide-relief-room as the rollback.

@@ -175,6 +175,20 @@
     "hypothesis": "Replace the flat replay with a 12 fps staged card demonstration and reaction. Preserve all speech and cuts around it. Check game comprehension, physical contact and whether the silent reaction carries the joke."
   },
   {
+    "id": "divide-chamber",
+    "asset": "archive/divide-chamber",
+    "after": "divide-relief-room",
+    "impact": 82,
+    "hypothesis": "Keep seven model seats fixed across introduction, simultaneous vote and victory. Does seeing the four yes votes become a single GPT winner clarify the reversal? One local 12 fps preview."
+  },
+  {
+    "id": "divide-focus",
+    "asset": "archive/divide-focus",
+    "after": "divide-chamber",
+    "impact": 83,
+    "hypothesis": "Stay with GPT-2 as he vouches for GPT-1, then push toward GPT-4 before the elimination. Hold audio and original frame count. Test if the single winner feels earned."
+  },
+  {
     "id": "discard-cover",
     "asset": "match/discard-cover",
     "after": "discard-table",
