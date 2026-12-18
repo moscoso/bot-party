@@ -328,7 +328,8 @@ export function drawAlibi(frame: number, film: Film) {
 }
 
 export function composeAlibi(asset: string) {
-    const followCamera = asset === 'match/alibi-focus';
+    const evidence = asset === 'match/alibi-evidence';
+    const followCamera = evidence || asset === 'match/alibi-focus';
     const hosted = followCamera || asset === 'match/alibi-fall';
     assert(hosted || asset === 'match/alibi-night');
     const root = 'exports/studio/match/';
@@ -338,13 +339,22 @@ export function composeAlibi(asset: string) {
     const game: Game = JSON.parse(readFileSync('data/games/' + source + '.json', 'utf8'));
     verifyAlibi(film, game);
     const count = Math.floor(film.reveal * 12);
-    const folder = root + 'alibi-night/';
+    const folder = root + (evidence ? 'alibi-evidence/' : 'alibi-night/');
     const frame = (index: number) => folder + String(index).padStart(4, '0') + '.jpg';
     if (!existsSync(frame(count - 1))) {
         assert.equal(readFileSync('exports/studio/worker.lock', 'utf8').trim(), String(process.pid));
         execFileSync(
             'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
-            ['-b', '--factory-startup', '--python-exit-code', '1', '--python', 'studio/alibi-stage.py', '--', 'all'],
+            [
+                '-b',
+                '--factory-startup',
+                '--python-exit-code',
+                '1',
+                '--python',
+                'studio/alibi-stage.py',
+                '--',
+                evidence ? 'evidence' : 'all',
+            ],
             { timeout: 360000, windowsHide: true, maxBuffer: 3000000 },
         );
     }
@@ -450,6 +460,15 @@ export function composeAlibi(asset: string) {
               label('Claude-1   /   Opus 5-5', 'w-tw-14', 10, 0, 45, 17, 'd2b3ff'),
           ];
     const prompts = [
+        ...(evidence
+            ? [
+                  [2.17, 5.33],
+                  [29.58, 31.33],
+              ].flatMap(([start, end]) =>
+                  [328, 480, 633].map((x, index) => label(String(index + 1), x + '-tw/2', 192, start, end, 28)),
+              )
+            : []),
+        ...(evidence ? [label('CLAUDE-3 CLAIMS', center, 45, 2.17, 5.33, 22, 'ffcd70')] : []),
         label('WEREWOLF    /    FIND THE WOLF', center, 251, 0, 2.14),
         label('One Seer card in the entire deck', center, 335, 2.16, 5.33, 25),
         label('A SEER IN THE CENTER TOO?', center, 238, 5.34, 7.32),

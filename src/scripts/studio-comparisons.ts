@@ -100,6 +100,12 @@ const pairs: Pair[] = [
             'Which version makes the spy’s first answer more entertaining? What did the picture add or give away?',
     },
     {
+        ids: ['alibi-focus', 'alibi-evidence'],
+        start: 0,
+        duration: 9,
+        question: 'Which cards did the first speaker claim to check? What, if anything, has the game confirmed?',
+    },
+    {
         ids: ['alibi-trap', 'alibi-night'],
         start: 13,
         duration: 10,

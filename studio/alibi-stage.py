@@ -2,6 +2,7 @@
 import json
 import math
 import runpy
+import shutil
 import sys
 from pathlib import Path
 
@@ -19,6 +20,9 @@ root = Path("exports/studio")
 film = json.loads((root/"match/alibi-trap.json").read_text())
 ending = options == ["ending"]
 output = root/("match/alibi-ending" if ending else "match/alibi-night")
+evidence = options == ["evidence"]
+if evidence:
+    output = root/"match/alibi-evidence"
 output.mkdir(exist_ok=True)
 scene.cycles.samples = 3
 scene.cycles.denoiser = "OPTIX"
@@ -60,9 +64,11 @@ for i in range(-12,13):
 for i in range(35):
     joint((((i*17)%37-18)*0.25,2.2,1.1+(i*29%41)*0.052),0.011 if i%3 else 0.019,moon)
 joint((-1.06,2.02,1.94),0.32,moon)
+card_faces = []
+lit_card = surface("Claim", (1,0.45,0.035), 0.24, 1.3)
 for i in [-1,0,1]:
     block((0.57*i,-1.28,0.042),(0.5,0.68,0.037),copper,0.018)
-    block((0.57*i,-1.28,0.062),(0.46,0.64,0.016),purple,0.008)
+    card_faces.append(block((0.57*i,-1.28,0.062),(0.46,0.64,0.016),purple,0.008))
     for k in range(4):
         edge=block((0.57*i+0.095*math.sin(k*math.pi/2),-1.28+0.095*math.cos(k*math.pi/2),0.075),
                    (0.19,0.016,0.009),moon,0.004)
@@ -119,7 +125,7 @@ def perform(seat, name, t, cue):
     for sign,shoulder,upper,elbow,lower,hand in seat.arms:
         lift=claim*(1 if direction==sign else 0.26)
         lift+=triumph*(1.42+0.28*math.sin(t*8.6))
-        point=down if sign==direction and not center and speaking else 0
+        point=down if sign==direction and not center and speaking and not evidence else 0
         shoulder.location=seat.body.location+Vector((sign*0.44,0,0.56))
         hand.location=Vector((position+sign*(0.37+lift*0.17+point*0.43),-0.64-lift*0.18-point*0.29,0.127+lift*0.5+point*0.05))
         hand.rotation_euler=(lift*0.48,sign*lift*0.27,sign*(lift*0.76+point*0.67))
@@ -127,11 +133,19 @@ def perform(seat, name, t, cue):
         segment(upper,shoulder.location,elbow.location)
         segment(lower,elbow.location,hand.location)
 
+def overhead(t):
+    return 2.16<=t<5.33 or 29.54<=t<31.31
+
+
 def frame_at(t):
     cue=next((c for c in reversed(film["timeline"]) if c["start"]<=t),film["timeline"][0])
     for seat,name in [(left,"Claude-3"),(middle,"GPT-4"),(right,"Claude-1")]:
         perform(seat,name,t,cue)
-    if 2.16<=t<5.33 or 29.54<=t<31.31:
+    if overhead(t):
+        if evidence:
+            # Illuminate the claimed pair as each number is spoken. Never turn a card over.
+            for face, start in zip(card_faces[1:], (3.80, 4.21)):
+                face.active_material = lit_card if t >= start else purple
         camera.location=(0,-3.0,3.92)
         target=(0,-1.22,0)
         lens=42
@@ -157,11 +171,14 @@ def frame_at(t):
 if ending:
     frames=range(math.floor(film["reveal"]*12),math.ceil(film["clock"]*12))
 else:
-    frames=range(math.floor(film["reveal"]*12)) if options==["all"] else map(int,options)
+    frames=range(math.floor(film["reveal"]*12)) if options==["all"] or evidence else map(int,options)
 for number in frames:
     if (root/"STOP").exists():
         raise SystemExit("Cancelled")
     target=output/f"{number:04d}.jpg"
+    if evidence and not overhead(number/12):
+        shutil.copyfile(root/"match/alibi-night"/target.name, target)
+        continue
     if options==["all"] and target.exists():
         continue
     frame_at(number/12)

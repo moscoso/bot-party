@@ -372,3 +372,5 @@ In a fresh output workspace with the local speech cache, run node studio/loop.mj
     tts-server/.venv/Scripts/python.exe studio/perform.py alibi
 
 Resume node studio/loop.mjs through alibi-night, alibi-fall and alibi-focus. Completed cycles are skipped. Compare trap and night for staging with identical audio. Fall adds the host and reaction ending. Focus changes camera labels. Retain the quiet version for comparison. These are 12 fps previews. Producer screening found a misleading hand position near card one at 4.5s and voice drift by 24s. Test consistent casting and numbered props before final rendering.
+
+The alibi-evidence cycle follows focus. The worker runs studio/alibi-stage.py with the evidence argument under its GPU lock. It copies unchanged night frames and renders only the two overhead shots. Compare at 3.4–5.6s and 29.4–31.5s. The light marks a public claim from event 196, never a verified role. Revert to focus in the player if viewers read it as confirmation.

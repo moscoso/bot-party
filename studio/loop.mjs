@@ -184,7 +184,7 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (["match/alibi-night","match/alibi-fall","match/alibi-focus"].includes(task.asset)) {
+                    if (["match/alibi-night","match/alibi-fall","match/alibi-focus","match/alibi-evidence"].includes(task.asset)) {
                         composeAlibi(task.asset);
                     } else if (task.asset.startsWith("match/alibi-")) {
                         await encode(root + task.asset, stageAlibi(task.asset,cache), drawAlibi);
