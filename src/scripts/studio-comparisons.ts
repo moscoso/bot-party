@@ -14,6 +14,18 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['target-quiet', 'target-objection'],
+        start: 24,
+        duration: 6,
+        question: 'Who was eliminated? What did the two players do after the decision, and what stayed with you?',
+    },
+    {
+        ids: ['target-knock', 'target-quiet'],
+        start: 23,
+        duration: 7,
+        question: 'What did you learn about the players after the stamp? Was the result clear?',
+    },
+    {
         ids: ['target-warning', 'target-stage'],
         start: 8,
         duration: 21,

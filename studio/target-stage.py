@@ -70,6 +70,10 @@ def place_hand(seat, position, amount):
         rig["segment"](lower, elbow.location, hand.location)
         return hand
 
+verdict = None
+if "signs" in frames[0]:
+    verdict = runpy.run_path("studio/target-verdict.py")["build_verdict"](rig, claude)
+
 for frame in frames:
     if Path("exports/studio/STOP").exists():
         raise SystemExit("Cancelled")
@@ -82,6 +86,8 @@ for frame in frames:
     pointer.hide_render = amount < .05
     pointer.scale.x = max(.01, amount)
     pointer.location = hand.location+Vector((.09+.15*amount, -.06, 0))
+    if verdict:
+        verdict(frame)
     camera.location = frame["camera"]
     rig["aim"](camera, frame["aim"])
     camera.data.lens = 42

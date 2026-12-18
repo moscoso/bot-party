@@ -747,3 +747,16 @@ node src/scripts/studio-digest.ts
 The first pass rendered 175 frames. The late lift reuses 118 and replaces 57. Use --edit with the desired variant to reuse its frames. The first lift held still for about three seconds. The late lift gets a glance from Claude before GPT brings down the stamp at 25.08s. A one-frame return to the previous desk at 25.33s was removed. Compare archive/target-warning and archive/target-stage with identical audio, or watch target-late/comparison.mp4 with the staged shot below. Compare archive/target-stage and archive/target-knock for the sound alone. Both use the same encoded picture. The latter pair requires listening notes. The earlier target-strike mix is rejected because the ending exceeded full scale when one input ended. Padding the effect and checking decoded host energy prevents that regression.
 
 Producer preference is the later stamp with sound. The staged acting, synthetic voices and sound do not establish real emotions. Review sampled visual frames and audio, including the moment of contact, before drawing conclusions. The grip is rigid, and the reveal still cuts to graphics. Independent evaluation pending.
+
+### One last objection
+
+Use the target-knock archive and the last pose in target-late/acting.json from the stamp experiment. The earlier hinge tests use no flag or --out. The final sliding sign comparison uses these commands.
+
+```powershell
+node src/scripts/studio-target-verdict.ts --control
+node src/scripts/studio-target-verdict.ts --objection
+node src/scripts/studio-target-review.ts --endings
+node src/scripts/studio-digest.ts
+```
+
+Only the final 58 Blender poses change from the previous film. Endgame roles from public events 777 and 778 are brought forward after execution 676. The earlier flat signs were legible before they flipped. Sliding signs now emerge from the desk, with extra room below the lettering. Both final editions preserve the same encoded audio and use matching camera, signs, stamp and GPT poses. Claude's objection gesture and display cutoff are staged. They are not a claim that Claude tried to speak after elimination. The visual punchline test is the combination of hand and face. Compare target-objection/comparison.mp4 under exports/studio with quiet above and interrupted below. The producer prefers the briefly suspended finger at 27.79s. Independent passes pending.

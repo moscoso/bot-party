@@ -12,6 +12,8 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['target-objection', 'target-objection', 'Does a silent interrupted objection add a payoff to the elimination?'],
+    ['target-quiet', 'target-quiet', 'Do in-room signs convey the roles and the immediate result?'],
     ['target-stage', 'target-stage', 'Does a visible reaction and a stamp clarify the reversal?'],
     ['target-knock', 'target-knock', 'Does a contact sound make the decision land more clearly?'],
     ['target-warning', 'target-warning', 'Does advance knowledge of the execution power make the threat funnier?'],
@@ -97,6 +99,20 @@ export function registerPreview(name: string) {
             return item.data;
         };
         const early = id !== 'target-surprise';
+        if (id === 'target-objection' || id === 'target-quiet') {
+            const parent = read(root + 'cycles/target-knock/report.json');
+            assert.equal(edit.base, root + parent.asset);
+            assert.equal(hash(edit.base + '.mp4'), parent.sha256);
+            assert.equal(hash(edit.base + '.json'), parent.editHash);
+            assert.deepEqual(edit.cues, read(edit.base + '.json').cues);
+            assert.equal(edit.ending.start, 609 / 24);
+            assert.equal(edit.ending.gag, id === 'target-objection');
+            assert.equal(edit.ending.objectionCut, true);
+            assert.equal(publicRecord(777).playerId, 'GPT-1');
+            assert.equal(publicRecord(778).playerId, 'Claude-1');
+            const audio = (path: string) => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+            assert(audio(file).equals(audio(edit.base + '.mp4')));
+        }
         if (id === 'target-stage' || id === 'target-knock') {
             const baseline = read(root + 'cycles/target-warning/report.json');
             assert.equal(edit.base, root + baseline.asset);
