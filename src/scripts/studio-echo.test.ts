@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { findEcho } from './studio-echo';
+import { findEcho, visibleBoards, remainingWord } from './studio-echo';
 
 function example() {
     const events: Parameters<typeof findEcho>[0]['events'] = [];
@@ -35,4 +35,22 @@ it('abstains when the finish is incomplete or the guesser changed', () => {
     const partial = example();
     partial.events.pop();
     expect(findEcho(partial)).toBeUndefined();
+});
+it('hides unrevealed colors and requires a public post-win grid for the answer', () => {
+    const game = example();
+    const story = findEcho(game)!;
+    const cells = Array.from({ length: 25 }, (_, index) => ({
+        text: 'card' + index,
+        revealed: index !== 0,
+        color: 'red',
+    }));
+    game.events.unshift({ seq: 0, type: 'board.grid', visibility: { scope: 'public' }, data: { cells } });
+    expect(visibleBoards(game, story.beats)[0].cells[0]).toEqual({ text: 'card0' });
+    story.beats.filter((b) => b.word).forEach((b) => (b.remaining = { red: 1, blue: 0 }));
+    expect(remainingWord(game, story)).toBeUndefined();
+    const grid = { seq: 9.5, type: 'board.grid', visibility: { scope: 'private' }, data: { cells } };
+    game.events.push(grid);
+    expect(remainingWord(game, story)).toBeUndefined();
+    grid.visibility.scope = 'public';
+    expect(remainingWord(game, story)?.word).toBe('card0');
 });

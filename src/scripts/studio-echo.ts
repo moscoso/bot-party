@@ -15,6 +15,7 @@ interface Event {
         word?: string;
         outcome?: string;
         winner?: string;
+        cells?: { text: string; revealed: boolean; color?: string }[];
         remaining?: { red: number; blue: number };
     };
 }
@@ -48,6 +49,8 @@ interface Cue extends Beat {
     id: string;
 }
 interface Film extends Story {
+    answer?: ReturnType<typeof remainingWord>;
+    boards?: ReturnType<typeof visibleBoards>;
     concise?: boolean;
     timeline: Cue[];
     fps: number;
@@ -142,7 +145,8 @@ export function echoTrials(voice: Voice, directory = 'data/games') {
             hypothesis:
                 'Follow a missed guess into a later hit through repeated language. Preserve the opponent response and final result. Cached speech only.',
         });
-        if (trimCelebration(story.beats).length < story.beats.length) {
+        const trimmed = trimCelebration(story.beats);
+        if (trimmed.length < story.beats.length) {
             trials.push({
                 id: id + '-cut',
                 asset: 'archive/' + id + '-cut',
@@ -153,8 +157,75 @@ export function echoTrials(voice: Voice, directory = 'data/games') {
                     'Cut the early duplicate celebration and show the missed word beside the later hit. Keep the original reactions and match result.',
             });
         }
+        if (
+            game.events.some(
+                (e) =>
+                    e.type === 'board.grid' &&
+                    e.visibility.scope === 'public' &&
+                    e.seq < trimmed[0].seq &&
+                    e.data.cells?.length === 25,
+            )
+        ) {
+            trials.push({
+                id: id + '-board',
+                asset: 'archive/' + id + '-board',
+                story,
+                after: trimmed.length < story.beats.length ? id + '-cut' : id,
+                impact: 78,
+                hypothesis:
+                    'Show the available words before each public reveal and compare match-point readability with the single-card cut. Use cached speech.',
+            });
+            if (remainingWord(game, story))
+                trials.push({
+                    id: id + '-answer',
+                    asset: 'archive/' + id + '-answer',
+                    story,
+                    after: id + '-board',
+                    impact: 79,
+                    hypothesis:
+                        'Once the winner is shown, compare the last neutral guess with the missing word in the public endgame grid.',
+                });
+        }
     }
     return trials;
+}
+
+export function remainingWord(game: Game, story: Story) {
+    const winningGuess = story.beats.at(-1)!;
+    const miss = story.beats.filter((b) => b.outcome === 'neutral' && b.team !== story.winner).at(-1);
+    if (!miss?.word || !winningGuess.reveal || !winningGuess.remaining) return;
+    const team = story.winner === 'red' ? 'blue' : 'red';
+    if (winningGuess.remaining[team] !== 1 || miss.remaining?.[team] !== 1) return;
+    const grid = game.events
+        .filter(
+            (e) =>
+                e.type === 'board.grid' &&
+                e.visibility.scope === 'public' &&
+                e.seq > winningGuess.reveal! &&
+                e.seq < story.result,
+        )
+        .at(-1);
+    const left = grid?.data.cells?.filter((c) => !c.revealed && c.color === team);
+    if (grid && left?.length === 1) return { seq: grid.seq, team, word: left[0].text, miss: miss.word };
+}
+
+// Copy the public board as it stood before each line. Never put a face-down
+// color in the performance timeline, even if an older replay includes it.
+export function visibleBoards(game: Game, beats: Beat[]) {
+    const grids = game.events.filter(
+        (e) => e.type === 'board.grid' && e.visibility.scope === 'public' && e.data.cells?.length === 25,
+    );
+    return beats.map((beat) => {
+        const grid = grids.filter((e) => e.seq < beat.seq).at(-1);
+        if (!grid?.data.cells) throw Error('Missing public grid');
+        return {
+            seq: grid.seq,
+            cells: grid.data.cells.map((cell) => ({
+                text: cell.text,
+                ...(cell.revealed ? { color: cell.color ?? 'neutral' } : {}),
+            })),
+        };
+    });
 }
 
 function trimCelebration(beats: Beat[]) {
@@ -175,6 +246,8 @@ export function verifyEcho(film: Film, game: Game) {
     assert.deepEqual(film.beats, story.beats);
     assert.equal(film.result, story.result);
     assert.equal(film.winner, story.winner);
+    if (film.answer) assert.deepEqual(film.answer, remainingWord(game, story));
+    if (film.boards) assert.deepEqual(film.boards, visibleBoards(game, film.timeline));
     assert.deepEqual(
         film.timeline.map(({ start, duration, id, ...beat }) => beat),
         film.concise ? trimCelebration(story.beats) : story.beats,
@@ -191,7 +264,9 @@ export function stageEcho(story: Story, asset: string, voice: Voice, ff: (...arg
         samples += size;
     }
     gap(0.15);
-    const concise = asset.endsWith('-cut');
+    const answer = asset.endsWith('-answer') ? remainingWord(game, story) : undefined;
+    const board = asset.endsWith('-board') || Boolean(answer);
+    const concise = board || asset.endsWith('-cut');
     const timeline = (concise ? trimCelebration(story.beats) : story.beats).map((beat) => {
         const { id } = voice(beat.seq, game);
         assert.match(id, /^[a-f0-9]{24}$/);
@@ -203,8 +278,10 @@ export function stageEcho(story: Story, asset: string, voice: Voice, ff: (...arg
         gap(beat.outcome === 'neutral' ? 1.05 : beat.word ? (concise ? 1.02 : 0.68) : 0.21);
         return { ...beat, id, start, duration };
     });
-    gap(1.05);
+    gap(answer ? 2.65 : 1.05);
     const film = {
+        answer,
+        boards: board ? visibleBoards(game, timeline) : undefined,
         ...story,
         concise,
         timeline,
@@ -212,7 +289,11 @@ export function stageEcho(story: Story, asset: string, voice: Voice, ff: (...arg
         linear: true,
         clock: samples / 44100,
         mode: 'Public highlights, omitted turns, cached synthetic performances',
-        references: [story.result, ...timeline.flatMap((b) => (b.reveal ? [b.seq, b.reveal] : [b.seq]))],
+        references: [
+            story.result,
+            ...(answer ? [answer.seq] : []),
+            ...timeline.flatMap((b) => (b.reveal ? [b.seq, b.reveal] : [b.seq])),
+        ],
     };
     verifyEcho(film, game);
     mkdirSync('exports/studio/archive', { recursive: true });
@@ -269,44 +350,99 @@ export function drawEcho(frame: number, film: Film) {
         44,
         23,
     );
-    text((jump ? 'LATER     /     ' : '') + team?.toUpperCase() + ' CLUE     /     ' + cue.clue, 480, 118, 34, accent);
+    const answer = final && age > cue.duration + 0.9 ? film.answer : undefined;
+    text(
+        answer
+            ? answer.team.toUpperCase() + ' NEEDED ' + answer.word + '   /   GUESSED ' + answer.miss
+            : (jump ? 'LATER     /     ' : '') + team?.toUpperCase() + ' CLUE     /     ' + cue.clue,
+        480,
+        118,
+        34,
+        answer ? (answer.team === 'blue' ? blue : red) : accent,
+    );
     const hit = cue.outcome === 'correct';
     const value = result ? cue.word! : cue.word && !film.concise ? '?' : cue.player;
     const tint = result ? (hit ? accent : '#f2c368') : paper;
-    const bounce = Math.sin(Math.PI * Math.min(1, Math.max(0, age) * 2.5)) * 18;
-    ctx.save();
-    ctx.translate(480, 230 - bounce);
-    ctx.scale(1, Math.max(0.04, Math.abs(Math.cos(flip * Math.PI))));
-    card(0, 7, 480, 148, '#060916');
-    card(0, 0, 480, 148, tint);
-    text(value, 0, 25, 77, ink, 446);
-    ctx.restore();
-    if (last?.remaining && !jump) {
-        text('BLUE LEFT', 118, 195, 20, blue);
-        text(String(last.remaining.blue), 118, 268, 68, blue);
-        text('RED LEFT', 842, 195, 20, red);
-        text(String(last.remaining.red), 842, 268, 68, red);
+    if (film.boards) {
+        const board = film.boards[film.timeline.indexOf(cue)];
+        const colors: Record<string, string> = { red, blue, neutral: '#f2c368', assassin: '#05060a' };
+        board.cells.forEach((cell, index) => {
+            const x = 75 + (index % 5) * 130;
+            const y = 161 + Math.floor(index / 5) * 49;
+            const active = cell.text === cue.word && result;
+            const target = answer?.word === cell.text;
+            const fill = target ? colors[answer.team] : active ? tint : cell.color ? colors[cell.color] : paper;
+            ctx.globalAlpha = answer
+                ? target || cell.text === answer.miss || active
+                    ? 1
+                    : 0.25
+                : cell.color
+                  ? 0.35
+                  : 1;
+            card(x, y, active ? 128 : 122, active ? 47 : 42, fill);
+            text(cell.text, x, y + 7, 19, ink, 110);
+            ctx.globalAlpha = 1;
+        });
+        text(result ? cue.word! : cue.player, 808, 207, 40, result ? tint : accent, 275);
+        text(
+            final
+                ? film.winner.toUpperCase() + ' WINS'
+                : result
+                  ? hit
+                      ? 'HIT'
+                      : 'TURN OVER'
+                  : cue.word
+                    ? 'GUESSING'
+                    : cue.text === cue.clue
+                      ? 'CLUE GIVER'
+                      : 'TABLE TALK',
+            808,
+            246,
+            24,
+            paper,
+            272,
+        );
+        if (last?.remaining && !jump) {
+            text('WORDS LEFT', 808, 301, 18, paper);
+            text('BLUE ' + last.remaining.blue, 743, 343, 23, blue);
+            text('RED ' + last.remaining.red, 873, 343, 23, red);
+        }
+    } else {
+        const bounce = Math.sin(Math.PI * Math.min(1, Math.max(0, age) * 2.5)) * 18;
+        ctx.save();
+        ctx.translate(480, 230 - bounce);
+        ctx.scale(1, Math.max(0.04, Math.abs(Math.cos(flip * Math.PI))));
+        card(0, 7, 480, 148, '#060916');
+        card(0, 0, 480, 148, tint);
+        text(value, 0, 25, 77, ink, 446);
+        ctx.restore();
+        if (last?.remaining && !jump) {
+            text('BLUE LEFT', 118, 195, 20, blue);
+            text(String(last.remaining.blue), 118, 268, 68, blue);
+            text('RED LEFT', 842, 195, 20, red);
+            text(String(last.remaining.red), 842, 268, 68, red);
+        }
+        const status = final
+            ? film.winner.toUpperCase() + ' WINS'
+            : result
+              ? hit
+                  ? 'HIT'
+                  : 'NEUTRAL   /   TURN OVER'
+              : cue.word
+                ? 'GUESSING'
+                : cue.text === cue.clue
+                  ? 'FIND YOUR TEAM’S WORDS'
+                  : 'TABLE TALK';
+        const callback =
+            film.concise &&
+            hit &&
+            cue.text.toLowerCase().includes(film.echo) &&
+            film.timeline.find((b) => b.seq < cue.seq && b.outcome === 'neutral' && b.player === cue.player);
+        const callbackText =
+            callback &&
+            callback.word + ' MISSED    /    ' + (result ? cue.word + ' HITS' : film.echo.toUpperCase() + ' AGAIN?');
+        text(callbackText || status, 480, 362, 30, result ? tint : accent);
     }
-    const status = final
-        ? film.winner.toUpperCase() + ' WINS'
-        : result
-          ? hit
-              ? 'HIT'
-              : 'NEUTRAL   /   TURN OVER'
-          : cue.word
-            ? 'GUESSING'
-            : cue.text === cue.clue
-              ? 'FIND YOUR TEAM’S WORDS'
-              : 'TABLE TALK';
-    const callback =
-        film.concise &&
-        hit &&
-        cue.text.toLowerCase().includes(film.echo) &&
-        film.timeline.find((b) => b.seq < cue.seq && b.outcome === 'neutral' && b.player === cue.player);
-    const callbackText =
-        callback &&
-        callback.word + ' MISSED    /    ' + (result ? cue.word + ' HITS' : film.echo.toUpperCase() + ' AGAIN?');
-    text(callbackText || status, 480, 362, 30, result ? tint : accent);
     ctx.fillStyle = '#080d1d';
     ctx.fillRect(0, 390, 960, 150);
     text(cue.player + '    /    PUBLIC LINE   ·   SYNTHETIC VOICE', 480, 425, 20);

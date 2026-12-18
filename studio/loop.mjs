@@ -356,6 +356,7 @@ export async function drain() {
     }
 }
 if (process.argv[1]?.endsWith("loop.mjs")) {
-    if (process.argv.includes("--dry")) console.log(pending());
+    if (process.argv.includes("--probe")) console.log(JSON.stringify(pending().map(({id,hypothesis})=>({id,hypothesis}))));
+    else if (process.argv.includes("--dry")) console.log(pending());
     else await drain();
 }

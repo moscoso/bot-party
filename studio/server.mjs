@@ -4,7 +4,8 @@ import { pending } from "./discovery.mjs";
 import { researchDesk } from "../src/scripts/studio-desk.ts";
 import http from "node:http";
 import fs from "node:fs";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 const test = process.argv.includes("--test");
@@ -153,33 +154,52 @@ function studioBrief(cycles) {
     const record = latest ? fs.readFileSync(jobs + "/" + latest, "utf8") : "";
     const skipped = /outcome: skipped/i.test(record);
     const incomplete = /^#.*incomplete|^Outcome: no creative implementation/im.test(record);
-    const queue = test ? [] : pending(root).map(({id, hypothesis}) => ({id, hypothesis}));
+    const queue = test ? [] : continuous ? lastQueue : pending(root).map(({id, hypothesis}) => ({id, hypothesis}));
     const state = fs.existsSync(root + "/STOP") ? "Stop requested" :
-        worker?.exitCode === null ? "Rendering" : queue.length ? "Work queued" : "Queue clear";
+        worker?.exitCode === null ? "Rendering" : probeError ? "Queue unavailable" :
+        queue.length ? "Work queued" : "Queue clear";
     return {...desk, comparisons: comparisons(root), queue, state, lastLab: latest ? {file:latest, skipped, incomplete} : null};
 }
 
-let worker;
-function tick() {
-    if (worker || fs.existsSync(root + "/STOP")) return;
+const continuous = !test && (process.argv.includes("--continuous") || process.argv.includes("--nightly"));
+const execute = promisify(execFile);
+let worker, probing = false, lastQueue = [], probeError = false;
+async function tick() {
+    if (worker || probing || fs.existsSync(root + "/STOP")) return;
+    probing = true;
     try {
-        if (!pending(root).length) return;
+        // Reload the complete discovery dependency tree and voice cache without restarting the player.
+        const {stdout} = await execute(process.execPath, ["studio/loop.mjs", "--probe"], {
+            windowsHide:true, timeout:30000, maxBuffer:1024*1024
+        });
+        const queue = JSON.parse(stdout);
+        if (!Array.isArray(queue)) throw Error("Invalid discovery response");
+        lastQueue = queue;
+        probeError = false;
+        if (!queue.length || fs.existsSync(root + "/STOP")) return;
         const log = fs.openSync(root + "/schedule.log", "a");
         fs.writeSync(log, new Date().toISOString() + " starting continuous queue\n");
         worker = spawn(process.execPath, ["studio/loop.mjs"], { windowsHide: true, stdio: ["ignore", log, log] });
+        worker.once("error", (error) => console.error("Worker launch failed", error.message));
         worker.once("close", (code) => {
             fs.writeSync(log, "exit " + code + "\n");
             fs.closeSync(log);
             worker = null;
+            // The worker itself drains all eligible work. Allow the next poll to
+            // reconcile any changes without spinning when another worker owns the lock.
+            if (code === 0) lastQueue = [];
         });
     } catch (error) {
+        probeError = true;
         console.error("Queue unavailable", error.message);
+    } finally {
+        probing = false;
     }
 }
 server.listen(test ? 4188 : 4187, "127.0.0.1", () => {
     console.log("http://" + host);
     // Keep the existing Startup shortcut working after the scheduler upgrade.
-    if (process.argv.includes("--continuous") || process.argv.includes("--nightly")) {
+    if (continuous) {
         setInterval(tick, 15000);
         tick();
     }
