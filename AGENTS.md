@@ -101,6 +101,17 @@ Run relevant tests and builds, verify actual outputs, record exact reproduction 
 
 ## Engineering philosophy
 
+### Asset registration for every production
+
+Every new generator, renderer, edit, export or import must register its actual inputs automatically on successful creation. This includes experiments, failed creative candidates worth retaining, and work outside the screening room. Use the local asset library at `/library`. Do not make the user reconstruct dependencies or tag files manually.
+
+- Use `registerAsset(output, inputs, producer)` from `src/scripts/asset-dependencies.ts` for arbitrary outputs. Supply repository-relative files including the actual script, source recordings, reused media, original artwork, voice takes, parent cuts, settings and edit lists as applicable. Keep credentials and private prompts out of registration. Do not register an influence as a consumed file.
+- `registerCuts` and `studio/loop.mjs` call `registerFilm` automatically. Write the matching JSON edit list first. Pass additional inputs through the final `extraInputs` argument or `task.assetInputs`. For direct renders outside either path, call the helper explicitly. Non-Node producers can invoke `npm run studio:register -- OUTPUT INPUT ...` from their finalization step, or persist an equivalent manifest that the library reads automatically.
+- Preserve exact game IDs, public event references, provider, model, voice ID, sample and clip paths, speaker, timing, script, original versus reperformed dialogue, known costs and omissions. Keep track audio distinct from audio added during editing. Label inferred and missing links. Never silently treat a matching line as proof of audio reuse.
+- For a new kind of asset, extend the library index and add a fixture or test. Verify navigation both ways after reloading, including audio to voice profile, game and every consuming cut where applicable. Keep the local registry under `exports/studio/.dependencies/` with the media, outside Git. Preserve the original files and historical registrations.
+
+### Implementation style
+
 Preserve rapid creative experimentation while keeping the codebase readable and accessible to the user and future AI agents. Follow the established TypeScript style in src, where the user is comfortable contributing.
 
 Prefer TypeScript for new functionality, including experiments, renderers, tools, critics and production infrastructure when practical. Use descriptive variable names, consistent formatting, clear function boundaries, meaningful types and comments explaining non-obvious decisions. Avoid compressed, minified or unnecessarily terse source code.

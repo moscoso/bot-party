@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot Party · Asset library</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#30343b;--hot:#ff8668;--dim:#a8b1bc;--mint:#8cdec7}
+body{margin:0;background:#101217;color:#f4f4f6;font:15px/1.5 system-ui}
+header,.bar,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{height:66px;padding:0 3vw;background:#171a20;border-bottom:1px solid var(--line)}
+b.logo{color:var(--hot);letter-spacing:2px}header a{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(330px,34%) 1fr;height:calc(100vh - 66px)}
+aside,article{overflow:auto;padding:24px 2.5vw}
+aside{border-right:1px solid var(--line);background:#15181e;padding:18px}
+article{max-width:1150px;width:100%;margin:auto;height:100%}
+h1{font-size:26px;margin:8px 0;line-height:1.3;overflow-wrap:anywhere}
+h2,summary{font-size:14px;letter-spacing:.4px;font-weight:650;color:var(--mint);margin:20px 0 8px}
+p{margin:6px 0 12px;overflow-wrap:anywhere}
+a{color:var(--mint);text-decoration:none}
+button,input,select{font:inherit;background:#20242c;color:inherit;border:1px solid #383d47;border-radius:7px;padding:8px 12px;min-width:0}
+button,summary,select{cursor:pointer}
+input{flex:1}button:hover,a:hover,button.active{color:var(--hot);border-color:var(--hot)}
+small,code{color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+code{user-select:all}
+#query{width:100%;padding:12px;margin-bottom:10px}
+#list{margin-top:12px}
+.row{display:block;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-bottom-color:var(--line);padding:11px 9px;overflow-wrap:anywhere}
+.row.active{background:#302421;border-color:#a85947}
+.row small{display:block;margin-top:3px}
+video,img,audio{width:100%;max-height:43vh;object-fit:contain;background:#08090b;border-radius:9px;margin:12px 0}
+audio{height:46px}section{padding:12px 0;border-bottom:1px solid var(--line)}
+.pill{font-size:12px;padding:4px 9px;border-radius:15px;margin:3px;color:var(--mint)}
+.chosen{background:var(--hot);color:#191717;font-weight:600}
+.chosen:hover{color:#191717}
+#count{display:block;margin:12px 0}
+.bar select{flex:1}
+details{border-top:1px solid var(--line);margin-top:14px}
+@media(max-width:750px){main{display:block;height:auto}aside{max-height:42vh}article{height:auto}header{font-size:13px;gap:6px}header a{margin-left:0}}
+</style>
+<header><b class="logo">◉ BOT PARTY</b> / Asset library <a href="/">Screening room ↗</a></header>
+<main>
+<aside>
+<input id="query" type="search" placeholder="Search names, lines, tags, paths…" aria-label="Search assets">
+<div class="bar"><select id="kind" aria-label="Asset type"><option value="">All assets</option></select>
+<select id="game" aria-label="Game"><option value="">All recordings</option></select>
+<button id="reset">Clear</button></div>
+<small id="count">Indexing local files…</small><div id="list"></div>
+</aside>
+<article id="focus"><h1>Connecting your experiments…</h1><p>Scanning recordings, scripts and media on this computer.</p></article>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id)
+const pane = $('focus')
+function add(parent,tag,text,cls) {
+    const el = document.createElement(tag)
+    if(text != null) el.textContent = text
+    if(cls) el.className = cls
+    parent.append(el)
+    return el
+}
+function button(parent,text,action,cls) {
+    const b = add(parent,'button',text,cls)
+    b.onclick = action
+    return b
+}
+async function request(url,options) {
+    const response = await fetch(url,options)
+    if(!response.ok) throw Error('Could not load or save. Refresh to rescan.')
+    return response.json()
+}
+const items = await request('/library/index').catch(error=>{
+    pane.textContent = error.message
+    throw error
+})
+const byPath = new Map(items.map(i=>[i.path,i]))
+const api = (name,item)=>'/library/'+name+'?path='+encodeURIComponent(item.path)
+const games = new Map()
+const counts = new Map()
+const videos = items.filter(i=>i.cut).sort((a,b)=>b.cut.modified.localeCompare(a.cut.modified))
+const current = ()=>byPath.get(decodeURIComponent(location.hash.slice(1)))
+function index(i) {
+    const cut = i.cut
+    i.search = [i.path,i.title,i.kind,...i.notes,...i.tags,...(cut?.tags||[]),cut?.mode,cut?.question,
+        ...(i.cues??[]).map(c=>c.line),
+        ...Object.values(i.links).flat(),...(cut?.games||[]).flatMap(g=>[g.name,g.id,...g.models])].join(' ').toLowerCase()
+}
+for(const item of items) {
+    index(item)
+    counts.set(item.kind,(counts.get(item.kind)||0)+1)
+    for(const g of item.cut?.games||[]) games.set(g.path,g)
+}
+for(const [kind,n] of [...counts].sort()) $('kind').add(new Option(kind+' · '+n,kind))
+for(const g of [...games.values()].sort((a,b)=>a.name.localeCompare(b.name))) {
+    const id = g.id.startsWith('exports/') ? g.id.split('/').at(-2) : g.id.slice(0,12)
+    $('game').add(new Option(g.name+' · '+id,g.path))
+}
+const ordered = [...videos,...items.filter(i=>!i.cut)]
+function go(item) {
+    location.hash = encodeURIComponent(item.path)
+}
+function row(parent,item) {
+    const b = button(parent,item.title,()=>go(item),'row')
+    if(item===current()) b.classList.add('active')
+    const detail = item.cut ? item.cut.games.map(g=>g.name+' '+g.id.slice(0,8)).join(' / ') || 'Unlinked production' :
+        item.notes.slice(0,3).join(' · ') || item.path
+    add(b,'small',[item.kind,detail.slice(0,105),...item.tags].join(' · '))
+    return b
+}
+function list() {
+    const words = $('query').value.toLowerCase().trim().split(/\s+/)
+    const game = $('game').value
+    const kind = $('kind').value
+    const matches = ordered.filter(i=>(!kind || i.kind===kind) && (!game || i.path===game ||
+        ['Recordings','Game tracks','Exported for game','Heard in game edits','Games and edits'].some(k=>i.links[k]?.includes(game)) ||
+        ['Used in','Matched by filename'].some(k=>i.links[k]?.some(path=>byPath.get(path)?.links.Recordings?.includes(game)))) &&
+        words.every(w=>i.search.includes(w)))
+    if(words[0]) {
+        const direct = i=>Number(words.every(w=>i.path.toLowerCase().includes(w)))
+        matches.sort((a,b)=>direct(b)-direct(a))
+    }
+    $('count').textContent = matches.length+' of '+items.length+' entries · '+videos.length+' screening cuts'
+    const region = $('list')
+    region.replaceChildren()
+    let offset = 0
+    function more() {
+        for(const item of matches.slice(offset,offset+60)) row(region,item)
+        offset += 60
+        if(offset<matches.length) {
+            const next = button(region,'Show more',()=>{next.remove();more()})
+        }
+    }
+    more()
+}
+function filter(value='') {
+    $('query').value=value
+    $('game').value=$('kind').value=''
+    list()
+    document.querySelector('aside').scrollTop=0
+}
+for(const id of ['query','kind','game']) $(id).oninput=list
+$('reset').onclick=()=>filter()
+
+function group(title,paths,open=false) {
+    if(!paths.length) return
+    const section = add(pane,'details')
+    section.open=open
+    add(section,'summary',title+' · '+paths.length)
+    for(const path of paths) {
+        const item = byPath.get(path)
+        if(item) row(section,item)
+    }
+}
+function production(item) {
+    const cut = item.cut
+    const box = add(pane,'section')
+    add(box,'h2','Production')
+    add(box,'p',cut.mode || 'Method unrecorded')
+    if(cut.question) add(box,'p',cut.question)
+    if(cut.limitations && cut.limitations!==cut.mode) add(box,'small',cut.limitations)
+    add(box,'p','File modified '+new Date(cut.modified).toLocaleString()+(cut.fps?' · '+cut.fps+' fps':''))
+    for(const g of cut.games) {
+        const cost = g.cost
+        add(box,'h2',g.name+' · '+g.date+' · '+cut.attribution)
+        if(g.models.length) add(box,'p',g.models.join('  /  '))
+        const estimate = !cost ? 'unknown' : '$'+cost.usd.toFixed(4)+(cost.unpriced.length?' partial · missing prices for '+cost.unpriced.join(', '):'')
+        add(box,'p','Game token estimate · '+estimate+' · shared across all cuts')
+        if(byPath.has(g.path)) button(box,'Open recording · '+g.id,()=>go(byPath.get(g.path)))
+    }
+    if(!cut.games.length) add(box,'p','Source recording unknown')
+    add(box,'p',(cut.imported?'Import report':'Cycle report')+' · '+(cut.cost==null?'cost unknown':'$'+cut.cost.toFixed(4))+
+        ' · Total production cost unknown. Voice, compute and Codex usage may be missing.')
+    if(cut.mentions.length) add(box,'small','Code search hits, not verified render commands · '+cut.mentions.join(' · '))
+    for(const [key,title] of [['audio','Same reported soundtrack hash'],['dialogue','Same ordered cue text']]) {
+        if(cut[key]) group(title,videos.filter(v=>v!==item && v.cut[key]===cut[key]).map(v=>v.path))
+    }
+}
+function show() {
+    const item = current() || byPath.get('exports/studio/archive/word-large.mp4') || ordered[0]
+    pane.replaceChildren()
+    pane.scrollTop=0
+    if(!item) return
+    add(pane,'small',item.kind.toUpperCase()+'   /   LOCAL')
+    add(pane,'h1',item.title)
+    add(pane,'code',item.path)
+    const bar = add(pane,'div')
+    for(const tag of [...new Set([...(item.cut?.tags||[]),...item.tags])]) button(bar,tag,()=>filter(tag),'pill')
+    if(['video','audio','image'].includes(item.kind)) {
+        const player = add(pane,item.kind==='image'?'img':item.kind)
+        player.controls=true
+        player.preload='metadata'
+        player.src=api('media',item)
+    }
+    for(const note of item.notes) add(pane,'p',note)
+    const form = add(pane,'form')
+    const input = add(form,'input')
+    input.placeholder='Your tags, separated by commas'
+    input.setAttribute('aria-label','Edit tags')
+    input.value=item.tags.join(', ')
+    add(form,'button','Save tags','chosen')
+    const status=add(form,'small')
+    form.onsubmit=async e=>{
+        e.preventDefault()
+        try {
+            item.tags=await request(api('tags',item),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input.value.split(','))})
+            index(item)
+            list()
+            bar.replaceChildren()
+            for(const tag of [...new Set([...(item.cut?.tags||[]),...item.tags])]) button(bar,tag,()=>filter(tag),'pill')
+            status.textContent='Saved locally'
+        } catch(error) {status.textContent=error.message}
+    }
+    if(item.kind==='game') {
+        const area=add(pane,'section')
+        button(area,'Inspect recorded events · includes spoilers',async e=>{
+            e.target.disabled=true
+            const rows=await request(api('events',item))
+            const search=add(area,'input')
+            search.placeholder='Filter events or player'
+            const results=add(area,'div')
+            function render() {
+                results.replaceChildren()
+                for(const r of rows) {
+                    const text=[r.seq,r.scope,r.type,r.text,JSON.stringify(r.fields)].join(' · ')
+                    if(text.toLowerCase().includes(search.value.toLowerCase())) add(results,'p',text)
+                }
+                if(!results.childElementCount) add(results,'p','No matching event fields')
+            }
+            search.oninput=render
+            render()
+        })
+    }
+    if(item.cues?.length) {
+        const sheet=add(pane,'details')
+        add(sheet,'summary','Cue sheet · '+item.cues.length+' lines · jump to a moment or open its audio')
+        for(const cue of item.cues) {
+            const line=add(sheet,'section')
+            if(cue.start!==null) button(line,cue.start.toFixed(2)+'s',()=>{
+                const video=pane.querySelector('video')
+                video.currentTime=cue.start
+                video.scrollIntoView({block:'center'})
+                video.play()
+            },'pill')
+            add(line,'b',cue.role)
+            add(line,'p',cue.line)
+            if(cue.audio) button(line,'Open '+cue.audio.split('/').pop(),()=>go(byPath.get(cue.audio)))
+        }
+    }
+    for(const [key,paths] of Object.entries(item.links)) {
+        group(key,paths,['Audio cues','Used in','Videos','Production code','Productions','Voice profile','Reference sample',
+            'Game tracks','Heard in game edits','Registered inputs','Used by','Voices'].includes(key) && paths.length<16)
+    }
+    if(item.cut) production(item)
+    if(!Object.keys(item.links).length) add(pane,'p','No recorded links yet.')
+    const folder=item.path.slice(0,item.path.lastIndexOf('/')+1)
+    button(pane,'Browse folder',()=>filter(folder))
+    list()
+}
+window.onhashchange=show
+show()
+</script>
+</html>

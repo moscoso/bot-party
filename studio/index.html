@@ -3,7 +3,28 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1190px;background:#101017;color:#f4f1e9;font:16px/1.55 "Segoe UI",sans-serif;padding:24px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:20px;border-bottom:1px solid #393643}b,small,label{font:600 13px Consolas;letter-spacing:1px;color:#87ead1}h1,h2{font:normal clamp(35px,5vw,64px)/1.07 Georgia;margin:16px 0}h2{font-size:32px}p,summary,details{color:#c2bed2}a{color:#e2c6ff;text-decoration:none}section{padding:32px 0;border-bottom:1px solid #383546}article{background:#1d1c29;border:1px solid #343344;border-radius:16px;padding:20px}video{display:block;width:100%;border-radius:13px;background:#090911}button,select,textarea{background:#282538;border:1px solid #464359;padding:10px 14px;color:white;font:inherit;border-radius:9px;max-width:100%}textarea{width:100%;margin:14px 0}button,summary,select{cursor:pointer}button{background:#95ead4;color:#101017;font-weight:bold}button:hover{background:white}.grid,.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}.hero{grid-template-columns:1fr 1.45fr;align-items:center;gap:35px}summary{padding:10px 0}strong{color:#f1ca88}#screen{max-height:540px;margin:18px auto}.line{border-bottom:1px solid #393547;padding:10px 0}#saved{color:#8aecd1}#book{max-height:450px;overflow:auto} @media(max-width:740px){.hero{grid-template-columns:1fr}body{padding:16px}}
 </style>
-<header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
+<header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="/library">Asset library</a><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
+<script type="module">
+function libraryLink(media, url) {
+    const link = document.createElement('a')
+    link.textContent = 'Production details ↗'
+    link.style.cssText = 'font-size:13px;display:inline-block;margin:4px 10px 8px'
+    link.href = '/library#' + encodeURIComponent('exports/studio' + url.pathname)
+    media.after(link)
+    return link
+}
+for (const a of document.querySelectorAll('a[href*=".mp4"]')) libraryLink(a,new URL(a.href))
+for (const video of document.querySelectorAll('video:not(#screen)')) {
+    let link
+    function update() {
+        if (!video.src || !video.src.includes('.mp4')) return
+        link?.remove()
+        link = libraryLink(video,new URL(video.src))
+    }
+    video.addEventListener('loadedmetadata',update)
+    update()
+}
+</script>
 <main id="shows"></main>
 <section id="splitVote" hidden>
 <h2>Four against three</h2>

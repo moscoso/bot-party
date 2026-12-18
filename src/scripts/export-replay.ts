@@ -65,6 +65,7 @@ mkdirSync(join(out, "audio"), { recursive: true });
 const lines = voices.linesFor(record, record.voice?.provider ?? engine.id).map(line => ({ ...line, clip: record!.voice?.lines[line.seq] ?? null }));
 writeFileSync(join(out, "replay.json"), JSON.stringify({
     format: "bot-party-replay",
+    sourceGameId: record.id,
     eventSchema: record.eventSchema ?? EVENT_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     game: { type: record.gameType, name: record.gameName, version: record.gameVersion, seed: record.seed, config: record.config },

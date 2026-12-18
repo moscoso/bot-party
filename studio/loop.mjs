@@ -1,3 +1,4 @@
+import { registerFilm } from "../src/scripts/asset-dependencies.ts";
 import { chamberEdit, renderChamber, closeEdit, renderClose, continuityEdit, renderContinuity, checkReplayFrames } from '../src/scripts/studio-chamber.ts';
 import { binEdit, renderBin, gentleEdit, renderGentle, recallEdit, renderRecall, singleCardEdit, renderSingleCard } from '../src/scripts/studio-bin.ts';
 import { renderSpectrum, spectrumEdit } from '../src/scripts/studio-spectrum.ts';
@@ -498,6 +499,7 @@ async function work(task) {
         } catch (error) {
             save(folder + "holds-error.json", { reason: error.message.split("\n")[0].slice(0, 160) });
         }
+        registerFilm(root + task.asset + ".mp4", "studio/loop.mjs", task.assetInputs ?? []);
         save(folder + "report.json", {
             ...record,
             ...result,

@@ -1,3 +1,41 @@
+# Finding existing work
+
+Run `npm run help` for the project map. `npm help` belongs to npm itself.
+Run `npm run studio` and open [Asset library](http://127.0.0.1:4187/library).
+If already running, this prints the address. A new server started this way only serves the interface.
+The [screening room](http://127.0.0.1:4187/) plays the edited programs and comparisons.
+The separate game app (`npm run demo` or `npm run serve`, port 3000 by default) runs games and event replays.
+No voice server is required for listening to existing files. Use `npm run tts` for new local speech.
+
+Search for `word-large`, open its cue sheet, jump to a line, open the WAV and check **Used in**.
+Select a game to see other edits. Follow **Production code** for known script families.
+Code search hits are leads only. A shared recording does not establish identical dialogue.
+Ordered cue text and reported audio hashes are separate comparisons. Filename and line matches
+are weaker evidence than explicit audio paths or cache IDs. Missing links are unknown.
+Token estimates use the original game and the repository pricing table. Do not sum them across edits.
+An import cost of zero says nothing about the original production budget.
+
+Refresh the library to rescan or use `npm run studio:catalog -- word-large` for a terminal search.
+Tags are comma-separated and local to this checkout in `exports/studio/library-tags.json`.
+Back up that file with the media. Paths identify items, so moving files will break custom tag associations.
+Frame sequences are grouped by numbered filenames. Metadata and code are indexed by path, not served as arbitrary files.
+The library includes spoilers and custom voice media. Keep it local. For blind reviews use the dedicated blind player.
+Run `node studio/library-test.mjs` for the Windows Chrome smoke test against existing Word Relay and Captain assets.
+
+## Recording dependencies
+
+The library reads game and replay voice tracks, audio cache records, voice sessions and video sidecars on refresh.
+**Game voice track** identifies original track entries. **Audio in edits** includes narration and retakes in
+single-game productions. **Voice profile** groups clips by provider and voice ID. An ID alone cannot establish
+that the current sample is byte-identical to the one used when an older clip was recorded.
+
+The worker and `registerCuts` persist input lists during finalization. Other tools should call
+`registerAsset(output, inputs, producer)` from `src/scripts/asset-dependencies.ts`. For a separate tool,
+invoke `npm run studio:register -- OUTPUT INPUT [INPUT ...]` with local project paths after writing the files.
+Include non-obvious inputs explicitly. Registration does not trace arbitrary system reads.
+Back up `exports/studio/.dependencies/` with the media. The library checks file size and modification time
+to flag changed versions. Run `node studio/dependencies-test.mjs` to verify the graph with fixtures.
+
 # Continuous studio operations
 
 Start at http://127.0.0.1:4187. The Startup shortcut runs the server while signed in. The old --nightly switch is a compatibility alias for --continuous. Do not start a second server. Production and creative research continue independently of the morning digest. Never wait for a date change. Keep the zero incremental API budget and respect exports/studio/STOP.

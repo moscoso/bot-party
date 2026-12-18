@@ -62,7 +62,9 @@ try:
                           file=file.name, duration=sf.info(file).duration))
         print(index,file.name,round(takes[-1]["duration"],2),flush=True)
     manifest = folder/"takes.tmp"
-    manifest.write_text(json.dumps(dict(revision=revision,takes=takes),indent=2),encoding="utf8")
+    manifest.write_text(json.dumps(dict(revision=revision, provider="qwen",
+        model="Qwen3-TTS-12Hz-1.7B-CustomVoice", script=script_path.as_posix(),
+        producer="studio/perform.py", takes=takes),indent=2),encoding="utf8")
     manifest.replace(folder/"takes.json")
 finally:
     if not worker_owned:

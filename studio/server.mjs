@@ -3,21 +3,59 @@ import { comparisons } from '../src/scripts/studio-comparisons.ts';
 import { pending } from "./discovery.mjs";
 import { researchDesk } from "../src/scripts/studio-desk.ts";
 import http from "node:http";
+import { buildLibrary, events, format, localPath, saveTags } from "./library.ts";
+import { mediaPath } from "./catalog.ts";
 import fs from "node:fs";
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 const test = process.argv.includes("--test");
+const port = test ? 4188 : Number(process.env.BOT_PARTY_STUDIO_PORT || 4187);
 const root = test ? process.env.STUDIO_TEST_ROOT : "exports/studio",
-    host = test ? "127.0.0.1:4188" : "127.0.0.1:4187";
+    host = "127.0.0.1:" + port;
 fs.mkdirSync(root, { recursive: true });
 const read = (p) => JSON.parse(fs.readFileSync(p));
 const feedback = root + "/feedback.jsonl";
+let library;
 const server = http.createServer(async (req, res) => {
     try {
         if (req.headers.host !== host) throw Error();
         const p = req.url;
+        if (!test && p.startsWith('/library')) {
+            res.setHeader('Cache-Control','no-store');
+            res.setHeader('X-Content-Type-Options','nosniff');
+            res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+            res.setHeader('X-Frame-Options','DENY');
+            if (req.headers['sec-fetch-site'] === 'cross-site') throw Error();
+            if (req.method === 'GET' && p === '/library') {
+                res.setHeader('Content-Type','text/html; charset=utf-8');
+                return res.end(fs.readFileSync('studio/library.html'));
+            }
+            res.setHeader('Content-Type','application/json');
+            if (req.method === 'GET' && p === '/library/index') {
+                library = buildLibrary();
+                return res.end(JSON.stringify([...library.values()]));
+            }
+            const url = new URL(p, 'http://' + host);
+            const item = library?.get(url.searchParams.get('path'));
+            if (!item) throw Error();
+            if (req.method === 'POST' && url.pathname === '/library/tags' &&
+                req.headers.origin === 'http://' + host && req.headers['content-type'] === 'application/json') {
+                let body = '';
+                for await (const chunk of req) {
+                    body += chunk;
+                    if (body.length > 8192) throw Error();
+                }
+                saveTags(item, JSON.parse(body));
+                return res.end(JSON.stringify(item.tags));
+            }
+            if (req.method !== 'GET') throw Error();
+            if (url.pathname === '/library/events') return res.end(JSON.stringify(events(item)));
+            const type = format(item.path);
+            if (url.pathname !== '/library/media' || !type) throw Error();
+            return stream(req,res,localPath(item),type);
+        }
         if (
             req.method === "POST" &&
             p === "/feedback" &&
@@ -82,9 +120,15 @@ const server = http.createServer(async (req, res) => {
                     .replace('<main id="shows"></main>', () => fs.readFileSync("studio/player.html", "utf8")),
             );
         }
-        if (!/^\/(pilot|gaze|duel|quiz|support|casebook|coaster|match|campaign|dissent|archive|\d{4}-\d\d-\d\d(?:-\d{13})?)\/[a-z0-9-]+\.(mp4|jpg)$/.test(p))
-            throw Error();
-        const size = fs.statSync(root + p).size;
+        if (!mediaPath.test(p)) throw Error();
+        stream(req,res,root+p,format(p));
+    } catch {
+        res.writeHead(400).end();
+    }
+});
+
+function stream(req,res,path,type) {
+        const size = fs.statSync(path).size;
         const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
         const start = range ? +range[1] : 0,
             end = range?.[2] ? Math.min(size - 1, +range[2]) : size - 1;
@@ -95,12 +139,9 @@ const server = http.createServer(async (req, res) => {
         }
         res.setHeader("Content-Length", end - start + 1);
         res.setHeader("Accept-Ranges", "bytes");
-        res.setHeader("Content-Type", p.endsWith("jpg") ? "image/jpeg" : "video/mp4");
-        fs.createReadStream(root + p, { start, end }).pipe(res);
-    } catch {
-        res.writeHead(400).end();
-    }
-});
+        res.setHeader("Content-Type", type);
+        fs.createReadStream(path, { start, end }).on('error', () => res.destroy()).pipe(res);
+}
 
 function cycleReports() {
     const directory = root + "/cycles/";
@@ -196,7 +237,7 @@ async function tick() {
         probing = false;
     }
 }
-server.listen(test ? 4188 : 4187, "127.0.0.1", () => {
+server.listen(port, "127.0.0.1", () => {
     console.log("http://" + host);
     // Keep the existing Startup shortcut working after the scheduler upgrade.
     if (continuous) {
