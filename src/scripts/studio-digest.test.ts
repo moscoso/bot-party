@@ -24,6 +24,8 @@ it('reports rolling activity, failures and viewer feedback separately', () => {
         );
         const report = digest(root, now, 'fixture');
         expect(report).toContain('later rendered');
+        expect(report).toContain('0 pending pairs require listening.');
+        expect(report).not.toContain('No paired listening verdict');
         expect(report).toContain('$3.00');
         expect(report).toContain('film missing');
         expect(report).toContain('Preference');

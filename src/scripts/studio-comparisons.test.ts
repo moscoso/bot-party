@@ -269,3 +269,30 @@ it('resumes an audio comparison beyond the sheet limit and requires evidence for
         rmSync(cwd, { recursive: true, force: true });
     }
 }, 30000);
+
+it('rotates games before variants and keeps the current manifest order independent of requests', () => {
+    const pair = (source: string, finished: number) => ({
+        source, finished, ids: [source + finished], requiresAudio: true, votes: [],
+    });
+    const older = pair('wolves', 10);
+    const newer = pair('wolves', 40);
+    const other = pair('words', 20);
+    const rows = [older, newer, other];
+    expect(prioritizePairs(rows, 'one')).toEqual([newer, other, older]);
+    expect(prioritizePairs(rows, 'two')).toEqual([newer, other, older]);
+    expect(rows).toEqual([older, newer, other]);
+    const viewed = { ...newer, votes: [{ session: 'one', priorExposure: false }] };
+    expect(prioritizePairs([viewed, older, other], 'two')).toEqual([other, older, viewed]);
+});
+
+it('reserves an older fresh trial across modalities while preserving clean reverse checks', () => {
+    const done = {
+        ids: ['completed'], source: 'done',
+        votes: ['one', 'two'].map(session => ({session, priorExposure: false})),
+    };
+    const old = { ids: ['legacy'], source: 'a', finished: 1, votes: [] };
+    const current = { ids: ['new'], source: 'b', finished: 100, requiresAudio: true, votes: [] };
+    expect(prioritizePairs([done, done, current, old], 'three')[0]).toBe(old);
+    const incomplete = { ...current, votes: done.votes.slice(0, 1) };
+    expect(prioritizePairs([done, done, incomplete, old], 'three')[0]).toBe(incomplete);
+});

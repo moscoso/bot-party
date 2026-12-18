@@ -580,6 +580,7 @@ const pairs: Pair[] = [
     },
     {
         ids: ['discard-cold', 'discard-gentle'],
+        requiresAudio: true,
         start: 17,
         duration: 11,
         question: 'Who chose blue? Which version lets the joke land and what did the listener do?',
@@ -674,7 +675,8 @@ function manifest(pair: Pair, base: string) {
         .update(JSON.stringify([pair, hashes]))
         .digest('hex')
         .slice(0, 24);
-    return { key, hashes, folder: join(base, 'comparisons', key) };
+    const finished = Math.max(...films.map(film => Date.parse(film.finished) || 0));
+    return { key, hashes, source: String(films[0].source), finished, folder: join(base, 'comparisons', key) };
 }
 interface Vote {
     listening?: { audioA: string; audioB: string; start: number; end: number };
@@ -759,31 +761,55 @@ export function comparisons(base = root) {
                       : votes[0].selected === votes[1].selected
                         ? votes[0].selected
                         : 'disagreement';
-            rows.push({ ...pair, key, hashes, votes, verdict });
+            rows.push({ ...pair, key, hashes, votes, verdict, source: match.source, finished: match.finished });
         } catch (error) {
             if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
         }
     }
     return rows;
 }
+interface ScreeningPair {
+    ids: string[];
+    source?: string;
+    finished?: number;
+    requiresAudio?: boolean;
+    votes: { session: string; priorExposure: boolean }[];
+}
+
 // Count accepted passes rather than clock ticks so an idle reviewer never loses a turn.
-export function prioritizePairs<T extends { ids: string[]; requiresAudio?: boolean; votes: { session: string; priorExposure: boolean }[] }>(
-    rows: T[],
-    session: string,
-) {
+export function prioritizePairs<T extends ScreeningPair>(rows: T[], session: string) {
     const accepted = rows.reduce((count, row) => count + row.votes.length, 0);
     const preferRepeat = accepted % 3 === 2;
+    // One of every four fresh slots reaches older work, including silent studies.
+    const backlog = accepted % 6 === 4;
+    const lastSeen = new Map<string, string>();
+    for (const row of rows) {
+        if (!row.source) continue;
+        for (const vote of row.votes) {
+            if (vote.session > (lastSeen.get(row.source) ?? '')) lastSeen.set(row.source, vote.session);
+        }
+    }
     const priority = (row: T) => {
         const repeat = row.votes.length === 1;
-        const named = row.ids.some((id) => /^(ticket|target|divide|swap|seer|duet|echo|outfit|alibi|discard|showdown)-/.test(id));
-        // When a fresh pass is due, prefer comparisons that need actual listening.
-        // Keep the reverse-order slot and disclosure rules independent of subject.
-        return 8 * Number(repeat !== preferRepeat) + 4 * Number(row.votes[0]?.priorExposure === true)
-            + 2 * Number(!row.requiresAudio) + Number(!named);
+        const preferSound = repeat || !backlog;
+        return 4 * Number(repeat !== preferRepeat)
+            + 2 * Number(row.votes[0]?.priorExposure === true)
+            + Number(preferSound && !row.requiresAudio);
     };
-    return rows
-        .filter((row) => row.votes.length < 2 && !row.votes.some((vote) => vote.session === session))
-        .sort((a, b) => priority(a) - priority(b));
+    const eligible = rows.filter(row => row.votes.length < 2 && !row.votes.some(vote => vote.session === session));
+    const byAge = (a: T, b: T) => (backlog ? 1 : -1) * ((a.finished ?? 0) - (b.finished ?? 0));
+    // Give each game one place per round within its evidence class. The least
+    // recently screened game leads, even if a different game keeps getting edits.
+    const counts = new Map<string, number>();
+    const ranked = eligible.sort(byAge).map(row => {
+        const tier = priority(row);
+        const group = tier + '/' + (row.source ?? row.ids.join('/'));
+        const round = counts.get(group) ?? 0;
+        counts.set(group, round + 1);
+        return { row, tier, round, seen: lastSeen.get(row.source ?? '') ?? '' };
+    });
+    return ranked.sort((a, b) => a.tier - b.tier || a.round - b.round ||
+        a.seen.localeCompare(b.seen) || byAge(a.row, b.row)).map(entry => entry.row);
 }
 
 function run() {

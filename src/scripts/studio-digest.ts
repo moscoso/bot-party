@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { discoverClaimLeads } from './studio-discovery.ts';
-import { comparisons } from './studio-comparisons.ts';
+import { comparisons, prioritizePairs } from './studio-comparisons.ts';
 import { producerObservation, screeningEvidence } from './studio-reviews.ts';
 
 export function inWindow(value: string, now: number) {
@@ -120,6 +120,9 @@ export function digest(root: string, now: number, revision: string) {
     const votes: string[] = [],
         watch: string[] = [];
     const pairs = comparisons(root);
+    const pending = prioritizePairs(pairs, '');
+    const preview = pending.slice(0, 10);
+    const queuedAudio = pending.filter(row => row.requiresAudio);
     const passes = pairs.flatMap(row => row.votes);
     const cleanReversals = pairs.filter(row =>
         row.votes.length === 2 && row.votes.every(vote => !vote.priorExposure));
@@ -190,6 +193,13 @@ export function digest(root: string, now: number, revision: string) {
             ' await the reverse order. Of ' + passes.length + ' accepted passes, ' +
             passes.filter(vote => vote.listening).length + ' include audio. ' + cleanReversals.length +
             ' pairs have both orders reviewed without reported prior exposure.',
+        '',
+        queuedAudio.length + ' pending pairs require listening. The first ' + preview.length +
+            ' queue entries cover ' + new Set(preview.map(row => row.source)).size +
+            ' distinct source sets. A double feature counts as one set.',
+        ...(queuedAudio.length && !passes.some(vote => vote.listening)
+            ? ['No paired listening verdict has been recorded. Full-film listening and generated playback files do not establish an A/B preference.']
+            : []),
         '',
         'Recorded API cost $' +
             cost.toFixed(2) +

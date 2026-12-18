@@ -1023,3 +1023,11 @@ Use node studio/loop.mjs --probe and node studio/loop.mjs when idle. For an isol
 After discard-cold, discard-gentle keeps the AAC packets and replaces frames 265 through 657 using 197 Blender preview images at 12 fps. Run node studio/loop.mjs --probe then node studio/loop.mjs while idle. For isolated reproduction use node --input-type=module -e "import {renderGentle} from './src/scripts/studio-bin.ts';renderGentle('match/preview-gentle')". The renderer uses Blender 5.2 with OptiX and cached exports/studio/discard/gentle-v2 frames. Use a fresh folder version in studio-bin.ts after changing blocking. Keep the original discard-stage.py rig and discard-cover, discard-verdict, discard-seated and discard-cold assets available.
 
 The staged card path illustrates Claude-3’s public claim. Claude-2 chose blue off camera. Compare 17–28 seconds with discard-cold. The gesture on Gently and the silent drop on With love trade away the simultaneous two-card reminder. Producer preference only. Roll back by selecting discard-cold.
+
+### Rotating the independent screening queue
+
+The paired reviewer uses node src/scripts/studio-comparisons.ts --next SESSION with a UTC timestamp such as 20261218T102500Z. Keep the returned token for resuming a comparison with --next SESSION TOKEN. If the catalogue grows between calls the default order can change. Opening a packet never records a vote.
+
+Every third accepted pass favors a reverse order. Within a tier, rotate across source sets, starting with the least recently reviewed. Most fresh slots favor recent listening tests. One fresh slot in four admits older work across modalities. A double feature has its own source set. The order is independent of preference, scores and file names. Only accepted passes advance the rotation. Observations of previously seen work still need disclosure.
+
+The producer checked anonymous files for the 17–28 second discard comparison. Both sides had two 5.5 second WAVs and frame sheets. The independent reviewer must listen and make their own judgment. A single-film review cannot settle this comparison. Track pending listening pairs and source diversity in the digest.
