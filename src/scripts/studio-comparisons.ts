@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['opening-accusation', 'opening-defense'],
+        start: 0,
+        duration: 21,
+        requiresAudio: true,
+        question: 'What choice did GPT-2 have? Which cut lets you judge the accusation and still holds your attention?',
+    },
+    {
         ids: ['showdown-reaction', 'opening-retort'],
         start: 0,
         duration: 33,
@@ -638,7 +645,7 @@ export function comparisons(base = root) {
     return rows;
 }
 // Count accepted passes rather than clock ticks so an idle reviewer never loses a turn.
-export function prioritizePairs<T extends { ids: string[]; votes: { session: string; priorExposure: boolean }[] }>(
+export function prioritizePairs<T extends { ids: string[]; requiresAudio?: boolean; votes: { session: string; priorExposure: boolean }[] }>(
     rows: T[],
     session: string,
 ) {
@@ -647,7 +654,10 @@ export function prioritizePairs<T extends { ids: string[]; votes: { session: str
     const priority = (row: T) => {
         const repeat = row.votes.length === 1;
         const named = row.ids.some((id) => /^(ticket|target|divide|swap|seer|duet|echo|outfit|alibi|discard|showdown)-/.test(id));
-        return 4 * Number(repeat !== preferRepeat) + 2 * Number(row.votes[0]?.priorExposure === true) + Number(!named);
+        // When a fresh pass is due, prefer comparisons that need actual listening.
+        // Keep the reverse-order slot and disclosure rules independent of subject.
+        return 8 * Number(repeat !== preferRepeat) + 4 * Number(row.votes[0]?.priorExposure === true)
+            + 2 * Number(!row.requiresAudio) + Number(!named);
     };
     return rows
         .filter((row) => row.votes.length < 2 && !row.votes.some((vote) => vote.session === session))

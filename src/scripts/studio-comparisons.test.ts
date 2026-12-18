@@ -6,6 +6,15 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { comparisons, playbackWindows, prioritizePairs, validVote } from './studio-comparisons';
 
+it('prioritizes a listening comparison while preserving the reverse-order slot', () => {
+    const silent = { ids: ['swap-example'], votes: [] };
+    const audible = { ids: ['opening-example'], votes: [], requiresAudio: true };
+    expect(prioritizePairs([silent, audible], 'new')[0]).toBe(audible);
+    const first = { ...silent, votes: [{ session: 'one', priorExposure: false }] };
+    const second = { ...audible, votes: [{ session: 'two', priorExposure: true }] };
+    expect(prioritizePairs([audible, first, second], 'new')[0]).toBe(first);
+});
+
 it('covers long comparisons without holes and keeps fractional starts', () => {
     expect(playbackWindows(32, 21)).toEqual([
         { start: 32, end: 39 }, { start: 39, end: 46 }, { start: 46, end: 53 },

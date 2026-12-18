@@ -119,7 +119,11 @@ export function digest(root: string, now: number, revision: string) {
     }
     const votes: string[] = [],
         watch: string[] = [];
-    for (const row of comparisons(root)) {
+    const pairs = comparisons(root);
+    const passes = pairs.flatMap(row => row.votes);
+    const cleanReversals = pairs.filter(row =>
+        row.votes.length === 2 && row.votes.every(vote => !vote.priorExposure));
+    for (const row of pairs) {
         if (!row.votes.some((v) => recent(v.utc))) continue;
         const seen = row.votes.some((v) => v.priorExposure);
         const same = row.votes.length === 2 && row.votes[0].selected === row.votes[1].selected;
@@ -137,7 +141,8 @@ export function digest(root: string, now: number, revision: string) {
             '',
         );
         for (const vote of row.votes) {
-            votes.push('- ' + literal(vote.model) + ' chose ' + vote.selected + ' · ' + literal(vote.recommendation));
+            const modality = vote.listening ? 'audio and sampled frames' : 'sampled frames only';
+            votes.push('- ' + literal(vote.model) + ' chose ' + vote.selected + ' · ' + modality + ' · ' + literal(vote.recommendation));
         }
         votes.push('');
         if (!seen && (same || row.votes.length === 1) && row.votes[0].selected !== 'neither')
@@ -179,6 +184,12 @@ export function digest(root: string, now: number, revision: string) {
             ' have independent audio review evidence and ' +
             visual +
             ' have only visual reviews, including legacy records. Short comparisons are separate.',
+        '',
+        'Comparison backlog across all editions · ' + pairs.filter(row => !row.votes.length).length +
+            ' pairs await a first pass and ' + pairs.filter(row => row.votes.length === 1).length +
+            ' await the reverse order. Of ' + passes.length + ' accepted passes, ' +
+            passes.filter(vote => vote.listening).length + ' include audio. ' + cleanReversals.length +
+            ' pairs have both orders reviewed without reported prior exposure.',
         '',
         'Recorded API cost $' +
             cost.toFixed(2) +

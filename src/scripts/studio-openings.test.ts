@@ -1,6 +1,21 @@
 import { expect, test } from 'vitest';
 import type { DuelGame } from './studio-duel-search.ts';
-import { delayedChallenge } from './studio-openings.ts';
+import { delayedChallenge, splitQuestion } from './studio-openings.ts';
+
+test('replays only inside a pause and preserves all words and the downstream clock', () => {
+    const cue = fixture('Why? Nobody does that.').timeline[1];
+    cue.start = 0;
+    expect(() => splitQuestion(cue, 11)).toThrow('No suitable question pause');
+    for (const word of cue.words.slice(1)) {
+        word.startMs += 600;
+        word.endMs += 600;
+    }
+    const { first, last, frame } = splitQuestion(cue, 11);
+    expect(first.text + ' ' + last.text).toBe(cue.text);
+    expect(first.duration).toBe(frame / 24);
+    expect(last.start + last.duration).toBeCloseTo(cue.duration + 11);
+    expect(last.words[0].startMs).toBeGreaterThan(0);
+});
 
 function fixture(reply: string) {
     const timeline = ['I saw blue.', reply].map((text, i) => ({
@@ -16,7 +31,9 @@ function fixture(reply: string) {
         gameType: 'test',
         seats: [],
         events: timeline.map(({ seq, playerId, text }) => ({
-            seq, type: 'player.spoke', visibility: { scope: 'public' },
+            seq,
+            type: 'player.spoke',
+            visibility: { scope: 'public' },
             data: { playerId, text: text + ' More words.' },
         })),
     };

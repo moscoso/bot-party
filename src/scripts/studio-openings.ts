@@ -109,6 +109,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 const parents: Record<string, string> = {
+    'opening-defense': 'discard-names',
     'opening-accusation': 'discard-names',
     'opening-retort': 'showdown-reaction',
 };
@@ -116,6 +117,23 @@ const parents: Record<string, string> = {
 export function openingTrials(directory: string) {
     const trials = [];
     for (const [id, after] of Object.entries(parents)) {
+        if (id === 'opening-defense') {
+            const parent = join(directory, 'cycles', 'opening-accusation');
+            const notes = join(parent, 'producer.json');
+            const report = join(parent, 'report.json');
+            if (!existsSync(notes) || !existsSync(report)) continue;
+            const review = read(notes);
+            if (
+                review.role !== 'producer' ||
+                !review.hash ||
+                review.hash !== read(report).sha256 ||
+                !Array.isArray(review.recommendations) ||
+                !review.recommendations.some(
+                    (line: unknown) => typeof line === 'string' && /admission.*replay/i.test(line),
+                )
+            )
+                continue;
+        }
         const report = join(directory, 'cycles', after, 'report.json');
         if (!existsSync(report) || existsSync(join(directory, 'cycles', id, 'report.json'))) continue;
         const prior = read(report);
@@ -135,9 +153,11 @@ export function openingTrials(directory: string) {
             editHash: hash(sheet),
             story: { source: game.id, hit },
             hypothesis:
-                id === 'opening-accusation'
-                    ? 'Does starting on the named accusation explain the dispute without opening jargon?'
-                    : 'Does moving intervening testimony to the counterclaim preserve the joke and the evidence?',
+                id === 'opening-defense'
+                    ? 'Can an earlier admission answer the opening question without slowing the confrontation?'
+                    : id === 'opening-accusation'
+                      ? 'Does starting on the named accusation explain the dispute without opening jargon?'
+                      : 'Does moving intervening testimony to the counterclaim preserve the joke and the evidence?',
         });
     }
     return trials;
@@ -148,6 +168,33 @@ interface Segment {
     first: number;
     last?: number;
     earlier?: boolean;
+}
+
+// Cut between words, keeping the original recording on both sides of the replay.
+export function splitQuestion(cue: Cue, replaySeconds: number) {
+    const index = cue.words.findIndex(
+        (word, i) => word.text.endsWith('?') && cue.words[i + 1]?.startMs - word.endMs >= 600,
+    );
+    assert(index >= 0, 'No suitable question pause');
+    const frame = Math.round(((cue.words[index].endMs + cue.words[index + 1].startMs) * 24) / 2000);
+    const seconds = frame / 24;
+    const before = cue.words.slice(0, index + 1);
+    const after = cue.words.slice(index + 1).map((w) => ({
+        ...w,
+        startMs: Math.round(w.startMs - seconds * 1000),
+        endMs: Math.round(w.endMs - seconds * 1000),
+    }));
+    return {
+        frame,
+        first: { ...cue, words: before, text: before.map((w) => w.text).join(' '), duration: seconds },
+        last: {
+            ...cue,
+            words: after,
+            text: after.map((w) => w.text).join(' '),
+            start: seconds + replaySeconds,
+            duration: cue.duration - seconds,
+        },
+    };
 }
 
 export function planOpening(task: Opening) {
@@ -162,7 +209,7 @@ export function planOpening(task: Opening) {
     const hit = delayedChallenge(game, cues);
     assert(hit);
     assert.deepEqual(hit, task.story.hit);
-    const direct = task.id === 'opening-accusation';
+    const direct = task.id !== 'opening-retort';
     let segments: Segment[];
     if (direct) {
         assert.equal(hit.seq, 367);
@@ -188,7 +235,7 @@ export function planOpening(task: Opening) {
             { first: challenge },
         ];
     }
-    const offset = direct ? hit.frame / 24 : 0;
+    let offset = direct ? hit.frame / 24 : 0;
     const timeline = [];
     let cursor = 0;
     for (const segment of segments) {
@@ -198,13 +245,11 @@ export function planOpening(task: Opening) {
             const start = cursor + cue.start - segment.first / 24;
             if (start < -0.05) {
                 assert(direct && cue.seq === hit.seq);
-                const words = cue.words
-                    .slice(hit.index)
-                    .map((w) => ({
-                        ...w,
-                        startMs: Math.round(w.startMs + start * 1000),
-                        endMs: Math.round(w.endMs + start * 1000),
-                    }));
+                const words = cue.words.slice(hit.index).map((w) => ({
+                    ...w,
+                    startMs: Math.round(w.startMs + start * 1000),
+                    endMs: Math.round(w.endMs + start * 1000),
+                }));
                 timeline.push({
                     ...cue,
                     start: 0,
@@ -217,6 +262,29 @@ export function planOpening(task: Opening) {
         if (segment.last) cursor += (segment.last - segment.first) / 24;
     }
     assert.equal(timeline.length, cues.length - Number(direct));
+    if (task.id === 'opening-defense') {
+        const end = Math.floor(cues[1].start * 24);
+        const length = end / 24;
+        const admission = cues[0];
+        assert.equal(admission.seq, 361);
+        assert(admission.start + admission.words.at(-1)!.endMs / 1000 < length);
+        const { frame, first, last } = splitQuestion(timeline[0], length);
+        assert.equal(first.words.length, 14);
+        for (const cue of timeline.slice(1)) cue.start += length;
+        timeline.splice(
+            0,
+            1,
+            first,
+            { ...admission, start: first.duration + admission.start, duration: length - admission.start },
+            last,
+        );
+        segments = [
+            { first: hit.frame, last: hit.frame + frame },
+            { first: 0, last: end, earlier: true },
+            { first: hit.frame + frame },
+        ];
+        offset -= length;
+    }
     for (const cue of timeline) {
         const e = game.events.find((e) => e.seq === cue.seq && e.visibility.scope === 'public');
         assert(e && e.data.playerId === cue.playerId && e.data.text?.includes(cue.text));
@@ -229,10 +297,13 @@ export function planOpening(task: Opening) {
         input,
         baseline: task.baseline,
         editHash: task.editHash,
-        mode: direct
-            ? 'Public challenge first. Omit first speech and acknowledgment. Retain earlier nomination and commentary.'
-            : 'Move two public claims into a labeled replay before the challenge. Preserve all dialogue.',
-        omitted: direct ? [...prior.omitted, cues[0].seq] : prior.omitted,
+        mode:
+            task.id === 'opening-defense'
+                ? 'Question, marked replay of the original draw claim, then the rest of the objection. Omit the initial acknowledgment.'
+                : direct
+                  ? 'Public challenge first. Omit first speech and acknowledgment. Retain earlier nomination and commentary.'
+                  : 'Move two public claims into a labeled replay before the challenge. Preserve all dialogue.',
+        omitted: task.id === 'opening-accusation' ? [...prior.omitted, cues[0].seq] : prior.omitted,
         commentary: prior.commentary.map((c: { start: number }) => ({ ...c, start: c.start - offset })),
     };
 }
@@ -240,16 +311,20 @@ export function planOpening(task: Opening) {
 export function renderOpening(task: Opening) {
     const edit = planOpening(task);
     const output = root + '/' + task.asset;
-    const { line, events } = orbitSubtitles();
     const graph: string[] = [];
     const order: string[] = [];
     for (const [i, s] of edit.segments.entries()) {
+        const { line, events } = orbitSubtitles();
+        const subtitle = output + '-' + i + '.ass';
         const videoEnd = s.last ? ':end_frame=' + s.last : '';
         const audioEnd = s.last ? ':end=' + s.last / 24 : '';
         let captions = '';
-        if (task.id === 'opening-accusation') {
-            const cue = edit.timeline[0];
-            const breaks = [0, 1, 9, 14, 17, cue.words.length];
+        if (task.id !== 'opening-retort' && !s.earlier) {
+            const cue = edit.timeline[i];
+            const breaks =
+                i === 2
+                    ? [0, 3, cue.words.length]
+                    : [0, 1, 9, 14, 17].filter((n) => n < cue.words.length).concat(cue.words.length);
             for (let j = 0; j < breaks.length - 1; j++) {
                 const from = breaks[j],
                     to = breaks[j + 1];
@@ -267,13 +342,22 @@ export function renderOpening(task: Opening) {
                 ',drawbox=x=0:y=447:w=iw:h=93:color=0x091b22:t=fill:enable=lt(t\\,' +
                 cue.duration +
                 '),ass=' +
-                output +
-                '.ass';
+                subtitle;
         }
         if (s.earlier) {
-            line(0, 7, 'Title', 'EARLIER    /    THE TWO GPT CLAIMS');
-            captions = ',drawbox=x=0:y=0:w=iw:h=50:color=0x0f141d:t=fill,ass=' + output + '.ass';
+            if (task.id === 'opening-defense') {
+                line(0, 11, 'Title', 'EARLIER    /    GPT-2 EXPLAINS THE DRAW');
+                captions = ',drawbox=x=0:y=0:w=iw:h=42:color=0x0f141d:t=fill,ass=' + subtitle;
+            } else {
+                line(0, 7, 'Title', 'EARLIER    /    THE TWO GPT CLAIMS');
+                captions = ',drawbox=x=0:y=0:w=iw:h=50:color=0x0f141d:t=fill,ass=' + subtitle;
+            }
         }
+        assert(
+            events.every((event) => !/NaN|Infinity/.test(event)),
+            'Invalid caption time',
+        );
+        if (captions) writeFileSync(subtitle, events.join('\n'));
         graph.push(
             '[0:v]fps=24,trim=start_frame=' +
                 s.first +
@@ -287,8 +371,6 @@ export function renderOpening(task: Opening) {
         graph.push('[0:a]atrim=start=' + s.first / 24 + audioEnd + ',asetpts=PTS-STARTPTS[a' + i + ']');
         order.push('[v' + i + '][a' + i + ']');
     }
-    assert(events.every(event => !/NaN|Infinity/.test(event)), 'Invalid caption time');
-    writeFileSync(output + '.ass', events.join('\n'));
     graph.push(order.join('') + 'concat=n=' + order.length + ':v=1:a=1[v][a]');
     ff(
         '-i',
@@ -323,5 +405,6 @@ export function verifyOpening(task: Opening) {
     const count = (path: string) =>
         ff('-i', path + '.mp4', '-vf', 'scale=1:1', '-pix_fmt', 'gray', '-vsync', '0', '-f', 'rawvideo', '-')
             .length;
-    assert.equal(count(output), count(edit.input) - edit.segments[0].first);
+    const restored = task.id === 'opening-defense' ? edit.segments[1].last! : 0;
+    assert.equal(count(output), count(edit.input) - edit.segments[0].first + restored);
 }
