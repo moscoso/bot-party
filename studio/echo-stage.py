@@ -223,8 +223,15 @@ def act(seat, t, cue, press=0):
             amount = cue["paddle"]
             rise = .32 if "spin" in cue else .49
             hand.location = (x+direction*.43,-.78,.13+rise*amount)
+            angle = 1.51*(1-amount)
+            if cue.get("low_grip"):
+                # The claim must clear the speaking face even during a second upward jab.
+                # Stop the wrist at vertical and carry the emphasis in the elbow.
+                angle = 1.51 * (1 - min(1, amount))
+                hand.location.y = -.91
+                hand.location.z = .14 + .24 * amount
             paddle.location = hand.location
-            paddle.rotation_euler = (1.51*(1-amount),cue["tilt"],math.pi*cue.get("spin",0))
+            paddle.rotation_euler = (angle,cue["tilt"],math.pi*cue.get("spin",0))
             hand.rotation_euler = (paddle.rotation_euler.x,paddle.rotation_euler.y,0)
         if interview and sign == direction and cue.get("grip",0):
             grip = cue["grip"]

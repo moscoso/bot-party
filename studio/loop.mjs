@@ -1,3 +1,4 @@
+import { renderDouble, doubleEdit } from '../src/scripts/studio-double.ts';
 import { renderRetort, retortEdit } from '../src/scripts/studio-retort.ts';
 import { renderRelief, verifyRelief } from '../src/scripts/studio-relief.ts';
 import { renderPond, verifyPond } from '../src/scripts/studio-pond.ts';
@@ -76,7 +77,8 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if (['seer-three','seer-count'].includes(task.id)) assert.deepEqual(edl, retortEdit(line,task.baseline,task.id === 'seer-count'));
+    if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) assert.deepEqual(edl, doubleEdit(line,task.baseline,task.id !== 'seer-cold',task.id === 'seer-grip'));
+    else if (['seer-three','seer-count'].includes(task.id)) assert.deepEqual(edl, retortEdit(line,task.baseline,task.id === 'seer-count'));
     else if (task.id === 'divide-relief-room') verifyRelief(file, task.baseline);
     else if (['word-pond-close', 'word-pond-call'].includes(task.id)) verifyPond(file, task.baseline);
     else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
@@ -303,7 +305,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (['seer-three','seer-count'].includes(task.id)) renderRetort(root + task.asset,line,task.baseline);
+                    if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) renderDouble(root + task.asset,line,task.baseline);
+                    else if (['seer-three','seer-count'].includes(task.id)) renderRetort(root + task.asset,line,task.baseline);
                     else if (task.id === 'divide-relief-room') renderRelief(root + task.asset, task.baseline);
                     else if (['word-pond-close', 'word-pond-call'].includes(task.id)) renderPond(root + task.asset, task.baseline);
                     else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))

@@ -1,3 +1,4 @@
+import { doubleTrials } from '../src/scripts/studio-double.ts';
 import { retortTrials } from '../src/scripts/studio-retort.ts';
 import { reliefTrials } from '../src/scripts/studio-relief.ts';
 import { pondTrials } from '../src/scripts/studio-pond.ts';
@@ -34,6 +35,7 @@ export function pending(root = 'exports/studio') {
     trials.push(...pondTrials(root));
     trials.push(...reliefTrials(root));
     trials.push(...retortTrials(root));
+    trials.push(...doubleTrials(root));
     trials.push(...openingTrials(root));
     trials.push({
         id: 'word-flip', asset: 'archive/word-flip', after: 'word-replay', impact: 67,

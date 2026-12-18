@@ -981,3 +981,9 @@ The first divide-relief failed on legacy cues. The adaptation now verifies each 
 With wolf-first registered and original voice files available, run node studio/loop.mjs --probe and node studio/loop.mjs on an idle worker. The seer-three review unlocks seer-count. Public examples 73, 94 and 118 precede the taunt in 164. Another match at 158 is omitted. The number is a player's rhetoric. The sequence adds 224 frames at 18 fps to the original duel/verdict. Roll back to wolf-first to remove it. Both inserts share AAC packets. Compare 22–37 seconds with sound. The producer prefers the delayed caption but the portraits freeze. Independent preference is unknown.
 
 The detector was designed after reading this exchange. These are development examples. Run node node_modules/vitest/vitest.mjs run src/scripts/studio-retort.test.ts for public scope, order, speaker and undercount checks. This does not establish generalization to other games.
+
+### Two Seers
+
+Starting with the registered seer-count and its producer note, run node studio/loop.mjs --probe and node studio/loop.mjs on an idle worker. The opening moves 419–642 to the front and removes the first 42 frames of the old preview. The pact remains in the game. Compare seer-count and seer-cold for story order and the removed preview. Compare seer-cold and seer-grip for presentation on identical AAC packets. The 12 fps acted preview switches back to the illustrated match after 224 frames at 18 fps. No new paid calls.
+
+The intermediate seer-paddles has face intersections. Its producer note unlocks seer-grip. Inspect raw Blender frames 32, 43 and 123 in double-claim and double-low. The lower wrist position and bounded rotation are opt-in. The producer favors the double sign reveal but the style change and repeated line after the title weaken continuity. Independent evidence pending. Roll back to seer-count for the previous story order.

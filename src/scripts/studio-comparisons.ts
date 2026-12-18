@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['seer-cold', 'seer-grip'],
+        start: 0,
+        duration: 14,
+        requiresAudio: true,
+        question: 'What are the rivals arguing about? Which opening makes you want to see the vote?',
+    },
+    {
+        ids: ['seer-count', 'seer-cold'],
+        start: 0,
+        duration: 17,
+        requiresAudio: true,
+        question: 'What is at stake, who is competing and which opening would you keep watching?',
+    },
+    {
         ids: ['seer-three', 'seer-count'],
         start: 22,
         duration: 15,
