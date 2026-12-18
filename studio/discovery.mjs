@@ -1,4 +1,5 @@
 import { ticketTrials } from '../src/scripts/studio-ticket.ts';
+import { crossTrials,crossEdit,drawCross } from '../src/scripts/studio-cross.ts';
 import { tableTrials } from '../src/scripts/studio-orbit-release.ts';
 import { dimmerTrials } from '../src/scripts/studio-dimmer-release.ts';
 import {seerEdition,drawSeer} from '../src/scripts/studio-seer.ts';
@@ -20,6 +21,7 @@ import { retakeTrials } from '../src/scripts/studio-retake.ts';
 export function pending(root = 'exports/studio') {
 	const trials = dissentTrials();
     trials.push(...ticketTrials(root));
+    trials.push(...crossTrials(line));
     trials.push(...tableTrials(root));
     trials.push(...dimmerTrials(root));
 	trials.push(...reactionTrials());
@@ -79,7 +81,8 @@ export async function produceHearing(task) {
 	const refrain = task.asset.startsWith('archive/refrain-');
 	const pressure = task.asset.startsWith('archive/pressure-');
 	const seer = task.asset.startsWith('archive/seer-');
-    const film = seer ? seerEdition(game,task.id) : pressure ? stagePressure(game,line,/-(cut|dodge)$/.test(task.id),task.id.endsWith('-dodge')) : refrain ? refrainEdition(game,line,task.id) :
+    const cross=task.id.startsWith('cross-');
+    const film = cross ? crossEdit(game,line,task.id.endsWith('-brief')) : seer ? seerEdition(game,task.id) : pressure ? stagePressure(game,line,/-(cut|dodge)$/.test(task.id),task.id.endsWith('-dodge')) : refrain ? refrainEdition(game,line,task.id) :
 		hearing(task.story, game.events, (seq) => line(seq, game), !!task.after, task.id.endsWith('-jury'));
 	const path = 'exports/studio/' + task.asset;
 	fs.mkdirSync('exports/studio/archive', { recursive: true });
@@ -115,5 +118,5 @@ export async function produceHearing(task) {
 	}
 	fs.writeFileSync(path + '.f32', Buffer.from(samples.buffer));
 	fs.writeFileSync(path + '.json', JSON.stringify(film, null, 2));
-	await encode(path, film, seer ? drawSeer : pressure ? drawPressure : refrain ? drawRefrain : drawHearing);
+	await encode(path, film, cross ? drawCross : seer ? drawSeer : pressure ? drawPressure : refrain ? drawRefrain : drawHearing);
 }

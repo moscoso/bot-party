@@ -1,4 +1,7 @@
 import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket.ts';
+import { crossEdit } from '../src/scripts/studio-cross.ts';
+import { saveDuelSearch } from '../src/scripts/studio-duel-search.ts';
+import { calledEdit,renderCalled } from '../src/scripts/studio-cross-call.ts';
 import { tableEdit, renderTable } from '../src/scripts/studio-orbit-release.ts';
 import { dimmerEdit, renderDimmer, isDimmer } from '../src/scripts/studio-dimmer-release.ts';
 import { contradictionEdit, renderContradiction } from '../src/scripts/studio-contradiction.ts';
@@ -62,7 +65,13 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if(["orbit-full","orbit-inside"].includes(task.id) || isDimmer(task.id)) {
+    if(task.id.startsWith('cross-')&&task.id.endsWith('-called')){
+        assert.deepEqual(edl,calledEdit(game,task.after));
+        const video = path => ff('-i',path,'-map','0:v','-c','copy','-f','hash','-');
+        assert(video(file+'.mp4').equals(video(root+'archive/'+task.after+'.mp4')));
+    } else if(task.id.startsWith('cross-')){
+        assert.deepEqual(edl,crossEdit(game,line,task.id.endsWith('-brief')));
+    } else if(["orbit-full","orbit-inside"].includes(task.id) || isDimmer(task.id)) {
         const theatre = isDimmer(task.id);
         assert.deepEqual(edl, theatre ? dimmerEdit(task.id) : tableEdit(task.id));
         const audio = path => ff('-i',path,'-map','0:a','-c','copy','-f','adts','-');
@@ -154,6 +163,10 @@ function evaluate(task) {
     }
     const choices = edl.timeline.filter((e) => e.kind === "predict" || (!edl.linear && e.shot === "ballots"));
     const flags = [];
+    if(task.id.startsWith('cross-') && !task.after && spoken.some(cue=>cue.duration>15)){
+        const shorter=crossEdit(game,line,true);
+        if(shorter.clock<edl.clock-1) flags.push('extended-testimony');
+    }
     if(ticket && !edl.compare && edl.votes.filter(v=>v.current!==v.previous).length===3){
         flags.push('unseen-switches');
     }
@@ -254,7 +267,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (isDimmer(task.id)) renderDimmer(task.id);
+                    if (task.id.startsWith('cross-') && task.id.endsWith('-called')) renderCalled(read('data/games/'+task.story.source+'.json'),task.id);
+                    else if (isDimmer(task.id)) renderDimmer(task.id);
                     else if (["orbit-full","orbit-inside"].includes(task.id)) renderTable(task.id);
                     else if (isTicket(task.id)) renderTicket(task.id);
                     else if (["archive/duet-ballot","archive/duet-accuse"].includes(task.asset)) {
@@ -446,6 +460,7 @@ export async function drain() {
     }
     fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
     try {
+        if(!exists(root+'STOP')) saveDuelSearch();
         while (!exists(root + "STOP")) {
             const task = pending()[0];
             if (!task) break;

@@ -5,6 +5,8 @@
 </style>
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
+<section id="crossTalk" hidden><h2>Werewolf · They voted for each other</h2>
+<p>Two competing accounts and the actual vote. Automatically selected public excerpts, synthetic voices and final card reveals. These are dialogue studies.</p></section>
 <section id="secretDesk" hidden><h2>Spyfall · Where are they?</h2>
 <a href="/match/orbit-theatre-dimmer-mystery.mp4">Watch the bluff before the location is revealed</a>
 <p>Gemini and Claude know the location. GPT has to dodge the vote. Condensed replay with synthetic voices and staged reactions.</p></section>
@@ -199,6 +201,21 @@ function compareShows(label,first,second,start=0){
  add($('trial'),'option',label)
 }
 compareShows('Comedy · last 10 seconds','support/snap','support/counted',29)
+for(const cycle of cycles.filter(c=>c.stage==='report' && /^archive\/cross-[a-f0-9]{8}$/.test(c.asset))){
+ const title=({'41f6cde4':'Two Seers, one lie','216836d8':'The forced pile-on','99a292c9':'The penguin’s lunchbox'})[cycle.asset.slice(-8)] || cycle.asset.slice(-8)
+ $('crossTalk').hidden=false
+ const row=add($('crossTalk'),'p','')
+ add(row,'strong',title+'  ')
+ for(const [suffix,label] of [['-called','Spoken reveal'],['-brief','Short cut'],['','Extended cut']]){
+  const asset=cycle.asset+suffix
+  if(!cycles.some(c=>c.stage==='report'&&c.asset===asset))continue
+  add(row,'span','  ·  ')
+  add(row,'a',label).href='/'+asset+'.mp4'
+ }
+ compareShows(title+' · pacing',cycle.asset,cycle.asset+'-brief')
+ const short=cycles.find(c=>c.asset===cycle.asset+'-brief')
+ if(short)compareShows(title+' · final vote',short.asset,cycle.asset+'-called',Math.max(0,Math.floor(short.seconds||0)-10))
+}
 compareShows('Comedy · the hesitation','support/counted','support/pause',34)
 compareShows('The Last Round · the odds','coaster/wager','coaster/clean-odds',14)
 for(const trial of cycles.filter(c=>c.stage==='report'&&/^coaster\/retake-[0-9a-f]{16}$/.test(c.asset))){
