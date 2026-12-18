@@ -1,5 +1,26 @@
 [
   {
+    "id": "discard-verdict",
+    "asset": "match/discard-verdict",
+    "after": "discard-commentary",
+    "impact": 73,
+    "hypothesis": "Do not give away the answer in a host caption while GPT-2 is awaiting the decision. Keep the commentary audio fixed and reveal both roles on their beats."
+  },
+  {
+    "id": "discard-commentary",
+    "asset": "match/discard-commentary",
+    "after": "discard-feature",
+    "impact": 72,
+    "hypothesis": "Call both public reveals in the final seven seconds for listeners. Check intelligibility, attribution and peaks on the local mix. Preserve the quiet 3D master."
+  },
+  {
+    "id": "discard-feature",
+    "asset": "match/discard-feature",
+    "after": "discard-cinema",
+    "impact": 71,
+    "hypothesis": "Sustain a real seven-seat game edit through the final reveal in 3D. Preserve five speeches and the same master audio. Test 24 fps, new camera blocking, score and reaction clarity. One GPU pass with local OptiX denoising."
+  },
+  {
     "id": "discard-cinema",
     "asset": "match/discard-cinema",
     "after": "discard-cover",

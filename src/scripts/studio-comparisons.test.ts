@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { comparisons } from './studio-comparisons';
@@ -49,8 +49,13 @@ it('keeps the anonymous sheet order stable until submission and reverses only in
         const movie = watch();
         expect(movie.path).toMatch(/blind-[a-f0-9]+[\\/]screening\.mp4$/);
         expect(watch()).toEqual(movie);
+        expect(first.playback.A).toBe(movie.path);
+        const intact = readFileSync(movie.path);
         writeFileSync(movie.path, 'corrupted screening copy');
         expect(watch).toThrow();
+        // The pair now includes the film as well as the sheet. Never hand a reviewer a stale copy.
+        expect(() => run('--next', session)).toThrow(/Screening copy failed verification/);
+        writeFileSync(movie.path, intact);
         expect(JSON.parse(run('--next', session))).toEqual(first);
         const note = {
             choice: 'A',
@@ -69,6 +74,8 @@ it('keeps the anonymous sheet order stable until submission and reverses only in
         const second = JSON.parse(run('--next', fresh));
         expect(second.A).toBe(first.B);
         expect(second.B).toBe(first.A);
+        expect(second.playback.A).toBe(first.playback.B);
+        expect(second.playback.B).toBe(first.playback.A);
         writeFileSync(join(cwd, second.draft), JSON.stringify({ ...note, choice: 'B' }));
         run('--submit', fresh, second.token);
         expect(comparisons(root)[0].verdict).toBe(comparisons(root)[0].votes[0].selected);

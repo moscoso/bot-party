@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { stageMidway, drawMidway, verifyMidway } from "../src/scripts/studio-midway.ts";
 import { stageBeach, drawBeach, verifyBeach } from "../src/scripts/studio-beach.ts";
 import { checkSpeech } from "../src/scripts/studio-clarity.ts";
-import { composeDiscardStage } from "../src/scripts/studio-discard-stage.ts";
+import { callDiscardResult, composeDiscardStage } from "../src/scripts/studio-discard-stage.ts";
 import { stageDiscard, drawDiscard, verifyDiscard } from "../src/scripts/studio-discard.ts";
 import { stageShowdown, drawShowdown, verifyShowdown } from "../src/scripts/studio-showdown.ts";
 import { stageSecondChance, drawSecondChance, verifySecondChance } from "../src/scripts/studio-second-chance.ts";
@@ -182,7 +182,9 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.asset === "match/discard-cinema") {
+                    if (["match/discard-commentary", "match/discard-verdict"].includes(task.asset)) {
+                        callDiscardResult(task.asset);
+                    } else if (["match/discard-cinema","match/discard-feature"].includes(task.asset)) {
                         composeDiscardStage(task.asset);
                     } else if (task.asset.startsWith("match/discard-")) {
                         await encode(root + task.asset, stageDiscard(task.asset, line), drawDiscard);

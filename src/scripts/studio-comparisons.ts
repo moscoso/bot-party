@@ -18,12 +18,14 @@ const pairs: Pair[] = [
         duration: 5,
         question: 'Which version makes the speaker’s response and the visual joke easiest to follow together?',
     },
-    ...['robot-blue', 'robot-gold'].map((id): Pair => ({
-        ids: [id, id + '-stakes'],
-        start: 0,
-        duration: 7,
-        question: 'Which opening makes you want to watch the contest? Can you tell what the first hand is worth?',
-    })),
+    ...['robot-blue', 'robot-gold'].map(
+        (id): Pair => ({
+            ids: [id, id + '-stakes'],
+            start: 0,
+            duration: 7,
+            question: 'Which opening makes you want to watch the contest? Can you tell what the first hand is worth?',
+        }),
+    ),
     {
         ids: ['second-early', 'second-clues'],
         start: 0,
@@ -94,13 +96,22 @@ const pairs: Pair[] = [
         ids: ['beach-file', 'beach-couch'],
         start: 10,
         duration: 10,
-        question: 'Which version makes the spy’s first answer more entertaining? What did the picture add or give away?',
+        question:
+            'Which version makes the spy’s first answer more entertaining? What did the picture add or give away?',
+    },
+    {
+        ids: ['discard-cover', 'discard-feature'],
+        start: 38.8,
+        duration: 9,
+        question:
+            'What does Claude-3 find suspicious? Which performance makes the joke and the listener’s reaction easier to read?',
     },
     {
         ids: ['discard-cover', 'discard-cinema'],
         start: 12,
         duration: 10,
-        question: 'Where did the blue card go? Which performance makes the listener’s change of expression easier to read?',
+        question:
+            'Where did the blue card go? Which performance makes the listener’s change of expression easier to read?',
     },
     {
         ids: ['discard-record', 'discard-table'],
@@ -154,6 +165,7 @@ function manifest(pair: Pair, base: string) {
     return { key, hashes, folder: join(base, 'comparisons', key) };
 }
 interface Vote {
+    listening?: { audioA: string; audioB: string; start: number; end: number };
     model: string;
     choice: 'A' | 'B' | 'neither';
     observationA: string;
@@ -169,6 +181,13 @@ export function validVote(value: Vote, pair: Pair) {
         value &&
         ['A', 'B', 'neither'].includes(value.choice) &&
         typeof value.priorExposure === 'boolean' &&
+        (value.listening === undefined ||
+            (value.listening !== null &&
+                value.listening.start === pair.start &&
+                value.listening.end === pair.start + pair.duration &&
+                [value.listening.audioA, value.listening.audioB].every(
+                    (note) => typeof note === 'string' && note.trim().length > 0 && note.length <= 1500,
+                ))) &&
         [value.model, value.observationA, value.observationB, value.recommendation, value.limitations].every(
             (s) => typeof s === 'string' && s.trim().length > 0 && s.length <= 1500,
         ) &&
@@ -178,19 +197,23 @@ export function validVote(value: Vote, pair: Pair) {
 export function comparisons(base = root) {
     const rows = [];
     const directory = join(base, 'cycles');
-    const discovered = existsSync(directory) ? readdirSync(directory).filter(id => /^midway-\d+$/.test(id)) : [];
-    const screenings = discovered.map((id): Pair => ({
-        ids: [id, id + '-inside'],
-        start: 0,
-        duration: 10,
-        question: 'Which opening makes the spy’s task clearer and creates more interest in the first answer?',
-    }));
-    const faster = discovered.map((id): Pair => ({
-        ids: [id + '-rush', id + '-open'],
-        start: 24,
-        duration: 10,
-        question: 'Which presentation makes the last exchange more interesting? What do you expect from the spy?',
-    }));
+    const discovered = existsSync(directory) ? readdirSync(directory).filter((id) => /^midway-\d+$/.test(id)) : [];
+    const screenings = discovered.map(
+        (id): Pair => ({
+            ids: [id, id + '-inside'],
+            start: 0,
+            duration: 10,
+            question: 'Which opening makes the spy’s task clearer and creates more interest in the first answer?',
+        }),
+    );
+    const faster = discovered.map(
+        (id): Pair => ({
+            ids: [id + '-rush', id + '-open'],
+            start: 24,
+            duration: 10,
+            question: 'Which presentation makes the last exchange more interesting? What do you expect from the spy?',
+        }),
+    );
     for (const pair of [...screenings, ...pairs, ...faster]) {
         try {
             const match = manifest(pair, base);
@@ -235,8 +258,9 @@ function run() {
     const [action, session, token] = process.argv.slice(2);
     if (!['--next', '--submit'].includes(action) || !/^[0-9]{8}T[0-9]{6}Z$/.test(session ?? ''))
         throw Error('Use --next SESSION or --submit SESSION TOKEN with UTC session YYYYMMDDTHHMMSSZ');
-    // Give each pair a first screening before reversing the order in a fresh session.
-    rows.sort((a, b) => a.votes.length - b.votes.length);
+    // Within each pass, give the requested real model competitions first access to reviewers.
+    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(discard|showdown)-/.test(id)));
+    rows.sort((a, b) => a.votes.length - b.votes.length || priority(a) - priority(b));
     const eligible = rows.filter((r) => !r.votes.some((v) => v.session === session));
     const row = action === '--submit' ? eligible.find((r) => r.key === token) : eligible[0];
     if (!row) {
@@ -270,7 +294,16 @@ function run() {
             ),
         );
         if (sheet.hash !== row.hashes[index]) throw Error('Media changed');
-        return sheet.frames;
+        // Resolve the same blinded asset for playback without exposing the production filename.
+        const watch = JSON.parse(
+            execFileSync(process.execPath, ['src/scripts/studio-screen.ts', ticket, '--watch'], {
+                encoding: 'utf8',
+                windowsHide: true,
+                timeout: 30000,
+            }),
+        );
+        if (watch.hash !== sheet.hash) throw Error('Screening copy does not match the sampled frames');
+        return { frames: sheet.frames, video: watch.path };
     };
     const A = decode(a),
         B = decode(b);
@@ -286,11 +319,13 @@ function run() {
             hashA: row.hashes[a],
             hashB: row.hashes[b],
             utc: new Date().toISOString(),
-            version: 'visual-pair-v1',
-            scope: 'Eight sampled frames per edition. No audio or motion judgment.',
+            version: vote.listening ? 'listening-pair-v1' : 'visual-pair-v1',
+            scope: vote.listening
+                ? 'Reviewer reports listening to both comparison windows. Sampled pictures. No whole-film judgment.'
+                : 'Eight sampled frames per edition. No audio or motion judgment.',
         };
         writeFileSync(join(folder, pass + '.json'), JSON.stringify(saved, null, 2), { flag: 'wx' });
-        console.log('Saved visual comparison.');
+        console.log(vote.listening ? 'Saved audiovisual comparison.' : 'Saved visual comparison.');
         return;
     }
     console.log(
@@ -300,8 +335,15 @@ function run() {
             start: row.start,
             seconds: row.duration,
             frameInterval: row.duration / 8,
-            A,
-            B,
+            A: A.frames,
+            B: B.frames,
+            playback: {
+                A: A.video,
+                B: B.video,
+                start: row.start,
+                end: row.start + row.duration,
+                note: 'Use video understanding over this window in order A then B. Only add listening when both audio tracks were heard.',
+            },
             draft,
         }),
     );

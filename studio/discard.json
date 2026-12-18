@@ -1,0 +1,13 @@
+{
+  "seed": 87456,
+  "source": "c84d2380-b8a2-4ff1-a974-b665eec4f996",
+  "events": [767, 777, 780, 785],
+  "hypothesis": "Can a listener follow both role reveals? Test one locally voiced call over the existing 3D ending, leaving all player audio untouched.",
+  "voices": {
+    "host": ["aiden", "English. An animated play by play commentator with crisp diction. Say the letters G P T separately."]
+  },
+  "lines": [
+    ["host", "G P T Two was Hitler! Liberals win!", 0, "Quick. Delighted surprise on the reveal."],
+    ["host", "And G P T One? A fellow fascist.", 0, "Dry and conspiratorial. A short pause after One."]
+  ]
+}

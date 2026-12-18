@@ -5,6 +5,20 @@ import fs from "node:fs";
 import { choose } from "./planner.mjs";
 import { read, line } from "./capture.mjs";
 import { validate } from "./story.mjs";
+import { validVote } from "../src/scripts/studio-comparisons.ts";
+
+const windowUnderTest = { start: 11, duration: 8 };
+const visualVote = {
+    model: "test", priorExposure: false, choice: "neither",
+    timeA: 12, timeB: 18, observationA: "sample A", observationB: "sample B",
+    recommendation: "repeat", limitations: "fixture",
+};
+const listening = { start: 11, end: 19, audioA: "sound A", audioB: "sound B" };
+assert(validVote(visualVote, windowUnderTest));
+assert(validVote({ ...visualVote, listening }, windowUnderTest));
+assert(!validVote({ ...visualVote, listening: { ...listening, end: 18 } }, windowUnderTest));
+assert(!validVote({ ...visualVote, listening: { ...listening, audioB: "" } }, windowUnderTest));
+assert(!validVote({ ...visualVote, listening: { ...listening, start: 10 } }, windowUnderTest));
 const plan = read("studio/plan.json");
 assert.throws(() => line(44));
 assert.throws(() => validate([{ rows: [["invented", 6, [999]]] }]));
