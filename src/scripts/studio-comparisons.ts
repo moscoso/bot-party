@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['seer-216836d8-cast', 'seer-216836d8-open'],
+        start: 0,
+        duration: 39,
+        question: 'What did you want to find out after the second claim? Did the ballot make sense?',
+    },
+    {
         ids: ['pressure-216836d8-panel', 'pressure-216836d8-cost'],
         start: 8,
         duration: 14,

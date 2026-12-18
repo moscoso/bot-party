@@ -6,6 +6,11 @@
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
 <section id="pressure" hidden>
+ <h2>One Seer, two claims · Claude Opus 5.5 vs GPT-6 Luna</h2>
+ <p>One Night Werewolf · Condensed public speech and a real ballot explanation · Synthetic voices</p>
+ <p id="seerCall" hidden><a href="/archive/seer-216836d8-call.mp4">Watch with the final call</a></p>
+ <p id="seerCast" hidden><a href="/archive/seer-216836d8-cast.mp4">Keep the deal secret · 39 seconds</a></p>
+ <p id="seerOpen" hidden><a href="/archive/seer-216836d8-open.mp4">See the deal from the start · 39 seconds</a></p>
  <h2>What role are you? · Claude Opus 5.5 vs GPT-6 Luna</h2>
  <p>One Night Werewolf · Public dialogue excerpts with synthetic voices · Animated timing study</p>
  <p id="pressureCost" hidden><a href="/archive/pressure-216836d8-cost.mp4">Who paid for the dodge? · 22 seconds</a></p>
@@ -49,7 +54,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()

@@ -187,6 +187,43 @@ export function pressureTrials(voice: Voice) {
                     hypothesis:
                         'Let viewers see who was eliminated beside the wolf who escaped. Match the reaction eyeline to each challenger.',
                 });
+            if (trials.at(-1)?.id === id + '-cost') {
+                const storyId = 'seer-' + game.id.slice(0, 8);
+                trials.push({
+                    id: storyId + '-hidden',
+                    after: id + '-cost',
+                    asset: 'archive/' + storyId + '-hidden',
+                    story: lead,
+                    impact: 39,
+                    hypothesis:
+                        'Follow the rival Seer claims into a real voter explanation. Conceal the original deal until the result.',
+                });
+                trials.push({
+                    id: storyId + '-cast',
+                    after: storyId + '-hidden',
+                    asset: 'archive/' + storyId + '-cast',
+                    story: lead,
+                    impact: 40,
+                    hypothesis: 'Keep one voice per player and withhold caption punchlines until their spoken phrase.',
+                });
+                trials.push({
+                    id: storyId + '-open',
+                    after: storyId + '-cast',
+                    asset: 'archive/' + storyId + '-open',
+                    story: lead,
+                    impact: 41,
+                    hypothesis:
+                        'Reveal the dealt roles and Minion allegiance early. Does watching a known bluff succeed beat guessing?',
+                });
+                trials.push({
+                    id: storyId + '-call',
+                    after: storyId + '-open',
+                    asset: 'archive/' + storyId + '-call',
+                    story: lead,
+                    impact: 42,
+                    hypothesis: 'Speak the score and the cost of the bluff so the ending works without reading.',
+                });
+            }
         }
     }
     return trials;

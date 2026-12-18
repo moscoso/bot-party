@@ -40,6 +40,7 @@ const save = (f, x) => {
 import { pending, produceHearing } from "./discovery.mjs";
 import { refrainEdition } from "../src/scripts/studio-refrain.ts";
 import { stagePressure } from "../src/scripts/studio-pressure.ts";
+import { seerEdition } from '../src/scripts/studio-seer.ts';
 import { ballotEvidence } from "../src/scripts/studio-interview.ts";
 import { performRefrain,verifyPerformance } from "../src/scripts/studio-performance.ts";
 function evaluate(task) {
@@ -54,6 +55,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith('archive/seer-')) assert.deepEqual(edl,seerEdition(game,task.id));
     else if(task.asset.startsWith("archive/pressure-")) {
         const {interview,...edit}=edl;
         const mic=/-(mic|panel|cost)$/.test(task.id);
@@ -288,7 +290,15 @@ async function work(task) {
                         const {renderInterview}=await import("../src/scripts/studio-interview.ts");
                         renderInterview(task.id);
                     }
-                    else if (task.asset.startsWith("archive/")) await produceHearing(task);
+                    else if (task.asset.startsWith("archive/")) {
+                        if(task.id==='seer-216836d8-call' && !exists(root+'seer/takes.json')){
+                            execFileSync("tts-server/.venv/Scripts/python.exe", ["studio/perform.py","seer"], {
+                                timeout:180000, windowsHide:true,
+                                env:{...process.env,BOT_PARTY_WORKER_PID:String(process.pid)}
+                            });
+                        }
+                        await produceHearing(task);
+                    }
                     else if (task.asset.startsWith("coaster/"))
                         await encode(root + task.asset, stagePub(task.asset.split("/")[1]), drawPub);
                     else if (task.asset.startsWith("quiz/")) await produce(task.asset.split("/")[1]);
