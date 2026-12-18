@@ -1,6 +1,6 @@
 import { createHash, randomInt } from 'node:crypto';
 import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -755,7 +755,7 @@ function run() {
     if (!['--next', '--submit'].includes(action) || !/^[0-9]{8}T[0-9]{6}Z$/.test(session ?? ''))
         throw Error('Use --next SESSION or --submit SESSION TOKEN with UTC session YYYYMMDDTHHMMSSZ');
     const eligible = prioritizePairs(rows, session);
-    const row = action === '--submit' ? eligible.find((r) => r.key === token) : eligible[0];
+    const row = action === '--submit' || token ? eligible.find((r) => r.key === token) : eligible[0];
     if (!row) {
         if (action === '--submit') throw Error('Unknown or completed comparison');
         console.log('null');
@@ -768,6 +768,8 @@ function run() {
     if (!existsSync(orderFile)) writeFileSync(orderFile, JSON.stringify({ first: !!randomInt(2) }), { flag: 'wx' });
     const flipped = Boolean(read(orderFile).first) !== Boolean(pass);
     const [a, b] = flipped ? [1, 0] : [0, 1];
+    const windows = playbackWindows(row.start, row.duration);
+    const { requiresAudio, hashes } = row;
     const decode = (index: number) => {
         const ticket =
             'blind-' +
@@ -775,28 +777,41 @@ function run() {
                 .update(row.ids[index] + ':' + row.hashes[index])
                 .digest('hex')
                 .slice(0, 20);
-        const sheet = JSON.parse(
-            execFileSync(
-                process.execPath,
-                ['src/scripts/studio-screen.ts', ticket, String(row.start), String(row.duration), '--sheet'],
-                {
+        // Keep source validation in the same blind resolver as full-film playback.
+        // Never place asset names or reviewer notes in the media packet.
+        function screening(...options: string[]) {
+            const media = JSON.parse(
+                execFileSync(process.execPath, ['src/scripts/studio-screen.ts', ticket, ...options], {
                     encoding: 'utf8',
                     windowsHide: true,
                     timeout: 60000,
-                },
-            ),
-        );
-        if (sheet.hash !== row.hashes[index]) throw Error('Media changed');
-        // Resolve the same blinded asset for playback without exposing the production filename.
-        const watch = JSON.parse(
-            execFileSync(process.execPath, ['src/scripts/studio-screen.ts', ticket, '--watch'], {
-                encoding: 'utf8',
-                windowsHide: true,
-                timeout: 30000,
-            }),
-        );
-        if (watch.hash !== sheet.hash) throw Error('Screening copy does not match the sampled frames');
-        return { frames: sheet.frames, video: watch.path };
+                }),
+            );
+            if (media.hash !== hashes[index]) throw Error('Media changed');
+            return media;
+        }
+        const watch = screening('--watch');
+        // Reuse only the cache under the verified anonymous movie. Resolving every
+        // cached segment separately would rescan the full catalogue for each one.
+        function sample(start: number, duration: number, audio: boolean) {
+            const stem = join(dirname(watch.path), hashes[index].slice(0, 12) + '-' + start + '-' + duration);
+            const frames = stem + '.jpg';
+            const wav = stem + '.wav';
+            if (existsSync(frames) && (!audio || existsSync(wav))) return { frames, wav: audio ? wav : undefined };
+            return screening(String(start), String(duration), ...(audio ? [] : ['--sheet']));
+        }
+        const segments = action === '--next' && (requiresAudio || row.duration > 40)
+            ? windows.map(({ start, end }) => {
+                  const media = sample(start, end - start, Boolean(requiresAudio));
+                  return { start, end, frames: media.frames, wav: media.wav };
+              })
+            : [];
+        const frames = action === '--submit'
+            ? undefined
+            : row.duration > 40
+              ? segments[0].frames
+              : sample(row.start, row.duration, false).frames;
+        return { frames, video: watch.path, segments };
     };
     const A = decode(a),
         B = decode(b);
@@ -828,7 +843,8 @@ function run() {
             requiresAudio: row.requiresAudio ?? false,
             start: row.start,
             seconds: row.duration,
-            frameInterval: row.duration / 8,
+            frameInterval: (row.duration > 40 ? windows[0].end - row.start : row.duration) / 8,
+            overviewEnd: row.duration > 40 ? windows[0].end : row.start + row.duration,
             A: A.frames,
             B: B.frames,
             playback: {
@@ -836,8 +852,16 @@ function run() {
                 B: B.video,
                 start: row.start,
                 end: row.start + row.duration,
-                windows: playbackWindows(row.start, row.duration),
+                windows,
+                segments: { A: A.segments, B: B.segments },
                 note: 'Watch all windows in order A then B. Eight stills can miss brief events. Recheck uncertain beats at 4 fps or higher before claiming a cue was absent. Only add listening when both audio tracks were heard.',
+            },
+            template: {
+                model: '', choice: null, priorExposure: null, observationA: '', observationB: '',
+                timeA: null, timeB: null, recommendation: '', limitations: '',
+                ...(row.requiresAudio ? {
+                    listening: { start: row.start, end: row.start + row.duration, audioA: '', audioB: '' },
+                } : {}),
             },
             draft,
         }),

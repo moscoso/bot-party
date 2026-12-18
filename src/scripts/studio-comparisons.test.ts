@@ -206,3 +206,66 @@ it('requires both listening notes on sound-only comparisons', () => {
     expect(validVote({ ...vote, listening }, pair)).toBe(false);
     expect(validVote({ ...vote, listening: { ...listening, audioB: 'quiet' } }, pair)).toBe(true);
 });
+
+it('resumes an audio comparison beyond the sheet limit and requires evidence for both tracks', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'screen-long-'));
+    const root = join(cwd, 'exports/studio');
+    const session = '20261217T090000Z';
+    const run = (...args: string[]) =>
+        execFileSync(process.execPath, ['src/scripts/studio-comparisons.ts', ...args], {
+            cwd, encoding: 'utf8', stdio: 'pipe',
+        });
+    try {
+        mkdirSync(join(cwd, 'src/scripts'), { recursive: true });
+        for (const script of ['comparisons', 'reviews', 'screen', 'screening-order']) {
+            const file = 'src/scripts/studio-' + script + '.ts';
+            copyFileSync(file, join(cwd, file));
+        }
+        mkdirSync(join(root, 'archive'), { recursive: true });
+        for (const id of ['seer-grip', 'seer-split']) {
+            const sha256 = createHash('sha256').update(id).digest('hex');
+            const ticket = 'blind-' + createHash('sha256').update(id + ':' + sha256).digest('hex').slice(0, 20);
+            const cache = join(root, 'screenings', ticket);
+            const dir = join(root, 'cycles', id);
+            mkdirSync(cache, { recursive: true });
+            mkdirSync(dir, { recursive: true });
+            const asset = 'archive/' + id;
+            writeFileSync(join(root, asset + '.mp4'), id);
+            writeFileSync(join(dir, 'report.json'), JSON.stringify({ asset, sha256, seconds: 61, source: 'fixture' }));
+            // Fake cache entries isolate the protocol. Actual FFmpeg playback is checked separately.
+            for (const start of [10, 20, 30, 40, 50]) {
+                for (const ext of ['wav', 'jpg']) {
+                    writeFileSync(join(cache, sha256.slice(0, 12) + '-' + start + '-10.' + ext), id);
+                }
+            }
+        }
+        const pair = JSON.parse(run('--next', session));
+        expect(pair.overviewEnd).toBe(20);
+        expect(JSON.parse(run('--next', session, pair.token))).toEqual(pair);
+        for (const side of ['A', 'B']) {
+            const samples = pair.playback.segments[side];
+            expect(samples).toHaveLength(5);
+            expect(samples.at(-1).end).toBe(60);
+            const media = readFileSync(pair.playback[side]);
+            for (const sample of samples) {
+                expect(readFileSync(sample.wav)).toEqual(media);
+                expect(readFileSync(sample.frames)).toEqual(media);
+            }
+        }
+        const draft = join(cwd, pair.draft);
+        const note = {
+            ...pair.template, model: 'fixture', choice: 'neither', priorExposure: true,
+            timeA: 19, timeB: 55, observationA: 'fixture', observationB: 'fixture',
+            recommendation: 'fixture', limitations: 'synthetic test',
+        };
+        writeFileSync(draft, JSON.stringify(note));
+        expect(() => run('--submit', session, pair.token)).toThrow(/Missing comparison fields/);
+        note.listening.audioA = 'first fixture';
+        note.listening.audioB = 'second fixture';
+        writeFileSync(draft, JSON.stringify(note));
+        expect(run('--submit', session, pair.token)).toMatch(/Saved audiovisual/);
+        expect(comparisons(root)[0].votes[0].listening).toEqual(note.listening);
+    } finally {
+        rmSync(cwd, { recursive: true, force: true });
+    }
+}, 30000);
