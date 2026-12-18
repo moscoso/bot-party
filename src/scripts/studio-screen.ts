@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
-import { randomInt, createHash } from 'node:crypto';
+import { screeningOrder, type ScreeningCandidate } from './studio-screening-order.ts';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { coversMovie, independentListening, nextScreeningWindow, screeningEvidence } from './studio-reviews.ts';
@@ -7,18 +8,22 @@ import assert from 'node:assert/strict';
 
 // Only completed, checksummed public films can be sampled. Never read a private replay lane.
 const sheetOnly = process.argv.includes('--sheet');
-if (sheetOnly && process.argv.slice(2).some(arg=>arg.startsWith('--')&&arg!=='--sheet')) throw Error('Use --sheet alone');
+if (sheetOnly && process.argv.slice(2).some((arg) => arg.startsWith('--') && arg !== '--sheet'))
+    throw Error('Use --sheet alone');
 const [request, offset = '0', length = '8'] = process.argv
     .slice(2)
     .filter(
-        (value) => !['--sheet', '--audio', '--reveal', '--packet', '--visual', '--watch', '--listen', '--submit'].includes(value),
+        (value) =>
+            !['--sheet', '--audio', '--reveal', '--packet', '--visual', '--watch', '--listen', '--submit'].includes(
+                value,
+            ),
     );
 const root = 'exports/studio/';
 if (existsSync(root + 'STOP')) throw Error('Studio paused');
 
 // Resolve opaque tickets locally. The viewer sees neither the hypothesis nor the edition name.
 function candidates() {
-    const films: { id: string; ticket: string; seconds: number; match: boolean }[] = [];
+    const films: (ScreeningCandidate & { id: string })[] = [];
     for (const id of readdirSync(root + 'cycles')) {
         if (!/^[a-z0-9-]+$/.test(id)) continue;
         const folder = root + 'cycles/' + id + '/';
@@ -40,26 +45,22 @@ function candidates() {
         const key = createHash('sha256')
             .update(id + ':' + report.sha256)
             .digest('hex');
+        const ticket = 'blind-' + key.slice(0, 20);
         films.push({
             id,
-            ticket: 'blind-' + key.slice(0, 20),
+            ticket,
             seconds: report.seconds,
-            match: /^(match|campaign)\//.test(report.asset),
+            source: report.source || id,
+            finished: Date.parse(report.finished) || 0,
+            interrupted:
+                !process.argv.includes('--visual') &&
+                existsSync(root + 'screenings/' + ticket + '/listening-draft.json'),
         });
     }
     return films;
 }
 if (request === '--pending') {
-    const films = candidates();
-    for (let i = films.length - 1; i > 0; i--) {
-        const j = randomInt(i + 1);
-        [films[i], films[j]] = [films[j], films[i]];
-    }
-    const interrupted = (ticket: string) =>
-        !process.argv.includes('--visual') && existsSync(root + 'screenings/' + ticket + '/listening-draft.json');
-    films.sort(
-        (a, b) => Number(interrupted(b.ticket)) - Number(interrupted(a.ticket)) || Number(b.match) - Number(a.match),
-    );
+    const films = screeningOrder(candidates());
     console.log(JSON.stringify(films.map(({ ticket, seconds }) => ({ ticket, seconds }))));
     process.exit(0);
 }
@@ -67,7 +68,13 @@ const blind = request?.startsWith('blind-');
 const id = blind ? candidates().find((film) => film.ticket === request)?.id : request;
 const start = Number(offset);
 const duration = Number(length);
-if (!id || !/^[a-z0-9-]+$/.test(id) || !Number.isFinite(start) || start < 0 || !(duration > 0 && duration <= (sheetOnly ? 40 : 12))) {
+if (
+    !id ||
+    !/^[a-z0-9-]+$/.test(id) ||
+    !Number.isFinite(start) ||
+    start < 0 ||
+    !(duration > 0 && duration <= (sheetOnly ? 40 : 12))
+) {
     throw Error('Usage: node src/scripts/studio-screen.ts TRIAL_ID START_SECONDS LENGTH_UP_TO_12');
 }
 const report = JSON.parse(readFileSync(root + 'cycles/' + id + '/report.json', 'utf8'));
@@ -209,7 +216,7 @@ function extract(options: string[], path: string) {
     if (!data.length) throw Error('Empty sample');
     writeFileSync(path, data, { flag: 'wx' });
 }
-if(!sheetOnly) extract(['-vn', '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', '-f', 'wav'], wav);
+if (!sheetOnly) extract(['-vn', '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', '-f', 'wav'], wav);
 extract(
     [
         '-an',
@@ -226,9 +233,9 @@ extract(
     ],
     frames,
 );
-if(sheetOnly){
- console.log(JSON.stringify({hash,frames}));
- process.exit(0);
+if (sheetOnly) {
+    console.log(JSON.stringify({ hash, frames }));
+    process.exit(0);
 }
 const bytes = readFileSync(wav);
 if (process.argv.includes('--audio')) console.log(bytes.toString('base64'));

@@ -36,7 +36,10 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
             writeFileSync(join(root, asset + '.mp4'), 'fixture');
             writeFileSync(
                 join(folder, 'report.json'),
-                id === 'partial' ? '{' : JSON.stringify({ asset, sha256, seconds: 5 }),
+                id === 'partial' ? '{' : JSON.stringify({
+                    asset, sha256, seconds: 5, source: id,
+                    finished: id === 'other' ? '2026-12-18T01:00:00Z' : '2026-12-17T01:00:00Z',
+                }),
             );
             if (id === 'seen')
                 writeFileSync(
@@ -64,8 +67,8 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
         expect(tickets).toHaveLength(3);
         expect(Object.keys(tickets[0]).sort()).toEqual(['seconds', 'ticket']);
         const ids = tickets.map(({ ticket }: { ticket: string }) => run(ticket, '--reveal').id);
-        expect(ids.slice(0, 2).sort()).toEqual(['one', 'two']);
-        expect(ids[2]).toBe('other');
+        expect(ids[0]).toBe('other');
+        expect(ids.slice(1).sort()).toEqual(['one', 'two']);
         const visual = {
             productionPath: 'exports/studio/quiz/other.mp4',
             windows: ['0–5'],
@@ -106,7 +109,7 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
         );
         expect(run('--pending')).toHaveLength(2);
         writeFileSync(join(root, 'quiz/other.mp4'), 'changed');
-        expect(() => run(tickets[2].ticket, '--reveal')).toThrow(/changed/);
+        expect(() => run(tickets[0].ticket, '--reveal')).toThrow(/changed/);
         const ticket = tickets[1].ticket;
         const { draft, next } = run(ticket, '--listen');
         expect(next).toEqual({ start: 0, end: 5 });

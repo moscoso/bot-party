@@ -1,3 +1,4 @@
+import { editionPath } from './studio-register-edits.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -42,7 +43,7 @@ function source(index: number) {
 
 export function doubleFeature(intercut: boolean) {
     const inputs = films.map((_, index) => source(index));
-    const stem = root + 'match/two-seats-' + (intercut ? 'cross' : 'straight');
+    const stem = editionPath(intercut ? 'two-seats-cross' : 'two-seats-straight');
     const { line, events } = orbitSubtitles();
     events[events.indexOf('PlayResY: 540')] = 'PlayResY: 604';
     const parts = [

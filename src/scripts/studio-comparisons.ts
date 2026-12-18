@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['two-seats-straight', 'two-seats-cross'],
+        start: 20,
+        duration: 11,
+        requiresAudio: true,
+        question: 'Which cut makes the change of game clearer? What did you think the second speaker was answering?',
+    },
+    {
+        ids: ['tables-rounds', 'tables-rally'],
+        start: 4,
+        duration: 12,
+        requiresAudio: true,
+        question: 'Which exchange lands better as a joke? Can you tell which remarks came from separate games?',
+    },
+    {
         ids: ['reversal-record', 'reversal-transfer'],
         start: 40,
         duration: 10,

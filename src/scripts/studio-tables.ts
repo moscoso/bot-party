@@ -1,3 +1,4 @@
+import { editionPath } from './studio-register-edits.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { saveMatches } from './studio-matched-remarks.ts';
@@ -16,7 +17,7 @@ export function cutTables(recording: Recording, intercut: boolean) {
         lead.events.map((e) => e.seq),
         [558, 573, 490, 501],
     );
-    const stem = 'exports/studio/match/tables-' + (intercut ? 'rally' : 'rounds');
+    const stem = editionPath(intercut ? 'tables-rally' : 'tables-rounds');
     const { events, line } = orbitSubtitles();
     let clock = 0.25;
     const audio: Buffer[] = [Buffer.alloc(12000)];

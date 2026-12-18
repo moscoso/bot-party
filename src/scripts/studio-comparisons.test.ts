@@ -19,7 +19,7 @@ it('keeps the anonymous sheet order stable until submission and reverses only in
     const fresh = '20261217T020000Z';
     try {
         mkdirSync(join(cwd, 'src/scripts'), { recursive: true });
-        for (const script of ['comparisons', 'reviews', 'screen']) {
+        for (const script of ['comparisons', 'reviews', 'screen', 'screening-order']) {
             const file = 'src/scripts/studio-' + script + '.ts';
             copyFileSync(file, join(cwd, file));
         }
