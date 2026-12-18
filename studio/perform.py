@@ -13,7 +13,7 @@ series = re.fullmatch(r"series-[1-9][0-9]{0,2}", project)
 midway = re.fullmatch(r"midway-[0-9]+", project)
 retake = re.fullmatch(r"retake-[0-9a-f]{16}", project)
 automatic = series or midway or retake or project in {"beach", "beach-pickups"} or re.fullmatch(r"(?:dissent|echo|parallel)-[0-9a-f]{8}", project)
-if not automatic and project not in {"divide", "homework", "blind-retake", "blind-swap", "parallel-host", "support", "casebook", "coaster", "ratings", "match", "orbit", "theatre", "five", "campaign", "office", "toys", "second", "reckoning", "verdict", "showdown", "discard", "alibi", "bluff", "outfit", "outfit-radio", "receipts", "duet", "pressure", "seer", "parallels"}:
+if not automatic and project not in {"swap-ballot", "swap-cards", "divide", "homework", "blind-retake", "blind-swap", "parallel-host", "support", "casebook", "coaster", "ratings", "match", "orbit", "theatre", "five", "campaign", "office", "toys", "second", "reckoning", "verdict", "showdown", "discard", "alibi", "bluff", "outfit", "outfit-radio", "receipts", "duet", "pressure", "seer", "parallels"}:
     raise ValueError("Unknown script")
 folder = root / project
 if series:

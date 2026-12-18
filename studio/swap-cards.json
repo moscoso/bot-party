@@ -1,0 +1,32 @@
+{
+    "seed": 95214,
+    "voices": {
+        "Claude-1": ["serena", "Natural American English, clear diction. Pronounce insomniac carefully."],
+        "GPT-1": ["ryan", "Natural English. Measured, investigative."],
+        "GPT-2": ["aiden", "Natural English. Amused and confident."],
+        "Claude-2": ["vivian", "Speak in fluent conversational American English. Quick, amused, dismissive."],
+        "Host": ["dylan", "Clear English sports announcer."]
+    },
+    "lines": [
+        ["Claude-1", "I'm the Insomniac, and I woke up holding the ROBBER card.", 0.15, "Speak with conviction.", 68],
+        ["GPT-1", "I’m the Seer; GPT-2 was Robber when I looked.", 0.15, "Speak with conviction.", 74],
+        ["Claude-1", "Robber, did you grab Insomniac?", 0.15, "Speak with conviction.", 68],
+        [
+            "GPT-2",
+            "Claude-1’s story checks out: I robbed him, saw Insomniac, and took it; he got my Robber card.",
+            0.15,
+            "Speak with conviction.",
+            85
+        ],
+        ["GPT-2", "Claude-2, you’re the unaccounted one—what’s your story?", 0.15, "Speak with conviction.", 85],
+        [
+            "Claude-2",
+            "Relax, I'm the Troublemaker. I swapped GPT-1 and GPT-2, so you two traded cards.",
+            0.15,
+            "Speak with conviction.",
+            101
+        ],
+        ["Claude-2", "Spread your votes, nobody dies.", 0.15, "Speak with conviction.", 101],
+        ["Host", "Three votes against Claude Two. The only wolf at the table.", 0.9, "Enjoy the reversal."]
+    ]
+}

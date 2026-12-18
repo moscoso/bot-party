@@ -1,0 +1,26 @@
+{
+    "seed": 30142,
+    "voices": {
+        "Claude-1": ["serena", "Natural American English, clear diction. Pronounce insomniac carefully."],
+        "GPT-1": ["ryan", "Natural English. Measured, investigative."],
+        "GPT-2": ["aiden", "Natural English. Amused and confident."],
+        "Claude-2": ["vivian", "Speak in fluent conversational American English. Quick, amused, dismissive."],
+        "Host": ["dylan", "Clear English sports announcer."]
+    },
+    "lines": [
+        [
+            "Claude-2",
+            "Do the math: no wolves at this table, both are in the center. Spread your votes, nobody dies.",
+            0.3,
+            "Bright, quite sure of yourself. Articulate the last word.",
+            101
+        ],
+        [
+            "GPT-2",
+            "Claude-2’s swap claim may be true, but their certainty that nobody at the table is a wolf is pure guesswork.",
+            0.22,
+            "Lightly amused, then firm. Emphasize pure guesswork.",
+            132
+        ]
+    ]
+}

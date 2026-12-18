@@ -692,3 +692,20 @@ Producer sampled frames and listened across the changed passage. In archive/divi
 The accepted independent ballot review for 216836d8, with prior exposure disclosed, suggested showing a unique Seer in two places. The queue maps that finding to a fixed pair of trials after the seated cut is available. This rule is specific to this recording. The producer implemented the edits. The continuous worker selected and executed them at 04:13 and 04:14 UTC on December 18. No schedule change or paid calls. Run `node studio/loop.mjs --probe` for pending work. Completed IDs are skipped.
 
 Source checks cover public events 18, 196 and 561. The two card positions are deliberately grouped. The overlay conveys what Claude-3 claimed, not what the cards contain. Both edits copy the seated soundtrack byte for byte. The first label obscures the cards. Prefer the outline version for the simultaneous paddle and center pair at 10–12s. At 27–32s the callback still competes with dialogue captions. Producer notes are in the two cycle folders. Compare archive/seer-216836d8-outline against archive/seer-216836d8-seats, which remains the rollback. Independent validation and transfer are outstanding.
+
+### Who took the Insomniac?
+
+Run locally from the repository root in a fresh studio output tree with the source recording 75e58726 and local voice environment installed. Keep existing registered editions immutable.
+
+```powershell
+node src/scripts/studio-conflicts.ts
+tts-server/.venv/Scripts/python.exe studio/perform.py swap-cards
+tts-server/.venv/Scripts/python.exe studio/perform.py swap-ballot
+node src/scripts/studio-swap-proof.ts
+node src/scripts/studio-swap-proof.ts --ballot
+node src/scripts/studio-digest.ts
+```
+
+The scan of familiar recordings produced an empty result from a broken expression (9786b64565409a05), then a narrow Seer match (965f1bcd910538a3). The broader scan (c39f9f6b47c01bb0) mistook a reciprocal exchange for a conflict. The revised scan (740cebecbcb93c07) retains corroboration as a lead. Raw results live in exports/studio/conflicts. This is exploratory discovery with manual selection and editing. Held-out transfer remains untested.
+
+Rejected swap-proof for missing card continuity and pronunciation. Compare archive/swap-cards.mp4 and archive/swap-ballot.mp4 under exports/studio. Both split event 68 around 74, follow 85 and 101, then use added host commentary over the public result. The longer cut expands 101 and restores the ballot reason at 132. Voice performance also changes. Producer preference favors the longer cut because the objection to certainty gives the vote a motive. The cards crowd the legend at 14 seconds and the board lacks character acting. Independent review pending at capture.

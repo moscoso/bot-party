@@ -1,3 +1,5 @@
+import { conflicts } from './studio-conflicts.ts';
+import { cardPaths } from './studio-card-paths.ts';
 import { reversals } from './studio-reversals.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -10,6 +12,8 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    ['proof-short', 'swap-cards', 'Can viewers distinguish the two swaps?'],
+    ['proof-ballot', 'swap-ballot', 'Does the voter’s explanation make the bluff more satisfying?'],
     [
         'divide-seat',
         'divide-booth-seat',
@@ -76,7 +80,36 @@ export function registerPreview(name: string) {
     }
     const host = id.startsWith('host-');
     const divide = id.startsWith('divide-');
-    if (divide) {
+    const proof = id.startsWith('proof-');
+    if (proof) {
+        assert.equal(edit.source, other);
+        assert.deepEqual(edit.paths, cardPaths());
+        const game = read('data/games/' + other + '.json');
+        assert.deepEqual(
+            edit.lead,
+            conflicts(game).find((l) => l.kind === 'reciprocal-reveal'),
+        );
+        assert.deepEqual(
+            edit.cues.map((c: { seq?: number }) => c.seq),
+            [68, 74, 68, 85, 85, 101, 101, ...(id === 'proof-ballot' ? [132] : []), undefined],
+        );
+        for (const cue of edit.cues) {
+            if (cue.seq === 132) {
+                const vote = event(other, 132, 'vote.cast');
+                assert.equal(vote.reason, cue.text);
+                assert.equal(vote.voterId, cue.role);
+            } else if (cue.seq) {
+                const speech = event(other, cue.seq, 'player.spoke');
+                assert.equal(speech.playerId, cue.role);
+                assert(speech.text.includes(cue.text));
+            } else assert.equal(cue.text, read('studio/swap-cards.json').lines.at(-1)[1]);
+        }
+        [137, 139, 138, 140].forEach((seq, i) => {
+            const reveal = event(other, seq, 'player.revealed');
+            assert.equal(reveal.playerId, edit.seats[i]);
+            assert.equal(reveal.role, edit.roles[i]);
+        });
+    } else if (divide) {
         assert.equal(edit.source, 'c84d2380-b8a2-4ff1-a974-b665eec4f996');
         const game = read('data/games/' + edit.source + '.json');
         assert.deepEqual(
@@ -210,7 +243,7 @@ export function registerPreview(name: string) {
                 id,
                 asset,
                 hypothesis,
-                source: divide ? edit.source : source,
+                source: divide || proof ? edit.source : source,
                 sha256,
                 seconds,
                 // Older live dashboard processes require a string. Empty means unknown.
