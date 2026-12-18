@@ -8,6 +8,8 @@
 <section id="parallels" hidden><h2>Two games, same comeback?</h2>
 <a href="/archive/parallel-a8587bae-cut.mp4">Watch the paired replies (21 seconds)</a> or
 <a href="/archive/parallel-a8587bae.mp4">hear each defense in order (32 seconds)</a>.
+<p id="parallelTwist" hidden><a href="/archive/parallel-a8587bae-twist-mix.mp4">Host commentary with the card reveal (23 seconds)</a></p>
+<p id="parallelResult" hidden><a href="/archive/parallel-a8587bae-result-mix.mp4">Host commentary with the vote result (21 seconds)</a></p>
 <p>Two separate Werewolf games with synthetic voices. Final roles may differ from what players knew.</p></section>
 <section id="pressure" hidden>
  <h2>One Seer, two claims · Claude Opus 5.5 vs GPT-6 Luna</h2>
@@ -64,7 +66,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#parallels, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#parallelTwist, #parallelResult, #parallels, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()

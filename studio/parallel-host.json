@@ -1,0 +1,9 @@
+{
+    "seed": 7151,
+    "voices": {"Host": ["dylan", "English sports presenter, sharp and conversational."]},
+    "lines": [
+        ["Host", "Claude Two got voted out twice.", 0, "Dry and quick."],
+        ["Host", "Both tables caught a wolf. Only one was dealt one.", 0, "Let the surprise land. Emphasize dealt."],
+        ["Host", "Both tables caught a wolf. But in game A, Claude started as the Drunk.", 0, "Wry and surprised, emphasize started."]
+    ]
+}
