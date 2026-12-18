@@ -8,6 +8,7 @@
 <section id="refrain" hidden>
  <h2>Nobody bins blue · GPT-6 Luna vs Claude Opus 5.5</h2>
  <p>Secret Hitler · Public dialogue excerpts with synthetic voices · Animated edit study</p>
+ <p id="refrainPerformance" hidden><a href="/archive/refrain-c84d2380-evidence.mp4">Watch the 3D dispute and double reveal · 32 seconds</a></p>
  <p id="refrainPayoff" hidden><a href="/archive/refrain-c84d2380-pause.mp4">Watch the investigation and both reveals · 32 seconds</a></p>
  <a href="/archive/refrain-c84d2380-bin.mp4">Watch the short cut · 24 seconds</a> &nbsp; / &nbsp;
  <a href="/archive/refrain-c84d2380-chorus.mp4">Fuller argument · 33 seconds</a> &nbsp; / &nbsp;
@@ -36,7 +37,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()

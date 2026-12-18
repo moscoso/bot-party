@@ -13,6 +13,18 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['refrain-c84d2380-pause', 'refrain-c84d2380-reaction'],
+        start: 15,
+        duration: 10,
+        question: 'What is at stake for the deciding player? Which scene holds your attention through the apology?',
+    },
+    {
+        ids: ['refrain-c84d2380-stage', 'refrain-c84d2380-evidence'],
+        start: 10,
+        duration: 10,
+        question: 'Who checked whom, and what did they report? Which edit helped you follow the accusation?',
+    },
+    {
         ids: ['refrain-c84d2380-double', 'refrain-c84d2380-pause'],
         start: 10,
         duration: 8,

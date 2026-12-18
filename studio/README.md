@@ -553,3 +553,21 @@ With the original voice cache and exports/studio/discard/takes.json, inspect
 `node studio/loop.mjs --probe` then drain `node studio/loop.mjs`. The 10–18
 second comparison tests the spoken name. Preserve bin as the shorter alternative
 and double as evidence of clipping. No template promotion or claim of retention.
+
+### Recutting recorded 3D performances
+
+With discard-feature and refrain-c84d2380-pause complete, run
+`node studio/loop.mjs --probe` then `node studio/loop.mjs` on an idle worker.
+The reaction edit replaces only the decision. Stage also matches the reported
+discard, protest and claim. Evidence cuts back to the public investigation
+graphic 1.42 seconds into the claim. The producer prefers that version.
+The three worker runs took 3.631, 4.292 and 4.549 seconds respectively, excluding
+the original Blender render. These measurements apply to this local run only.
+
+The matcher checks source game, recorded event, voice ID, available footage
+and time bounds. It preserves the decoded soundtrack and stores both input
+hashes and each edit interval. The trial uses the existing discard-feature
+composition with its top 400 pixels and 24 fps timebase. This layout and the
+specific cached performance limit generalization. Compare 15–25 seconds for
+acting and 10–20 for the claim. Keep pause as rollback. At 24.4 seconds the
+last consonant of shot is weak even in the original take.

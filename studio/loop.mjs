@@ -39,6 +39,7 @@ const save = (f, x) => {
 };
 import { pending, produceHearing } from "./discovery.mjs";
 import { refrainEdition } from "../src/scripts/studio-refrain.ts";
+import { performRefrain,verifyPerformance } from "../src/scripts/studio-performance.ts";
 function evaluate(task) {
     let listenFrom;
     const file = root + task.asset;
@@ -51,7 +52,13 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
-    else if(task.asset.startsWith("archive/refrain-")) assert.deepEqual(edl,refrainEdition(game,line,task.id));
+    else if(task.asset.startsWith("archive/refrain-")) {
+        if (/-(reaction|stage|evidence)$/.test(task.id)) {
+            verifyPerformance(task.id,edl);
+            const {reuse,...edit}=edl;
+            assert.deepEqual(edit,refrainEdition(game,line,task.id.replace(/-(reaction|stage|evidence)$/,"-pause")));
+        } else assert.deepEqual(edl,refrainEdition(game,line,task.id));
+    }
     else if(task.asset.startsWith("archive/duet-")) verifyDuet(file,edl,game);
     else if(task.asset.startsWith("archive/echo-")) verifyEcho(edl,game);
     else if(task.asset.startsWith("match/outfit-")) verifyOutfit(edl,game);
@@ -264,6 +271,7 @@ async function work(task) {
                     else if (task.asset.startsWith("dissent/")) await encode(root + task.asset, stageDissent(task), drawDissent);
                     else if (/^archive\/echo-[0-9a-f]{8}-(seats|crowd|bump)$/.test(task.asset)) renderReactions(task.asset);
                     else if (task.asset.startsWith("archive/echo-")) await encode(root + task.asset,stageEcho(task.story,task.asset,line,ff),drawEcho);
+                    else if (/^refrain-[a-f0-9]{8}-(reaction|stage|evidence)$/.test(task.id)) performRefrain(task.id);
                     else if (task.asset.startsWith("archive/")) await produceHearing(task);
                     else if (task.asset.startsWith("coaster/"))
                         await encode(root + task.asset, stagePub(task.asset.split("/")[1]), drawPub);

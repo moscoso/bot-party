@@ -118,6 +118,39 @@ export function refrainTrials(voice: Voice) {
                         'Play the public investigation claim before the decision. Reveal both roles with local commentary.',
                 });
                 const version = id + '-pause';
+                if (
+                    existsSync('exports/studio/cycles/' + version + '/report.json') &&
+                    existsSync('exports/studio/cycles/discard-feature/report.json')
+                ) {
+                    trials.push({
+                        id: id + '-evidence',
+                        asset: 'archive/' + id + '-evidence',
+                        after: id + '-stage',
+                        impact: 34,
+                        story,
+                        hypothesis:
+                            'Cut from the speaker back to a public claim graphic as the checked player is named.',
+                    });
+                    trials.push(
+                        {
+                            id: id + '-reaction',
+                            asset: 'archive/' + id + '-reaction',
+                            impact: 33,
+                            story,
+                            hypothesis:
+                                'Replace the static decision with the exact recorded performance and a cut to the accused.',
+                        },
+                        {
+                            id: id + '-stage',
+                            asset: 'archive/' + id + '-stage',
+                            after: id + '-reaction',
+                            impact: 33,
+                            story,
+                            hypothesis:
+                                'Use matched 3D footage for the dispute and investigation while keeping the comic title beat.',
+                        },
+                    );
+                }
                 const check = original.timeline.find((c) => c.kind === 'check')!;
                 if (
                     existsSync('exports/studio/cycles/' + id + '-double/report.json') &&
