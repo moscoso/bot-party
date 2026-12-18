@@ -1,0 +1,56 @@
+{
+    "seed": 9303,
+    "voices": {
+        "GPT-3": [
+            "eric",
+            "Conversational English, earnest."
+        ],
+        "Claude-1": [
+            "ryan",
+            "Conversational English, skeptical."
+        ],
+        "Claude-2": [
+            "serena",
+            "Conversational English, quick and wry."
+        ],
+        "Host": [
+            "dylan",
+            "English sports presenter."
+        ]
+    },
+    "lines": [
+        [
+            "GPT-3",
+            "I robbed Claude-2 and saw Drunk",
+            0.22,
+            "Confident.",
+            95
+        ],
+        [
+            "Claude-1",
+            "If you robbed the Drunk, YOU hold the Drunk card now.",
+            0.22,
+            "Correct him emphatically.",
+            111
+        ],
+        [
+            "Claude-2",
+            "But do the math: if everyone's honest, the center was two wolves plus Troublemaker, and I grabbed one blind.",
+            0.22,
+            "Slow realization.",
+            143
+        ],
+        [
+            "Host",
+            "The Drunk swaps without looking. Even after being robbed.",
+            0.25,
+            "Explain the twist with a smile."
+        ],
+        [
+            "Host",
+            "Four votes against Claude. They caught the wolf.",
+            0.4,
+            "Clean, decisive finish."
+        ]
+    ]
+}
