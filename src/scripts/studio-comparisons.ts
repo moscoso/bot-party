@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['two-seats-host', 'two-seats-contact'],
+        start: 26,
+        duration: 8,
+        requiresAudio: true,
+        question: 'Which response to the host feels more alive? Does it imply anything misleading about the player?',
+    },
+    {
         ids: ['two-seats-name', 'two-seats-host'],
         start: 24,
         duration: 12,

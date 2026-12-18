@@ -8,6 +8,7 @@ from pathlib import Path
 from mathutils import Vector
 
 wide = sys.argv[-1] == "wide"
+portrait = sys.argv[-1] == "portrait"
 sys.argv = [sys.argv[0], "--", "rig"]
 rig = runpy.run_path("studio/discard-stage.py")
 scene, camera = rig["scene"], rig["camera"]
@@ -16,7 +17,7 @@ pose, smooth, segment = rig["pose"], rig["smooth"], rig["segment"]
 left, right = rig["seats"]
 root = Path("exports/studio")
 folder = root / ("match/outfit-wide" if wide else "match/outfit-floor")
-levels = json.loads((folder / "levels.json").read_text())
+levels = [] if portrait else json.loads((folder / "levels.json").read_text())
 scene.cycles.samples = 3
 scene.cycles.denoiser = "OPTIX"
 scene.cycles.max_bounces = 3

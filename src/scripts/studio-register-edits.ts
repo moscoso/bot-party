@@ -9,6 +9,8 @@ const root = 'exports/studio/';
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const hypotheses = {
+    'two-seats-portrait': 'Does a staged double take make the host question feel personal?',
+    'two-seats-contact': 'Does holding the hand against the chest through the smile make the reaction clearer?',
     'two-seats-name': 'Does the original recording identify GPT-1 clearly with a longer audio handle?',
     'two-seats-host': 'Does a spoken introduction separate the two GPT-2 seats without losing momentum?',
     'tables-rounds': 'Is the parallel joke clear when each game gets its own turn?',
