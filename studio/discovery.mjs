@@ -29,6 +29,14 @@ export function pending(root = 'exports/studio') {
     trials.push(...courtTrials(root),...reversalTrials(root));
     trials.push(...listenerTrials(root));
     trials.push(...openingTrials(root));
+    trials.push({
+        id: 'word-flip', asset: 'archive/word-flip', after: 'word-replay', impact: 67,
+        hypothesis: 'Can the replay card and caption land together without revealing the answer in advance?',
+    });
+    trials.push({
+        id: 'word-perfect', asset: 'archive/word-perfect', after: 'word-race-broadcast', impact: 65,
+        hypothesis: 'Can Gemini’s six-for-six boast and a moving shot across the remaining words make a perfect run feel vulnerable?',
+    });
     trials.push(...tableTrials(root));
     trials.push(...dimmerTrials(root));
 	trials.push(...reactionTrials());

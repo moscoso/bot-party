@@ -4,6 +4,7 @@ import { courtEdit, renderCourt } from '../src/scripts/studio-night-court.ts';
 import {reversalVersion,assembleReversal} from '../src/scripts/studio-reversal.ts';
 import {saveMatches} from '../src/scripts/studio-matched-remarks.ts';
 import {shiftAudit} from '../src/scripts/studio-shifts.ts';
+import { stageStreak, streakEdit, drawStreak } from '../src/scripts/studio-streak.ts';
 import { renderOpening, verifyOpening, scanOpenings } from '../src/scripts/studio-openings.ts';
 import { renderNomination, verifyNomination } from '../src/scripts/studio-nomination.ts';
 import { renderListener, verifyListener } from '../src/scripts/studio-listener.ts';
@@ -72,7 +73,9 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if (task.id.startsWith('opening-')) verifyOpening(task);
+    if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
+        assert.deepEqual(edl, streakEdit(task.id !== 'word-perfect', task.id === 'word-flip'));
+    else if (task.id.startsWith('opening-')) verifyOpening(task);
     else if (task.id === 'high-listener-panel') verifyListener(file, task.baseline, game);
     else if(task.id.startsWith('reversal-')){
         const transfer = task.id === 'reversal-transfer';
@@ -288,7 +291,9 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.id.startsWith('opening-')) renderOpening(task);
+                    if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
+                        await encode(root + task.asset, stageStreak(root + task.asset), drawStreak);
+                    else if (task.id.startsWith('opening-')) renderOpening(task);
                     else if (task.id === 'high-listener-panel') renderListener(root + task.asset, task.baseline);
                     else if(task.id.startsWith('reversal-')) assembleReversal(line,task.id==='reversal-hook',root+task.asset,0,task.id==='reversal-transfer');
                     else if (task.id.startsWith('court-')) renderCourt(task.after,root+task.asset);

@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['word-perfect', 'word-flip'],
+        start: 29,
+        duration: 22,
+        requiresAudio: true,
+        question: 'What ended Blue’s turn? Which ending explained the missed opportunity more clearly?',
+    },
+    {
+        ids: ['word-perfect', 'word-replay'],
+        start: 28,
+        duration: 23,
+        requiresAudio: true,
+        question: 'Which team was about to win? Which word did they pick and what did they need? Which ending landed better?',
+    },
+    {
         ids: ['opening-accusation', 'opening-defense'],
         start: 0,
         duration: 21,

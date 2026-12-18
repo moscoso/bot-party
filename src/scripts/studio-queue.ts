@@ -136,6 +136,21 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     const slate: Trial[] = JSON.parse(readFileSync('studio/slate.json', 'utf8'));
     slate.push(...discoveries);
     const screenings = comparisons(root);
+    const streak = join(root, 'cycles', 'word-perfect');
+    const note = join(streak, 'producer.json');
+    const master = join(streak, 'report.json');
+    if (existsSync(note) && existsSync(master) && existsSync(join(root,'cycles','word-race-callback','report.json'))) {
+        const feedback = JSON.parse(readFileSync(note, 'utf8'));
+        const original = JSON.parse(readFileSync(master, 'utf8'));
+        if (feedback.role === 'producer' && feedback.hash && feedback.hash === original.sha256 &&
+            Array.isArray(feedback.recommendations) &&
+            feedback.recommendations.some((line: unknown) => typeof line === 'string' && /round and ring/i.test(line))) {
+            slate.push({
+                id: 'word-replay', asset: 'archive/word-replay', after: 'word-perfect', impact: 66,
+                hypothesis: 'Does naming both words over a replay clarify the cost of the miss?',
+            });
+        }
+    }
     const discardReview = screenings.find(row =>
         row.ids.includes('discard-cover') && row.ids.includes('discard-feature') &&
         row.votes.some(vote => vote.selected === 'discard-feature' && /context/i.test(vote.recommendation)));
