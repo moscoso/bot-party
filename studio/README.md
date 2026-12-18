@@ -787,3 +787,11 @@ Use node studio/loop.mjs --probe for remaining work, node studio/loop.mjs for a 
 Run `node src/scripts/studio-breaks.ts` on a populated local archive. This ranks clause pauses from decoded audio and caches measurements by movie and edit hash. A pause is a lead for screening, never proof of a spoiled line. The Spyfall timing markers were manually selected after inspecting the picture and sound. Use `node studio/loop.mjs --probe` to check pending renders. The existing queue processes the slate with local Orbit voice takes.
 
 Compare orbit-hidden with orbit-trap at 22–27 and 46–51 seconds. Compare orbit-trap with orbit-name at 25–29 seconds. The latter adds staged acting and identifies the recorded target of turn two. Reject orbit-interrupt for ambiguous attribution. Retain the original mystery as rollback. Producer excerpts in `node src/scripts/studio-digest.ts` are separate from independent judgments.
+
+## Spyfall shared table preview
+
+Use the local orbit-name master. Create exports/studio/orbit-table, run `node src/scripts/studio-orbit-table.ts`, then `blender -b -t 4 --python-exit-code 1 -P studio/orbit-table.py` on an idle OptiX GPU and `node src/scripts/studio-orbit-table.ts --assemble`. Blender resumes existing numbered frames. Use a fresh folder after changing poses or the scene. This is a manual preview, outside queue promotion.
+
+The 164 frames cover the second question and answer of game-1791134786867. Compare match/orbit-name with match/orbit-studio at 18.33–32 seconds. The isolated match/orbit-table is a 12 fps acting study. Voices are reperformances and gestures are editorial. The spoken name is Gemini and the recorded target is GPT.
+
+Producer screening with audio and sampled frames from 18–33.5s. At 25.6 Gemini raises a hand, then withdraws as GPT speaks and Claude turns. Prefer the shared staging here. At 27–29 the nameplates obscure resting fingers and the fixed smiles and repeated palm lifts limit expression. The return to panels at 32s breaks continuity. Keep as development evidence pending independent review. Original master is unchanged.
