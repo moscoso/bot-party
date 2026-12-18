@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { discoverClaimLeads } from './studio-discovery.ts';
 import { comparisons } from './studio-comparisons.ts';
-import { screeningEvidence } from './studio-reviews.ts';
+import { producerObservation, screeningEvidence } from './studio-reviews.ts';
 
 export function inWindow(value: string, now: number) {
     const age = now - Date.parse(value);
@@ -26,6 +26,7 @@ export function digest(root: string, now: number, revision: string) {
     const films: string[] = [],
         failures: string[] = [],
         producerNotes: string[] = [],
+        sceneNotes: string[] = [],
         listeningChecks: string[] = [],
         reviews: string[] = [];
     let seconds = 0,
@@ -92,6 +93,11 @@ export function digest(root: string, now: number, revision: string) {
             }
             if (evidence.producer) {
                 producerNotes.push('- ' + link + ' · ' + literal(evidence.producer.verdict));
+            }
+            if (!evidence.producer) {
+                const note = producerObservation(dir, trial, root);
+                if (note) sceneNotes.push('- ' + link + ' · ' + note.windows.join(', ') + ' s · ' +
+                    literal(note.verdict) + ' · ' + literal(note.limitations));
             }
             if (evidence.review) audio++;
             else if (evidence.visualReview) visual++;
@@ -199,6 +205,12 @@ export function digest(root: string, now: number, revision: string) {
         'Full listening passes for recent edits. Excluded from independent counts.',
         '',
         ...(producerNotes.length ? producerNotes : ['No recorded full passes.']),
+        '',
+        '## Other producer observations',
+        '',
+        'Selected windows or notes without a sound score. These do not count as independent or complete listening reviews.',
+        '',
+        ...(sceneNotes.length ? sceneNotes : ['No additional notes.']),
         '',
         '## Lines to check by ear',
         '',

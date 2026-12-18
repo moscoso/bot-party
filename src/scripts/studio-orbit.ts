@@ -55,6 +55,11 @@ export function validateOrbit(film: Film, game: RecordGame) {
         assert.equal(game.winner, 'civilians');
         assert.equal(game.endReason, "Spy was caught and couldn't guess the location!");
     }
+    if (film.edition === 'orbit-name') {
+        assert.equal(game.turns[1].asker, 'Claude');
+        assert.equal(game.turns[1].target, 'GPT');
+        assert.match(game.turns[1].question, /^Gemini,/);
+    }
     const dialogue = film.timeline.filter((c) => c.turn).map((c) => [c.turn, c.speaker, c.text]);
     assert.deepEqual(
         dialogue,
@@ -87,7 +92,9 @@ export function stageOrbit(edition: string) {
         mode: 'Legacy Spyfall record. All three exchanges performed again verbatim. Original host commentary and editorial acting. No ballots or final guess text recorded.',
     };
     const finalLine = theatre ? 16 : edition.replace(/-sync$/, '') === 'orbit-reveal' ? 11 : 8;
-    let order = edition === 'orbit-hidden' ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [9, 1, 2, 3, 4, 10, 5, 6, 7, finalLine];
+    let order = ['orbit-hidden', 'orbit-trap', 'orbit-interrupt', 'orbit-name'].includes(edition)
+        ? [0, 1, 2, 3, 4, 5, 6, 7, 8]
+        : [9, 1, 2, 3, 4, 10, 5, 6, 7, finalLine];
     if (theatre) {
         const full = edition === 'orbit-theatre';
         film.omittedTurns = full ? [] : [2, 4, 6];
@@ -171,7 +178,14 @@ export function drawOrbit(frame: number, film: Film) {
     const cue = film.timeline.filter((c) => c.t <= time).at(-1)!;
     const age = time - cue.t;
     const theatre = film.edition.startsWith('orbit-theatre');
-    const open = !theatre && film.edition !== 'orbit-hidden';
+    const nameMixup = film.edition === 'orbit-name';
+    const interrupt = film.edition === 'orbit-interrupt' || nameMixup;
+    const trap = film.edition === 'orbit-trap' || interrupt;
+    const open = !theatre && film.edition !== 'orbit-hidden' && !trap;
+    // Measured speech resumes at 25.08 and 48.67 in the hidden-location mix.
+    // Leave the setup in place so reading the payoff never requires a rewind.
+    const holdQuestion = trap && cue.index === 3 && time < 24.92;
+    const holdLocation = trap && cue.index === 8 && time < 48.55;
     const cards = film.edition === 'orbit-theatre-cards';
     const spotlight = film.edition.replace(/-sync$/, '') === 'orbit-theatre-short' || cards;
     const ending = cue.index === 8 || cue.index === 11;
@@ -210,15 +224,18 @@ export function drawOrbit(frame: number, film: Film) {
         ctx.stroke();
     }
     rect(0, 0, 960, 540, 0, ink);
-    const headline = ending
-        ? 'SPACE STATION'
-        : caught
-          ? 'GPT CAUGHT   /   ONE LAST GUESS'
-          : cue.index === 10
-            ? 'ASKED GEMINI. GPT ANSWERED.'
-            : cue.turn
-              ? 'EXCHANGE  0' + cue.turn + ' / 03'
-              : 'TWO LOCALS. ONE SPY.';
+    const headline =
+        nameMixup && cue.index === 4
+            ? 'CLAUDE SAID “GEMINI”'
+            : ending
+              ? 'SPACE STATION'
+              : caught
+                ? 'GPT CAUGHT   /   ONE LAST GUESS'
+                : cue.index === 10
+                  ? 'ASKED GEMINI. GPT ANSWERED.'
+                  : cue.turn
+                    ? 'EXCHANGE  0' + cue.turn + ' / 03'
+                    : 'TWO LOCALS. ONE SPY.';
     const vote = theatre && cue.index >= 15 && cue.index <= 16;
     const stageTitle = vote
         ? cue.index === 16
@@ -232,7 +249,7 @@ export function drawOrbit(frame: number, film: Film) {
             ? 'THEATRE   /   CAN GPT BLUFF?'
             : theatre
               ? stageTitle
-              : missing
+              : missing || holdLocation
                 ? 'GPT MISSED'
                 : cue.index === 11
                   ? 'LOCATION   /   SPACE STATION'
@@ -243,6 +260,14 @@ export function drawOrbit(frame: number, film: Film) {
         yellow,
         830,
     );
+    // Staged silent reactions. The recorded answer really does come from GPT.
+    function ease(start: number, end: number) {
+        const u = Math.max(0, Math.min(1, (time - start) / (end - start)));
+        return u * u * (3 - 2 * u);
+    }
+    const prepare = interrupt ? ease(25.32, 25.86) - ease(26.12, 26.52) : 0;
+    const recoil = interrupt ? ease(26.08, 26.43) - ease(26.52, 27.34) : 0;
+    const stare = interrupt ? ease(26.16, 26.55) - ease(29.35, 30.32) : 0;
     const cast = ['Gemini', 'Claude', 'GPT'];
     cast.forEach((name, i) => {
         const x = 168 + i * 312;
@@ -285,6 +310,14 @@ export function drawOrbit(frame: number, film: Film) {
         }
         const bob = active ? Math.sin(age * 5) * 5 : Math.sin(time * 2 + i) * 2;
         ctx.translate(x, 224 + bob + (!theatre && caught && i === 2 ? 12 : 0));
+        if (i === 0) {
+            ctx.translate(19 * prepare - 28 * recoil, -14 * prepare + 15 * recoil);
+            ctx.rotate(0.14 * prepare - 0.26 * recoil - 0.12 * stare);
+        }
+        if (i === 1) {
+            ctx.translate(26 * stare, -6 * recoil);
+            ctx.rotate(0.19 * stare);
+        }
         ctx.rotate(tilt);
         const scale = spotlight && cue.index === 10 && spy ? 1.08 + 0.28 * Math.min(age / 5, 1) : active ? 1.08 : 0.92;
         ctx.scale(scale, scale);
@@ -320,7 +353,7 @@ export function drawOrbit(frame: number, film: Film) {
                     : open && cue.index === 2 && i === 1
                       ? Math.min(13, age * 4)
                       : (cast.indexOf(cue.speaker) - i) * 5;
-            const cx = side * 34 + (active ? 0 : look);
+            const cx = side * 34 + (active ? 0 : look) + (i === 2 ? 0 : 9 * stare);
             const blink = (time + i * 1.17) % 3.7 < 0.13;
             if (happy)
                 stroke(
@@ -355,6 +388,7 @@ export function drawOrbit(frame: number, film: Film) {
                 paper,
                 5,
             );
+        else if (i === 0 && prepare + recoil + stare > 0.02) rect(-13, 16, 26, 5 + prepare * 12 + recoil * 8, 6, paper);
         else if (active) rect(-18, 15, 36, mouth, 7, paper);
         else
             stroke(
@@ -432,17 +466,24 @@ export function drawOrbit(frame: number, film: Film) {
         }
     }
     const credit =
-        theatre && vote
-            ? 'VOTES AGAINST EACH PLAYER'
-            : !theatre && ending
-              ? 'CLAUDE + GEMINI WIN'
-              : cue.speaker === 'host'
-                ? 'COMMENTARY'
-                : cue.speaker.toUpperCase() + (cue.index % 2 ? '  ASKS' : '  ANSWERS');
+        nameMixup && cue.index === 4
+            ? 'ACTUAL TARGET   /   GPT'
+            : interrupt && cue.index === 4
+              ? 'ASKED GEMINI    /    GPT ANSWERS'
+              : theatre && vote
+                ? 'VOTES AGAINST EACH PLAYER'
+                : !theatre && ending
+                  ? 'CLAUDE + GEMINI WIN'
+                  : cue.speaker === 'host'
+                    ? 'COMMENTARY'
+                    : cue.speaker.toUpperCase() + (cue.index % 2 ? '  ASKS' : '  ANSWERS');
     label(credit, 480, 407, 19, yellow, 780, 'Consolas');
     const lines = [''];
-    const caption =
-        spotlight && cue.index === 15
+    const caption = holdQuestion
+        ? cue.text.split(' strap in?')[0]
+        : holdLocation
+          ? 'Wrong guess.'
+          : spotlight && cue.index === 15
             ? age < 1
                 ? 'Three votes.'
                 : age < 2.3

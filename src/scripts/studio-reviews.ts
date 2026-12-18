@@ -96,3 +96,34 @@ export function screeningEvidence(directory: string, production: Production, roo
     // Producer notes never satisfy an independent ticket, even with complete coverage.
     return { review, visualReview, producer: load('producer.json') };
 }
+
+// Selected scenes and unscored listening notes are useful for discovery, but
+// cannot establish full coverage, sound assessment or an independent verdict.
+export function producerObservation(directory: string, production: Production, root = 'exports/studio') {
+    const path = join(directory, 'producer.json');
+    if (!existsSync(path) || !production.sha256 || !Number.isFinite(production.seconds)) return;
+    try {
+        const note = JSON.parse(readFileSync(path, 'utf8'));
+        if (
+            note.role !== 'producer' ||
+            note.hash !== production.sha256 ||
+            note.productionPath !== root + '/' + production.asset + '.mp4' ||
+            !Array.isArray(note.windows) ||
+            !note.windows.length ||
+            typeof note.verdict !== 'string' ||
+            !note.verdict.trim() ||
+            typeof note.limitations !== 'string' ||
+            !note.limitations.trim()
+        )
+            return;
+        const windows: string[] = note.windows;
+        for (const window of windows) {
+            if (typeof window !== 'string') return;
+            const match = /^\s*(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)\s*s?\s*$/.exec(window);
+            if (!match || Number(match[2]) <= Number(match[1]) || Number(match[2]) > production.seconds + 0.1) return;
+        }
+        return { windows, verdict: String(note.verdict), limitations: String(note.limitations) };
+    } catch {
+        return;
+    }
+}

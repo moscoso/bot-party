@@ -502,6 +502,27 @@
     "hypothesis":"Reveal the spy and follow the wrong addressee explicitly. Give the wandering snack a comic return. Compare the full package with the mystery, preserving all six dialogue takes."
   },
   {
+    "id":"orbit-name",
+    "asset":"match/orbit-name",
+    "after":"orbit-trap",
+    "impact":52,
+    "hypothesis":"Separate Claude's spoken name from the logged target. Let the silent listener react without suggesting GPT broke turn order."
+  },
+  {
+    "id":"orbit-interrupt",
+    "asset":"match/orbit-interrupt",
+    "after":"orbit-trap",
+    "impact":51,
+    "hypothesis":"Can a silent false start, shared look and explicit credit make the wrong respondent register before the vote? Same audio and edit."
+  },
+  {
+    "id":"orbit-trap",
+    "asset":"match/orbit-trap",
+    "after":"orbit-hidden",
+    "impact":50,
+    "hypothesis":"Hold Claude's trap and the final location through the spoken pauses. Check readability and verify identical audio and dialogue."
+  },
+  {
     "id":"orbit-hidden",
     "asset":"match/orbit-hidden",
     "impact":16,
