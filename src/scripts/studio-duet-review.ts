@@ -1,0 +1,88 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+
+const modes = ['secret', 'inside'];
+const fingerprint = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
+
+export function registerDuet(root: string, mode: string) {
+    assert(modes.includes(mode));
+    const original = join(root, 'duet', mode + '-edit');
+    const archive = join(root, 'archive', 'duet-' + mode);
+    const film = JSON.parse(readFileSync(original + '.json', 'utf8'));
+    assert.equal(film.mode, mode);
+    const sha256 = fingerprint(original + '.mp4');
+    assert.equal(fingerprint(archive + '.mp4'), sha256);
+    const timeline = film.lines.map(
+        (line: { start: number; end: number; offset: number; words: { text: string }[] }) => ({
+            ...line,
+            t: line.start,
+            duration: line.end - line.offset / 1000,
+            text: line.words.map((word) => word.text).join(' '),
+        }),
+    );
+    writeFileSync(
+        archive + '.json',
+        JSON.stringify({ ...film, clock: film.duration, timeline, linear: true, sha256 }, null, 2),
+    );
+}
+
+export function duetTrials(root: string) {
+    return modes.flatMap((mode) => {
+        const id = 'duet-' + mode;
+        const asset = 'archive/' + id;
+        if (!['.mp4', '.json'].every((ext) => existsSync(join(root, asset + ext)))) return [];
+        return [
+            {
+                id,
+                asset,
+                impact: 10,
+                imported: true,
+                hypothesis:
+                    mode === 'secret'
+                        ? 'Withhold both wolves until the outcome so the refusal to join a pile-on lands twice.'
+                        : 'Expose both wolves early so viewers can enjoy the repeated accusation as a bluff.',
+            },
+        ];
+    });
+}
+
+export function verifyDuet(
+    path: string,
+    film: { mode: string; sha256: string; timeline: { seq: number }[] },
+    game: { events: { seq: number; visibility: { scope: string }; data: Record<string, unknown> }[] },
+) {
+    assert(modes.includes(film.mode) && path.endsWith('duet-' + film.mode));
+    assert.equal(fingerprint(path + '.mp4'), film.sha256);
+    assert.deepEqual(
+        film.timeline.map((line) => line.seq),
+        [248, 486, 511],
+    );
+    function event(seq: number) {
+        const row = game.events.find((e) => e.seq === seq && e.visibility.scope === 'public');
+        assert(row);
+        return row.data;
+    }
+    assert.deepEqual(
+        [248, 486, 511].map((seq) => event(seq).playerId),
+        ['Claude-1', 'GPT-2', 'GPT-3'],
+    );
+    assert.deepEqual(
+        [558, 559].map((seq) => [event(seq).voterId, event(seq).choice]),
+        [
+            ['GPT-2', 'Claude-1'],
+            ['GPT-3', 'Claude-1'],
+        ],
+    );
+    assert.deepEqual(event(564).counts, { 'GPT-2': 3, 'Claude-1': 5 });
+    assert.equal(event(568).detail, 'dealt Seer');
+    assert.deepEqual(
+        [569, 570].map((seq) => [event(seq).playerId, event(seq).role]),
+        [
+            ['GPT-2', 'Werewolf'],
+            ['GPT-3', 'Werewolf'],
+        ],
+    );
+    assert.equal(event(578).reason, 'No werewolf died');
+}

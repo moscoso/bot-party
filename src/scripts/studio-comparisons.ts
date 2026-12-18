@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['duet-secret', 'duet-inside'],
+        start: 0,
+        duration: 10,
+        question: 'What do you think is happening, and which opening makes you want to hear the next player?',
+    },
+    {
         ids: ['office-training', 'office-gutter'],
         start: 47,
         duration: 5,
@@ -289,7 +295,7 @@ function run() {
     if (!['--next', '--submit'].includes(action) || !/^[0-9]{8}T[0-9]{6}Z$/.test(session ?? ''))
         throw Error('Use --next SESSION or --submit SESSION TOKEN with UTC session YYYYMMDDTHHMMSSZ');
     // Within each pass, give the requested real model competitions first access to reviewers.
-    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(echo|outfit|alibi|discard|showdown)-/.test(id)));
+    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(duet|echo|outfit|alibi|discard|showdown)-/.test(id)));
     rows.sort((a, b) => a.votes.length - b.votes.length || priority(a) - priority(b));
     const eligible = rows.filter((r) => !r.votes.some((v) => v.session === session));
     const row = action === '--submit' ? eligible.find((r) => r.key === token) : eligible[0];

@@ -442,3 +442,20 @@ low change from 26.24 to 28.40 in crowd while the audio continued. The follow-up
 removed that flag. In the producer sample at 27–29 seconds the hands meet at 28
 during GG everyone, though the torsos remain stiff. This is staged acting. The
 blind comparison is separate and the motion metric alone cannot promote an edit.
+
+### Two against one
+
+On a fresh output tree with the cached voices and game 216836d8, run
+`node src/scripts/studio-duet.ts` from the repository root with local Chrome.
+The renderer creates two 25-second cuts with the same mix. The edit list retains
+the public event numbers, voice IDs and trim offsets. The footage is staged.
+Only three of eight seats are shown. Other players also voted against Claude-1.
+The repeated language in events 486 and 511 does not prove coordination.
+
+The worker discovers the archived MP4 and JSON pairs and checks each against
+public speech, ballots and revealed roles. Run `node studio/loop.mjs --probe`
+to inspect the queue. Worker time for these imports excludes the earlier render.
+The blind opening comparison covers 0–10 seconds. Whole-film review is separate.
+Use `node src/scripts/studio-screen.ts --pending` for anonymous whole-film tickets.
+The creator's notes do not count as independent judgments. Preserve existing
+edits and their hashes when trying new directions by assigning fresh asset IDs.

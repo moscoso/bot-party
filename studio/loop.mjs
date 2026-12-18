@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { read, ff, line, cache } from "./capture.mjs";
 import { composeAlibi, stageAlibi, drawAlibi, verifyAlibi, recastBluff } from "../src/scripts/studio-alibi.ts";
+import { verifyDuet } from "../src/scripts/studio-duet-review.ts";
 import {stageEcho, verifyEcho, drawEcho,renderReactions} from "../src/scripts/studio-echo.ts";
 import {stageOutfit,verifyOutfit,drawOutfit,stageFloor,stageReceipts} from "../src/scripts/studio-outfit.ts";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
@@ -49,6 +50,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("archive/duet-")) verifyDuet(file,edl,game);
     else if(task.asset.startsWith("archive/echo-")) verifyEcho(edl,game);
     else if(task.asset.startsWith("match/outfit-")) verifyOutfit(edl,game);
     else if(task.asset.startsWith("match/alibi-")) verifyAlibi(edl,game);
