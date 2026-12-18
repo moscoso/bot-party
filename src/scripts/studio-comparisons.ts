@@ -100,6 +100,12 @@ const pairs: Pair[] = [
             'Which version makes the spy’s first answer more entertaining? What did the picture add or give away?',
     },
     {
+        ids: ['alibi-trap', 'alibi-night'],
+        start: 13,
+        duration: 10,
+        question: 'What is GPT-4 planning to do and which cue makes the disagreement easier to follow?',
+    },
+    {
         ids: ['discard-cover', 'discard-feature'],
         start: 38.8,
         duration: 9,
@@ -259,7 +265,7 @@ function run() {
     if (!['--next', '--submit'].includes(action) || !/^[0-9]{8}T[0-9]{6}Z$/.test(session ?? ''))
         throw Error('Use --next SESSION or --submit SESSION TOKEN with UTC session YYYYMMDDTHHMMSSZ');
     // Within each pass, give the requested real model competitions first access to reviewers.
-    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(discard|showdown)-/.test(id)));
+    const priority = (pair: Pair) => Number(!pair.ids.some((id) => /^(alibi|discard|showdown)-/.test(id)));
     rows.sort((a, b) => a.votes.length - b.votes.length || priority(a) - priority(b));
     const eligible = rows.filter((r) => !r.votes.some((v) => v.session === session));
     const row = action === '--submit' ? eligible.find((r) => r.key === token) : eligible[0];

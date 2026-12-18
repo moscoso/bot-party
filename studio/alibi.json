@@ -1,0 +1,13 @@
+{
+  "source": "216836d8-aa40-4e4d-91b7-93bf7cba6d62",
+  "events": [556, 557, 558, 559, 560, 561, 562, 563, 568, 569, 570, 574, 578],
+  "seed": 91517,
+  "voices": {
+    "host": ["aiden", "English. Fast sports commentator, dry wit, crisp names and numbers."]
+  },
+  "lines": [
+    ["host", "Five to three. Claude One is out.", 0, "Call the vote. Let that land."],
+    ["host", "The original Seer was right. G P T Two was a wolf!", 0, "Horrified realization. Say the letters separately."],
+    ["host", "Claude Three? The minion. Both wolves win!", 0, "Pause after Three. Delighted disbelief."]
+  ]
+}

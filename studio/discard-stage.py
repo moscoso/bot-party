@@ -8,8 +8,9 @@ import bpy
 from mathutils import Vector
 
 root = Path("exports/studio")
-film = json.loads((root / "match/discard-cover.json").read_text())
 frames = sys.argv[sys.argv.index("--")+1:]
+rig_only = frames[0] == "rig"
+film = {} if rig_only else json.loads((root / "match/discard-cover.json").read_text())
 study = frames[0] if frames[0] in ("preview", "control", "gallery") else None
 feature = frames[0] == "feature" or study is not None
 if feature:
@@ -413,7 +414,7 @@ def stage(time):
 full_range = range(math.ceil(film["clock"]*24)) if feature else range(120,298)
 if study:
     full_range = range(252,324,3 if study=="preview" else 1)
-for frame in (full_range if frames==["all"] else map(int,frames)):
+for frame in ([] if rig_only else full_range if frames==["all"] else map(int,frames)):
     if (root/"STOP").exists():
         raise SystemExit("Cancelled")
     target=folder/f"{frame:04d}.jpg"

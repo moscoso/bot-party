@@ -1,5 +1,40 @@
 [
   {
+    "id": "alibi-focus",
+    "asset": "match/alibi-focus",
+    "after": "alibi-fall",
+    "impact": 78,
+    "hypothesis": "Follow the camera with model badges so the listener in close-up is identifiable even while their rival is speaking. Reuse all footage and sound."
+  },
+  {
+    "id": "alibi-fall",
+    "asset": "match/alibi-fall",
+    "after": "alibi-night",
+    "impact": 77,
+    "hypothesis": "End on the minion reacting to the upset. Call the simultaneous vote and expose the original Seer and both wolves through separate host audio. One short reaction render."
+  },
+  {
+    "id": "alibi-night",
+    "asset": "match/alibi-night",
+    "after": "alibi-trap",
+    "impact": 76,
+    "hypothesis": "Put GPT-4 between two rival Claude seats in a moonlit hearing. Track the change from intended vote to actual ballot. Reuse the verified audio and test a cheap 12 fps Blender preview."
+  },
+  {
+    "id": "alibi-trap",
+    "asset": "match/alibi-trap",
+    "after": "alibi-record",
+    "impact": 75,
+    "hypothesis": "Restore the last syllable of the accused name and avoid specifying which of the center slots held a claimed Seer. Use this source-checked control for a second-game 3D study."
+  },
+  {
+    "id": "alibi-record",
+    "asset": "match/alibi-record",
+    "after": "discard-verdict",
+    "impact": 74,
+    "hypothesis": "Can an impossible one-card claim survive a true accusation? Follow GPT-4 changing its vote in a real eight-seat match. Verify the single Seer and simultaneous ballots. One local recorded baseline."
+  },
+  {
     "id": "discard-verdict",
     "asset": "match/discard-verdict",
     "after": "discard-commentary",

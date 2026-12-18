@@ -89,6 +89,8 @@ Inspect gaze, blinking, anticipation, breathing, posture, hand and shoulder acti
 
 ## Scheduling and operating limits
 
+The user superseded the standalone Codex schedule. Keep Bot Party • Morning report, Independent screening and Creative lab paused. Do not recreate, resume or replace those jobs or add scheduled chats without an explicit user request. Use the existing development thread and its 30-minute heartbeat for creative research and production. Leave independent oversight to the original chat and its 10-minute heartbeat. Keep the active development goal and local production worker running. This decision supersedes any earlier scheduling guidance in project notes.
+
 Provide a documented one-shot nightly entry point, dry run and resumable queue. Coordinate research planning, production, transcript review, editing, voice, rendering, independent evaluation, learning and morning reporting through successful stage completion. Include weekly capability research. Use resource locks, bounded retries, timeouts, deduplication, checkpoints and cancellation. Avoid concurrent edits to shared files and competing GPU jobs. Verify unattended operation in the actual scheduler environment. A Codex goal alone does not install a schedule.
 
 Respect configured per-run, daily and monthly spending and compute limits. Batch token limits may apply per game. Account for model critics, generation, voice and retries across workers. Default to local and no additional paid calls until spending is authorized. Do not enable recurring jobs, external publication, uploads to new services or destructive changes without authorization. Keep credentials out of logs and artifacts. Continue independent local work when a dependency is unavailable.

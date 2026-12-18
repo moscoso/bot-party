@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { read, ff, line } from "./capture.mjs";
+import { read, ff, line, cache } from "./capture.mjs";
+import { composeAlibi, stageAlibi, drawAlibi, verifyAlibi } from "../src/scripts/studio-alibi.ts";
 import { stageMatch, drawMatch, validateMatch } from "../src/scripts/studio-match.ts";
 import { stageOrbit, drawOrbit, validateOrbit } from "../src/scripts/studio-orbit.ts";
 import { inspectArchiveFilm } from "../src/scripts/studio-articulation.ts";
@@ -45,6 +46,7 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
+    else if(task.asset.startsWith("match/alibi-")) verifyAlibi(edl,game);
     else if(task.asset.startsWith("match/discard-")) verifyDiscard(edl,game);
     else if(task.asset.startsWith("match/showdown-")) verifyShowdown(edl,game);
     else if(task.asset.startsWith("match/beach-")) verifyBeach(edl,game,task.asset);
@@ -182,7 +184,11 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (["match/discard-commentary", "match/discard-verdict"].includes(task.asset)) {
+                    if (["match/alibi-night","match/alibi-fall","match/alibi-focus"].includes(task.asset)) {
+                        composeAlibi(task.asset);
+                    } else if (task.asset.startsWith("match/alibi-")) {
+                        await encode(root + task.asset, stageAlibi(task.asset,cache), drawAlibi);
+                    } else if (["match/discard-commentary", "match/discard-verdict"].includes(task.asset)) {
                         callDiscardResult(task.asset);
                     } else if (["match/discard-cinema","match/discard-feature"].includes(task.asset)) {
                         composeDiscardStage(task.asset);
