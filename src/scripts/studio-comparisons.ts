@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['duet-close', 'duet-ballot'],
+        start: 26,
+        duration: 8,
+        question: 'At what moment did you understand the outcome? Which ending made the last line land better?',
+    },
+    {
         ids: ['duet-pair', 'duet-close'],
         start: 17,
         duration: 10,

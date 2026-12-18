@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-const modes = ['secret', 'inside', 'relay', 'host', 'claim', 'pair', 'debate', 'close'];
+const modes = ['secret', 'inside', 'relay', 'host', 'claim', 'pair', 'debate', 'close', 'ballot', 'accuse'];
 const fingerprint = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 export function registerDuet(root: string, mode: string) {
@@ -33,6 +33,34 @@ export function duetTrials(root: string) {
     return modes.flatMap((mode) => {
         const id = 'duet-' + mode;
         const asset = 'archive/' + id;
+        if (mode === 'accuse') {
+            if (!existsSync(join(root, 'cycles', 'duet-ballot', 'report.json'))) return [];
+            return [
+                {
+                    id,
+                    asset,
+                    impact: 32,
+                    imported: false,
+                    after: 'duet-ballot',
+                    hypothesis:
+                        'Open on the Seer pointing at the accused and preserve costume and seating through the vote.',
+                },
+            ];
+        }
+        if (mode === 'ballot') {
+            if (!existsSync(join(root, 'cycles', 'duet-close', 'report.json'))) return [];
+            return [
+                {
+                    id,
+                    asset,
+                    impact: 32,
+                    imported: false,
+                    after: 'duet-close',
+                    hypothesis:
+                        'Hold the role reveal until the host says both wolves and keep the same actors through the vote.',
+                },
+            ];
+        }
         if (mode === 'close') {
             if (!existsSync(join(root, 'archive', 'duet-debate', '0184.jpg'))) return [];
             return [
@@ -111,14 +139,16 @@ export function verifyDuet(
     assert.equal(fingerprint(path + '.mp4'), film.sha256);
     assert.deepEqual(
         film.timeline.map((line) => line.seq),
-        ['claim', 'pair', 'debate', 'close'].includes(film.mode) ? [248, 196, 486, 511] : [248, 486, 511],
+        ['claim', 'pair', 'debate', 'close', 'ballot', 'accuse'].includes(film.mode)
+            ? [248, 196, 486, 511]
+            : [248, 486, 511],
     );
     function event(seq: number) {
         const row = game.events.find((e) => e.seq === seq && e.visibility.scope === 'public');
         assert(row);
         return row.data;
     }
-    if (['claim', 'pair', 'debate', 'close'].includes(film.mode)) {
+    if (['claim', 'pair', 'debate', 'close', 'ballot', 'accuse'].includes(film.mode)) {
         assert.equal(event(196).playerId, 'Claude-3');
         assert.match(JSON.stringify(event(18).entries), /, Seer, /);
     }

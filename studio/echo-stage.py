@@ -51,6 +51,48 @@ if debate:
     block((0,-0.52,0.34), (0.79,0.018,0.019), rig["amber"], 0.008, red.head)
 block((0,-0.24,0.35), (0.94,0.33,0.082), navy, 0.03, blue.head)
 
+if "claude" in frames[0]:
+    copper = surface("Burnished copper", (0.95,0.26,0.04), 0.52)
+    claude = rig["Seat"](-2.28, copper, rig["amber"])
+    for sign in (-1,1):
+        block((sign*0.5,0,0), (0.18,0.28,0.52), copper, 0.08, claude.head)
+    # A low crest keeps Claude distinct from both flat visors.
+    for n in range(-2,3):
+        block((n*0.108,0,0.41), (0.075,0.52,0.22-abs(n)*0.05), copper, 0.03, claude.head)
+    for n in range(6,10):
+        block((-n*0.52,1.27,1.0), (0.50,0.3,4), navy, 0.1)
+        block((-n*0.52,1.10,1.0), (0.028,0.04,4), copper)
+    pointer = block((0,0,0), (0.32,0.072,0.075), rig["steel"], 0.03)
+
+if frames[0].get("unmask") is not None:
+    bpy = rig["bpy"]
+    ruby = surface("Role light", (1, 0.013, 0.028), 0, 3.2)
+    for seat in (blue, red):
+        seat.ears = []
+        for sign in (-1, 1):
+            # A hinged triangular insert above the original helmet.
+            mesh = bpy.data.meshes.new("Ear")
+            points = [(x,y,z) for y in (-0.07,0.07)
+                      for x,z in ((-0.17,0),(0.17,0),(sign*0.15,0.36))]
+            mesh.from_pydata(points, [], [(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)])
+            ear = bpy.data.objects.new("Role indicator",mesh)
+            scene.collection.objects.link(ear)
+            ear.parent = seat.head
+            ear.location = (sign*0.31,-0.1,0.36)
+            ear.data.materials.append(ruby)
+            seat.ears.append(ear)
+
+def unmask(seat, amount):
+    for ear in seat.ears:
+        ear.hide_render = amount <= 0
+        ear.rotation_euler.x = -1.48*(1-amount)
+        ear.scale.z = max(0.01,amount)
+    if amount > 0:
+        for sign,eye,brow in seat.eyes:
+            eye.data.materials[0] = ruby
+            brow.data.materials[0] = ruby
+            brow.rotation_euler.y = -sign*0.46
+
 
 def act(seat, t, cue):
     x, direction = seat.x, seat.side
@@ -80,6 +122,12 @@ def act(seat, t, cue):
             emphasis = cue["emphasis"]
             hand.location = hand.location.lerp(Vector((x+sign*0.13,-0.64,0.63)),emphasis)
             hand.rotation_euler.z += sign*emphasis*0.57
+            if "point" in cue:
+                point = cue["point"]
+                hand.location = hand.location.lerp(Vector((x+0.75,-0.64,0.89)),point)
+                pointer.hide_render = point < .1
+                pointer.scale.x = max(.01,point)
+                pointer.location = hand.location+Vector((.09+.15*point,-.08,.02))
         if sign == direction and cue.get("reach", 0):
             # Hand blocks are 0.24 wide. Bring their inner edges to the centre line.
             amount = cue["reach"]
@@ -99,10 +147,15 @@ for index, frame in enumerate(frames):
         continue
     act(blue, frame["time"], frame["blue"])
     act(red, frame["time"], frame["red"])
+    if "claude" in frame:
+        act(claude, frame["time"], frame["claude"])
     camera.location = (0,-4.6,1.48)
     if debate:
         camera.location = (frame["track"],-4.65+frame["push"],1.32)
+    if "unmask" in frame:
+        unmask(blue,frame["unmask"])
+        unmask(red,frame["unmask"])
     camera.data.lens = 42
-    aim(camera,(0,0,1.09))
+    aim(camera,(frame.get("center",0),0,1.09+frame.get("headroom",0)))
     scene.render.filepath = str((folder/f"{index:04d}.jpg").resolve())
     rig["bpy"].ops.render.render(write_still=True)

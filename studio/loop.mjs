@@ -193,7 +193,10 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (["archive/duet-debate","archive/duet-close"].includes(task.asset)) {
+                    if (["archive/duet-ballot","archive/duet-accuse"].includes(task.asset)) {
+                        const {renderBallot} = await import("../src/scripts/studio-debate.ts");
+                        renderBallot(task.asset === "archive/duet-accuse");
+                    } else if (["archive/duet-debate","archive/duet-close"].includes(task.asset)) {
                         const {renderDebate} = await import("../src/scripts/studio-debate.ts");
                         renderDebate(task.asset === "archive/duet-close");
                     } else if (task.asset === "archive/duet-pair") {
@@ -378,5 +381,3 @@ if (process.argv[1]?.endsWith("loop.mjs")) {
     else if (process.argv.includes("--dry")) console.log(pending());
     else await drain();
 }
-
-

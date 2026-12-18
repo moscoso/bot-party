@@ -505,3 +505,17 @@ Watch 17–27 seconds for the refusal, exchanged look and second accusation.
 The producer prefers the close framing. The labels also changed, so framing is
 not isolated. The vote at 28.6 breaks continuity with the new purple visor.
 These are 12 fps development inserts in a 15 fps edit. No promotion yet.
+
+### The accusation and vote
+
+With duet-close complete, the queue stages duet-ballot and then duet-accuse.
+Use `node studio/loop.mjs --probe` and `node studio/loop.mjs` from the workspace.
+Both new sections run at 15 fps. The prior two-shot retains its 12 fps source.
+A matched decoded audio hash protects each transition. The spoken payoff begins
+at 32.6 seconds. The old caption and role graphics disclosed the result early.
+The new caption splits on the pause. The ears rise on the last line and both
+hands meet at 33.2. The opening pairs Claude's point and GPT-2's recoil.
+Gestures and reactions are staged. The center-card replay remains a graphic.
+The producer reviewed the complete sound and sampled frames. The extended
+finger reads like a rod in the opening. Keep duet-close and duet-ballot for
+comparison and rollback pending independent assessment.
