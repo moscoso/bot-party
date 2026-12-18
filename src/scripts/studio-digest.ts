@@ -101,6 +101,7 @@ export function digest(root: string, now: number, revision: string) {
                         link +
                         ' · ' +
                         (assessment.legacy ? 'legacy visual' : assessment.visual ? 'visual' : 'audiovisual') +
+                        (assessment.priorExposure === true ? ' (prior exposure)' : '') +
                         ' · ' +
                         literal(assessment.verdict),
                 );

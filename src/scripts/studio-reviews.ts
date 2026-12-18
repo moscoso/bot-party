@@ -46,6 +46,7 @@ export function screeningEvidence(directory: string, production: Production, roo
             return {
                 visual,
                 legacy,
+                priorExposure: record.priorExposure,
                 verdict: String(record.verdict),
                 limitations: String(record.limitations),
                 recommendations: suggestions,

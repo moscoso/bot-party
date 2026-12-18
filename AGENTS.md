@@ -50,6 +50,8 @@ Run a second cycle that reads the first cycle's findings and chooses its own nex
 
 ## Critics are independent and versioned
 
+For independent listening in the existing oversight chat, resume a pending whole-film draft before another comparison. Run `node src/scripts/studio-screen.ts --pending` and use the first ticket with `node src/scripts/studio-screen.ts TICKET --listen`. Watch the anonymous MP4 with sound and frames, save the returned draft after each window and run `node src/scripts/studio-screen.ts TICKET --submit` after completing the film. Then regenerate the digest. Record prior exposure honestly. The development producer never submits independent verdicts. See studio/README.md for the evidence requirements.
+
 Keep the deterministic drama calculation in src/records/drama.ts available as Gameplay Highlights. Preserve old records and API compatibility. Close votes, bluffs and reactions indicate potentially interesting events. They do not measure the journey. Keep a scorecard rather than hiding disagreements in one aggregate.
 
 - Gameplay Highlights, strategic competence, rules comprehension and decision quality. Judge decisions using only information available to that seat at the time.

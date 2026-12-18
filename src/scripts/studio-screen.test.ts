@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
@@ -80,6 +80,43 @@ it('hides editions, separates identical files, skips unfinished reviews and veri
         expect(run('--pending')).toHaveLength(2);
         writeFileSync(join(root, 'quiz/other.mp4'), 'changed');
         expect(() => run(tickets[2].ticket, '--reveal')).toThrow(/changed/);
+        const ticket = tickets[1].ticket;
+        const { draft } = run(ticket, '--listen');
+        expect(draft).toContain(ticket);
+        const notes = {
+            ...JSON.parse(readFileSync(draft, 'utf8')),
+            reviewer: 'fixture',
+            model: 'fixture',
+            priorExposure: false,
+            heardAudio: true,
+            sawFrames: true,
+            windows: ['0-2', '3-5'],
+            scores: { sound: 3 },
+            strengths: ['0s fixture'],
+            weaknesses: ['3s fixture'],
+            recommendations: ['fixture'],
+            verdict: 'fixture',
+            limitations: 'Synthetic unit test only',
+        };
+        writeFileSync(draft, JSON.stringify(notes));
+        expect(run('--pending')[0].ticket).toBe(ticket);
+        expect(run(ticket, '--listen').draft).toBe(draft);
+        expect(JSON.parse(readFileSync(draft, 'utf8'))).toEqual(notes);
+        expect(() => run(ticket, '--submit')).toThrow(/entire film/);
+        notes.windows = ['0-3', '3-5'];
+        for (const invalid of [
+            { role: 'producer' },
+            { hash: 'wrong' },
+            { heardAudio: false },
+            { scores: { sound: 6 } },
+        ]) {
+            writeFileSync(draft, JSON.stringify({ ...notes, ...invalid }));
+            expect(() => run(ticket, '--submit')).toThrow();
+        }
+        writeFileSync(draft, JSON.stringify(notes));
+        expect(run(ticket, '--submit').accepted).toBe(true);
+        expect(run('--pending')).toHaveLength(1);
+        expect(() => run(ticket, '--submit')).toThrow(/Already reviewed/);
         writeFileSync(join(root, 'STOP'), '');
         expect(() => run('--pending')).toThrow(/paused/);
     } finally {

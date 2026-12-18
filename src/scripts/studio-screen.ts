@@ -2,12 +2,15 @@ import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 
 import { randomInt, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { screeningEvidence } from './studio-reviews.ts';
+import { coversMovie, screeningEvidence } from './studio-reviews.ts';
+import assert from 'node:assert/strict';
 
 // Only completed, checksummed public films can be sampled. Never read a private replay lane.
 const [request, offset = '0', length = '8'] = process.argv
     .slice(2)
-    .filter((value) => !['--audio', '--reveal', '--packet', '--visual', '--watch'].includes(value));
+    .filter(
+        (value) => !['--audio', '--reveal', '--packet', '--visual', '--watch', '--listen', '--submit'].includes(value),
+    );
 const root = 'exports/studio/';
 if (existsSync(root + 'STOP')) throw Error('Studio paused');
 
@@ -50,7 +53,11 @@ if (request === '--pending') {
         const j = randomInt(i + 1);
         [films[i], films[j]] = [films[j], films[i]];
     }
-    films.sort((a, b) => Number(b.match) - Number(a.match));
+    const interrupted = (ticket: string) =>
+        !process.argv.includes('--visual') && existsSync(root + 'screenings/' + ticket + '/listening-draft.json');
+    films.sort(
+        (a, b) => Number(interrupted(b.ticket)) - Number(interrupted(a.ticket)) || Number(b.match) - Number(a.match),
+    );
     console.log(JSON.stringify(films.map(({ ticket, seconds }) => ({ ticket, seconds }))));
     process.exit(0);
 }
@@ -73,14 +80,81 @@ if (process.argv.includes('--reveal')) {
 }
 const base = root + 'screenings/' + request;
 mkdirSync(base, { recursive: true });
-if (process.argv.includes('--watch')) {
+const draft = resolve(base, 'listening-draft.json');
+if (process.argv.includes('--submit')) {
+    assert(blind, 'Use the ticket from --listen');
+    const notes = JSON.parse(readFileSync(draft, 'utf8').replace(/^\uFEFF/, ''));
+    assert.equal(notes.ticket, request);
+    assert.equal(notes.hash, hash);
+    assert.equal(notes.role, 'independent');
+    assert.equal(notes.heardAudio, true);
+    assert.equal(notes.sawFrames, true);
+    assert.equal(typeof notes.priorExposure, 'boolean');
+    assert(coversMovie(notes.windows, report.seconds), 'Review the entire film including its ending');
+    for (const field of ['model', 'reviewer', 'verdict', 'limitations']) {
+        assert(typeof notes[field] === 'string' && notes[field].trim(), 'Missing ' + field);
+    }
+    for (const field of ['strengths', 'weaknesses', 'recommendations']) {
+        assert(
+            Array.isArray(notes[field]) &&
+                notes[field].length &&
+                notes[field].every((entry: unknown) => typeof entry === 'string' && entry.trim()),
+            'Missing ' + field,
+        );
+    }
+    assert(Number.isFinite(notes.scores?.sound) || Number.isFinite(notes.scores?.performances));
+    for (const score of Object.values(notes.scores)) {
+        assert(score === null || (typeof score === 'number' && score >= 1 && score <= 5));
+    }
+    const folder = root + 'cycles/' + id;
+    assert(!screeningEvidence(folder, report).review, 'Already reviewed');
+    const record = {
+        ...notes,
+        critic: 'independent-listening-v1',
+        productionPath: input,
+        reviewedAtUtc: new Date().toISOString(),
+    };
+    writeFileSync(folder + '/audiovisual.json', JSON.stringify(record, null, 2), { flag: 'wx' });
+    assert(screeningEvidence(folder, report).review, 'Review was not recognized');
+    console.log(JSON.stringify({ ticket: request, accepted: true, priorExposure: record.priorExposure }));
+    process.exit(0);
+}
+if (process.argv.includes('--watch') || process.argv.includes('--listen')) {
     if (!blind) throw Error('Use an anonymous ticket from --pending');
     // A separate copy keeps decoder paths anonymous and protects the master from edits.
     const path = resolve(base, 'screening.mp4');
     if (!existsSync(path)) writeFileSync(path, movie, { flag: 'wx' });
     if (createHash('sha256').update(readFileSync(path)).digest('hex') !== hash)
         throw Error('Screening copy failed verification');
-    console.log(JSON.stringify({ path, seconds: report.seconds, hash }));
+    if (process.argv.includes('--listen')) {
+        if (!existsSync(draft))
+            writeFileSync(
+                draft,
+                JSON.stringify(
+                    {
+                        ticket: request,
+                        hash,
+                        role: 'independent',
+                        reviewer: '',
+                        model: '',
+                        priorExposure: null,
+                        heardAudio: false,
+                        sawFrames: false,
+                        windows: [],
+                        scores: { sound: null, performances: null, clarity: null, acting: null, sync: null },
+                        strengths: [],
+                        weaknesses: [],
+                        recommendations: [],
+                        verdict: '',
+                        limitations: '',
+                    },
+                    null,
+                    2,
+                ),
+                { flag: 'wx' },
+            );
+        console.log(JSON.stringify({ path, seconds: report.seconds, hash, draft }));
+    } else console.log(JSON.stringify({ path, seconds: report.seconds, hash }));
     process.exit(0);
 }
 if (process.argv.includes('--packet')) {
