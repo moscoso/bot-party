@@ -1,5 +1,28 @@
 import { expect, it } from 'vitest';
-import { findEcho, visibleBoards, remainingWord } from './studio-echo';
+import { findEcho, visibleBoards, remainingWord, callLines, mentionTime } from './studio-echo';
+
+it('marks a spoken word with attached punctuation and avoids substring guesses', () => {
+    const words = [
+        { text: 'net—let’s', startMs: 400, endMs: 1000 },
+        { text: 'spring', startMs: 1200, endMs: 1600 },
+    ];
+    expect(mentionTime('NET', words)).toBe(0.7);
+    expect(mentionTime('RING', words)).toBeUndefined();
+    expect(mentionTime('FROG', words)).toBeUndefined();
+});
+
+it('voices the public comparison for either side without interpreting arbitrary text as direction', () => {
+    expect(callLines({ team: 'red', miss: 'SHELL', word: 'PEARL' })).toEqual([
+        'Red went for shell.',
+        'They needed pearl.',
+    ]);
+    expect(callLines({ team: 'blue', miss: 'ROUND', word: 'RING' })).toEqual([
+        'Blue went for round.',
+        'They needed ring.',
+    ]);
+    expect(callLines({ team: 'blue', miss: 'READ THIS', word: 'RING' })).toBeUndefined();
+    expect(callLines({ team: 'blue', miss: 'ROUND', word: 'ROUND' })).toBeUndefined();
+});
 
 function example() {
     const events: Parameters<typeof findEcho>[0]['events'] = [];

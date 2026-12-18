@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 interface Event {
     seq: number;
@@ -49,6 +51,8 @@ interface Cue extends Beat {
     id: string;
 }
 interface Film extends Story {
+    mentions?: Record<number, number>;
+    commentary?: { text: string; start: number; file: string; duration: number }[];
     answer?: ReturnType<typeof remainingWord>;
     boards?: ReturnType<typeof visibleBoards>;
     concise?: boolean;
@@ -175,7 +179,8 @@ export function echoTrials(voice: Voice, directory = 'data/games') {
                 hypothesis:
                     'Show the available words before each public reveal and compare match-point readability with the single-card cut. Use cached speech.',
             });
-            if (remainingWord(game, story))
+            const answer = remainingWord(game, story);
+            if (answer)
                 trials.push({
                     id: id + '-answer',
                     asset: 'archive/' + id + '-answer',
@@ -185,6 +190,26 @@ export function echoTrials(voice: Voice, directory = 'data/games') {
                     hypothesis:
                         'Once the winner is shown, compare the last neutral guess with the missing word in the public endgame grid.',
                 });
+            if (answer && callLines(answer)) {
+                trials.push({
+                    id: id + '-call',
+                    asset: 'archive/' + id + '-call',
+                    story,
+                    after: id + '-answer',
+                    impact: 80,
+                    hypothesis:
+                        'Read the missed guess and the last public target aloud after the result. Check both words and the host handoff. Two cached local takes.',
+                });
+                trials.push({
+                    id: id + '-live',
+                    asset: 'archive/' + id + '-live',
+                    story,
+                    after: id + '-call',
+                    impact: 81,
+                    hypothesis:
+                        'Outline words on their spoken mention. Reveal the result on the following beat, keeping the audio identical.',
+                });
+            }
         }
     }
     return trials;
@@ -240,6 +265,79 @@ function trimCelebration(beats: Beat[]) {
     );
 }
 
+export function callLines(answer: { team: string; word: string; miss: string }) {
+    if (
+        !['blue', 'red'].includes(answer.team) ||
+        ![answer.word, answer.miss].every((w) => /^[A-Z]{2,24}$/.test(w)) ||
+        answer.word === answer.miss
+    )
+        return;
+    return [
+        (answer.team === 'blue' ? 'Blue' : 'Red') + ' went for ' + answer.miss.toLowerCase() + '.',
+        'They needed ' + answer.word.toLowerCase() + '.',
+    ];
+}
+
+function recordCall(source: string, lines: string[]) {
+    const root = 'exports/studio/';
+    const project = 'echo-' + source.slice(0, 8);
+    assert.match(project, /^echo-[0-9a-f]{8}$/);
+    assert.equal(readFileSync(root + 'worker.lock', 'utf8').trim(), String(process.pid));
+    const folder = root + project + '/';
+    mkdirSync(folder, { recursive: true });
+    const script = {
+        seed: 37142,
+        voices: { Host: ['aiden', 'Clear English sports commentator. Dry humor.'] },
+        lines: lines.map((text, i) => ['Host', text, 0, i ? 'Emphasize the final word.' : 'Brief, matter of fact.']),
+    };
+    const content = JSON.stringify(script, null, 2);
+    if (
+        !existsSync(folder + 'takes.json') ||
+        !existsSync(folder + 'script.json') ||
+        readFileSync(folder + 'script.json', 'utf8') !== content
+    ) {
+        writeFileSync(folder + 'script.json', content);
+        execFileSync('tts-server/.venv/Scripts/python.exe', ['studio/perform.py', project], {
+            env: { ...process.env, BOT_PARTY_WORKER_PID: String(process.pid) },
+            windowsHide: true,
+            timeout: 180000,
+        });
+    }
+    const takes: { text: string; file: string }[] = read(folder + 'takes.json').takes;
+    assert.deepEqual(
+        takes.map((t) => t.text),
+        lines,
+    );
+    return takes.map((t) => {
+        assert.match(t.file, /^[a-f0-9]{16}\.wav$/);
+        return { text: t.text, file: folder + t.file };
+    });
+}
+
+export function mentionTime(word: string, words: { text: string; startMs: number; endMs: number }[]) {
+    const spoken = words.find((w) =>
+        w.text
+            .toUpperCase()
+            .split(/[^A-Z]+/)
+            .includes(word),
+    );
+    if (!spoken || !Number.isFinite(spoken.endMs) || !(spoken.endMs > spoken.startMs && spoken.startMs >= 0)) return;
+    return (spoken.startMs + spoken.endMs) / 2000;
+}
+
+function mentions(timeline: Cue[]) {
+    const times: Record<number, number> = {};
+    for (const cue of timeline) {
+        if (!cue.word) continue;
+        assert.match(cue.id, /^[0-9a-f]{24}$/);
+        const recording = read('data/voice/' + cue.id + '.json');
+        assert.equal(recording.text, cue.text);
+        const at = mentionTime(cue.word, recording.words);
+        if (at !== undefined && at < cue.duration) times[cue.seq] = at;
+    }
+    return times;
+}
+
 export function verifyEcho(film: Film, game: Game) {
     const story = findEcho(game);
     assert(story);
@@ -247,6 +345,21 @@ export function verifyEcho(film: Film, game: Game) {
     assert.equal(film.result, story.result);
     assert.equal(film.winner, story.winner);
     if (film.answer) assert.deepEqual(film.answer, remainingWord(game, story));
+    if (film.mentions) assert.deepEqual(film.mentions, mentions(film.timeline));
+    if (film.commentary) {
+        assert(film.answer);
+        assert.deepEqual(
+            film.commentary.map((c) => c.text),
+            callLines(film.answer),
+        );
+        const last = film.timeline.at(-1)!;
+        let end = last.start + last.duration;
+        for (const line of film.commentary) {
+            assert(line.start >= end && line.duration > 0);
+            end = line.start + line.duration;
+        }
+        assert(end <= film.clock);
+    }
     if (film.boards) assert.deepEqual(film.boards, visibleBoards(game, film.timeline));
     assert.deepEqual(
         film.timeline.map(({ start, duration, id, ...beat }) => beat),
@@ -264,7 +377,9 @@ export function stageEcho(story: Story, asset: string, voice: Voice, ff: (...arg
         samples += size;
     }
     gap(0.15);
-    const answer = asset.endsWith('-answer') ? remainingWord(game, story) : undefined;
+    const live = asset.endsWith('-live');
+    const hosted = asset.endsWith('-call') || live;
+    const answer = asset.endsWith('-answer') || hosted ? remainingWord(game, story) : undefined;
     const board = asset.endsWith('-board') || Boolean(answer);
     const concise = board || asset.endsWith('-cut');
     const timeline = (concise ? trimCelebration(story.beats) : story.beats).map((beat) => {
@@ -278,8 +393,28 @@ export function stageEcho(story: Story, asset: string, voice: Voice, ff: (...arg
         gap(beat.outcome === 'neutral' ? 1.05 : beat.word ? (concise ? 1.02 : 0.68) : 0.21);
         return { ...beat, id, start, duration };
     });
-    gap(answer ? 2.65 : 1.05);
+    let commentary: Film['commentary'];
+    if (hosted) {
+        assert(answer);
+        const lines = callLines(answer);
+        assert(lines);
+        commentary = recordCall(story.source, lines).map((take) => {
+            const raw = ff('-i', take.file, '-ar', '44100', '-ac', '1', '-f', 'f32le', '-');
+            const pcm = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
+            const peak = pcm.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+            assert(peak > 0.01);
+            for (let i = 0; i < pcm.length; i++) pcm[i] *= 0.72 / peak;
+            const start = samples / 44100;
+            samples += pcm.length;
+            track.push(raw);
+            gap(0.21);
+            return { ...take, start, duration: pcm.length / 44100 };
+        });
+        gap(0.38);
+    } else gap(answer ? 2.65 : 1.05);
     const film = {
+        mentions: live ? mentions(timeline) : undefined,
+        commentary,
         answer,
         boards: board ? visibleBoards(game, timeline) : undefined,
         ...story,
@@ -314,7 +449,9 @@ export function drawEcho(frame: number, film: Film) {
         paper = '#fff4cf',
         ink = '#10152c';
     const accent = team === 'blue' ? blue : red;
-    const flip = cue.word ? Math.max(0, Math.min(1, (age - cue.duration + 0.22) / 0.34)) : 0;
+    const spoken = film.mentions?.[cue.seq];
+    const revealAt = spoken === undefined ? cue.duration : Math.min(cue.duration, spoken + 0.84);
+    const flip = cue.word ? Math.max(0, Math.min(1, (age - revealAt + 0.22) / 0.34)) : 0;
     const result = flip > 0.5;
     const final = cue === film.timeline.at(-1) && result;
     const past = film.timeline.filter((c) => c.remaining && c.start < t && (c !== cue || result));
@@ -350,7 +487,9 @@ export function drawEcho(frame: number, film: Film) {
         44,
         23,
     );
-    const answer = final && age > cue.duration + 0.9 ? film.answer : undefined;
+    const host = film.commentary?.filter((c) => c.start <= t).at(-1);
+    const answer =
+        final && (film.commentary ? t >= film.commentary[1].start : age > cue.duration + 0.9) ? film.answer : undefined;
     text(
         answer
             ? answer.team.toUpperCase() + ' NEEDED ' + answer.word + '   /   GUESSED ' + answer.miss
@@ -370,6 +509,7 @@ export function drawEcho(frame: number, film: Film) {
             const x = 75 + (index % 5) * 130;
             const y = 161 + Math.floor(index / 5) * 49;
             const active = cell.text === cue.word && result;
+            const selecting = cell.text === cue.word && spoken !== undefined && age >= spoken && !result;
             const target = answer?.word === cell.text;
             const fill = target ? colors[answer.team] : active ? tint : cell.color ? colors[cell.color] : paper;
             ctx.globalAlpha = answer
@@ -379,8 +519,9 @@ export function drawEcho(frame: number, film: Film) {
                 : cell.color
                   ? 0.35
                   : 1;
-            card(x, y, active ? 128 : 122, active ? 47 : 42, fill);
-            text(cell.text, x, y + 7, 19, ink, 110);
+            if (selecting) card(x, y, 129, 49, '#ffe55e');
+            card(x, y, active ? 128 : 122, active ? 47 : 42, selecting ? ink : fill);
+            text(cell.text, x, y + 7, 19, selecting ? paper : ink, 110);
             ctx.globalAlpha = 1;
         });
         text(result ? cue.word! : cue.player, 808, 207, 40, result ? tint : accent, 275);
@@ -445,8 +586,8 @@ export function drawEcho(frame: number, film: Film) {
     }
     ctx.fillStyle = '#080d1d';
     ctx.fillRect(0, 390, 960, 150);
-    text(cue.player + '    /    PUBLIC LINE   ·   SYNTHETIC VOICE', 480, 425, 20);
-    const words = cue.text.split(' ');
+    text(host ? 'HOST    /    COMMENTARY' : cue.player + '    /    PUBLIC LINE   ·   SYNTHETIC VOICE', 480, 425, 20);
+    const words = (host?.text ?? cue.text).split(' ');
     const split = words.length > 7 ? Math.ceil(words.length / 2) : words.length;
     text(words.slice(0, split).join(' '), 480, words.length > 7 ? 470 : 492, 32);
     text(words.slice(split).join(' '), 480, 513, 32);
