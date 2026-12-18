@@ -5,6 +5,14 @@
 </style>
 <header><b>◉ &nbsp; BOT PARTY &nbsp; / &nbsp; STUDIO</b><nav><a href="#lab">Blind test</a><a href="#daily">Run log</a><a href="#reviews">Critics</a><a href="#edit">Edit room</a></nav></header>
 <main id="shows"></main>
+<section id="nightCourt" hidden><h2>Werewolf · Night court</h2>
+<a href="/archive/court-41f6cde4.mp4">Two Seers, one lie · GPT-6 Luna vs Claude Opus 5.5</a>
+<p>Edited public dialogue, synthetic voices and staged reactions. Cards turn after the vote. 10 fps development preview.</p></section>
+<section id="courtWide" hidden><h2>The competing claims</h2>
+<a href="/archive/court-41f6cde4-wide.mp4">Two Seers · Wide shot and the other voters</a></section>
+<section id="secondCourt" hidden><h2>The forced pile-on</h2>
+<a href="/archive/court-216836d8.mp4">Claude Opus 5.5 vs GPT-6 Luna · Whose card moved?</a>
+<p>Second night court study. Shortened public excerpts and synthetic voices.</p></section>
 <section id="crossTalk" hidden><h2>Werewolf · They voted for each other</h2>
 <p>Two competing accounts and the actual vote. Automatically selected public excerpts, synthetic voices and final card reveals. These are dialogue studies.</p></section>
 <section id="secretDesk" hidden><h2>Spyfall · Where are they?</h2>
@@ -118,7 +126,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#secretDesk, #dimmer, #orbitInside, #orbitFull, #orbitStudio, #ticketFamilies, #chefsPartner, #targetObjection, #targetQuiet, #targetStrike, #targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#courtWide, #nightCourt, #secondCourt, #secretDesk, #dimmer, #orbitInside, #orbitFull, #orbitStudio, #ticketFamilies, #chefsPartner, #targetObjection, #targetQuiet, #targetStrike, #targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()
@@ -201,6 +209,9 @@ function compareShows(label,first,second,start=0){
  add($('trial'),'option',label)
 }
 compareShows('Comedy · last 10 seconds','support/snap','support/counted',29)
+compareShows('Two Seers · night court','archive/cross-41f6cde4-called','archive/court-41f6cde4',0)
+compareShows('Two Seers · counterclaim','archive/court-41f6cde4','archive/court-41f6cde4-wide',9)
+compareShows('Forced pile-on · night court','archive/cross-216836d8-called','archive/court-216836d8',0)
 for(const cycle of cycles.filter(c=>c.stage==='report' && /^archive\/cross-[a-f0-9]{8}$/.test(c.asset))){
  const title=({'41f6cde4':'Two Seers, one lie','216836d8':'The forced pile-on','99a292c9':'The penguin’s lunchbox'})[cycle.asset.slice(-8)] || cycle.asset.slice(-8)
  $('crossTalk').hidden=false

@@ -1,5 +1,6 @@
 import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket.ts';
 import { crossEdit } from '../src/scripts/studio-cross.ts';
+import { courtEdit, renderCourt } from '../src/scripts/studio-night-court.ts';
 import { saveDuelSearch } from '../src/scripts/studio-duel-search.ts';
 import { calledEdit,renderCalled } from '../src/scripts/studio-cross-call.ts';
 import { tableEdit, renderTable } from '../src/scripts/studio-orbit-release.ts';
@@ -65,7 +66,11 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if(task.id.startsWith('cross-')&&task.id.endsWith('-called')){
+    if(task.id.startsWith('court-')){
+        assert.deepEqual(edl,courtEdit(task.after,task.id.endsWith('-wide')));
+        const audio=path=>ff('-i',path,'-map','0:a','-c','copy','-f','adts','-');
+        assert(audio(file+'.mp4').equals(audio(root+'archive/'+task.after+'.mp4')));
+    } else if(task.id.startsWith('cross-')&&task.id.endsWith('-called')){
         assert.deepEqual(edl,calledEdit(game,task.after));
         const video = path => ff('-i',path,'-map','0:v','-c','copy','-f','hash','-');
         assert(video(file+'.mp4').equals(video(root+'archive/'+task.after+'.mp4')));
@@ -267,7 +272,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (task.id.startsWith('cross-') && task.id.endsWith('-called')) renderCalled(read('data/games/'+task.story.source+'.json'),task.id);
+                    if (task.id.startsWith('court-')) renderCourt(task.after,root+task.asset);
+                    else if (task.id.startsWith('cross-') && task.id.endsWith('-called')) renderCalled(read('data/games/'+task.story.source+'.json'),task.id);
                     else if (isDimmer(task.id)) renderDimmer(task.id);
                     else if (["orbit-full","orbit-inside"].includes(task.id)) renderTable(task.id);
                     else if (isTicket(task.id)) renderTicket(task.id);
