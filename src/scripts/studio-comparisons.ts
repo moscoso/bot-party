@@ -13,6 +13,24 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['seer-216836d8-button', 'seer-216836d8-seats'],
+        start: 0,
+        duration: 23,
+        question: 'How many players are in this exchange? What made the bluff clear or confusing?',
+    },
+    {
+        ids: ['seer-216836d8-room', 'seer-216836d8-coverage'],
+        start: 2,
+        duration: 18,
+        question: 'Which player reacts to the duplicate claim? Did any camera change pull you out of the game?',
+    },
+    {
+        ids: ['seer-216836d8-button', 'seer-216836d8-room'],
+        start: 0,
+        duration: 23,
+        question: 'Who is accusing whom? What did the center cards have to do with the argument?',
+    },
+    {
         ids: ['seer-216836d8-jury', 'seer-216836d8-button'],
         start: 28,
         duration: 10,

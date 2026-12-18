@@ -268,6 +268,33 @@ export function pressureTrials(voice: Voice) {
                     hypothesis:
                         'Cut to both hands at the decision and carry their shared target through the tally. Add a mechanical impact.',
                 });
+                trials.push({
+                    id: storyId + '-room',
+                    after: storyId + '-button',
+                    asset: 'archive/' + storyId + '-room',
+                    story: lead,
+                    impact: 48,
+                    hypothesis:
+                        'Can a continuous room establish the two claimants, their target and three center cards without sacrificing the close-up jokes?',
+                });
+                trials.push({
+                    id: storyId + '-coverage',
+                    after: storyId + '-room',
+                    asset: 'archive/' + storyId + '-coverage',
+                    story: lead,
+                    impact: 49,
+                    hypothesis:
+                        'Keep the desk and seating fixed across near and wide angles. Does the listener remain legible through the cuts?',
+                });
+                trials.push({
+                    id: storyId + '-seats',
+                    after: storyId + '-coverage',
+                    asset: 'archive/' + storyId + '-seats',
+                    story: lead,
+                    impact: 50,
+                    hypothesis:
+                        'Use side labels to keep faces clear and crop away distractions from neighboring seats.',
+                });
             }
         }
     }

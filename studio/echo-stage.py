@@ -8,16 +8,17 @@ from pathlib import Path
 
 from mathutils import Vector
 
+embedded = "shared_rig" in globals()
 folder = Path(sys.argv[-1])
-frames = json.loads((folder / "acting.json").read_text())
+frames = [first_pose] if embedded else json.loads((folder / "acting.json").read_text())
 debate = frames[0].get("stage") == "debate"
 sys.argv = [sys.argv[0], "--", "rig"]
-rig = runpy.run_path("studio/discard-stage.py")
+rig = shared_rig if embedded else runpy.run_path("studio/discard-stage.py")
 scene, camera = rig["scene"], rig["camera"]
 block, surface, aim = rig["block"], rig["surface"], rig["aim"]
 segment = rig["segment"]
 for obj in list(scene.objects):
-    if obj.type == "MESH":
+    if not embedded and obj.type == "MESH":
         obj.hide_render = True
 scene.render.resolution_x = 450
 scene.render.resolution_y = 216
@@ -103,11 +104,12 @@ if interview:
     block((0,0,.855),(.204,.215,.25),rig["black"],.09,stand)
     for row in range(5):
         block((0,-.109,.79+.031*row),(.135,.012,.009),rig["steel"],.004,stand)
-block((0, -1.6, 0), (9, 4, 0.04), navy)
-for x in range(-5, 6):
-    block((x*0.52, 1.27, 1.0), (0.50, 0.3, 4), navy, 0.1)
-    if x:
-        block((x*0.52, 1.10, 1.0), (0.028, 0.04, 4), rig["blue"] if x<0 else coral)
+if not embedded:
+    block((0, -1.6, 0), (9, 4, 0.04), navy)
+    for x in range(-5, 6):
+        block((x*0.52, 1.27, 1.0), (0.50, 0.3, 4), navy, 0.1)
+        if x:
+            block((x*0.52, 1.10, 1.0), (0.028, 0.04, 4), rig["blue"] if x<0 else coral)
 for side in (-1, 1):
     block((side*0.51,0,0), (0.14,0.47,0.55), navy, 0.06, blue.head)
     block((side*0.52,-0.24,0.01), (0.055,0.026,0.32), ice, 0.02, blue.head)
@@ -165,7 +167,7 @@ def unmask(seat, amount):
             brow.rotation_euler.y = -sign*0.46
 
 
-def act(seat, t, cue):
+def act(seat, t, cue, press=0):
     x, direction = seat.x, seat.side
     pride, shock, slump = cue["pride"], cue["shock"], cue["slump"]
     lean = cue["lean"]*0.13-shock*0.18
@@ -196,7 +198,7 @@ def act(seat, t, cue):
             if jury:
                 # The press and fingertip share one height at contact.
                 button = buttons[direction]
-                button.location.z = .24-.065*frame["press"]
+                button.location.z = .24-.065*press
                 x_hand = button.location.x + direction*.11*(1-cue["contact"])
                 hand.location = (x_hand,-.79,button.location.z+.135+cue["hover"])
                 hand.rotation_euler = (0,0,0)
@@ -229,7 +231,15 @@ def act(seat, t, cue):
         segment(lower,elbow.location,hand.location)
 
 
-for index, frame in enumerate(frames):
+def pose_pair(frame):
+    act(blue, frame["time"], frame["blue"], frame.get("press",0))
+    act(red, frame["time"], frame["red"], frame.get("press",0))
+    if "unmask" in frame:
+        unmask(blue,0 if interview or jury else frame["unmask"])
+        unmask(red,frame["unmask"])
+
+
+for index, frame in enumerate([] if embedded else frames):
     if Path("exports/studio/STOP").exists():
         raise SystemExit("Cancelled")
     if frame.get("reuse"):
@@ -238,16 +248,12 @@ for index, frame in enumerate(frames):
         continue
     if interview:
         stand.rotation_euler.y = frame["microphone"]
-    act(blue, frame["time"], frame["blue"])
-    act(red, frame["time"], frame["red"])
+    pose_pair(frame)
     if "claude" in frame:
         act(claude, frame["time"], frame["claude"])
     camera.location = (0,-4.6,1.48)
     if debate:
         camera.location = (frame["track"],-4.65+frame["push"],1.32)
-    if "unmask" in frame:
-        unmask(blue,0 if interview or jury else frame["unmask"])
-        unmask(red,frame["unmask"])
     camera.data.lens = 42
     aim(camera,(frame.get("center",0),0,1.09+frame.get("headroom",0)))
     scene.render.filepath = str((folder/f"{index:04d}.jpg").resolve())

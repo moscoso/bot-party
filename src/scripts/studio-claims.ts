@@ -108,7 +108,7 @@ export function payoffFrame(t: number, volume: number) {
     return frame;
 }
 
-function ff(...args: string[]) {
+export function ff(...args: string[]) {
     return execFileSync(
         'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',
         ['-v', 'error', '-xerror', '-y', ...args],
@@ -234,7 +234,7 @@ export function renderClaims(id: string) {
     renameSync(draft, target + '.mp4');
 }
 
-function title(text: string, x: number, y: number, color: string, size: number, when = '1') {
+export function title(text: string, x: number, y: number, color: string, size: number, when = '1') {
     return (
         "drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='" +
         text +
@@ -252,17 +252,17 @@ function title(text: string, x: number, y: number, color: string, size: number, 
     );
 }
 
-function renderStage(target: string, frames: unknown[]) {
+export function renderStage(target: string, frames: unknown[], script = 'studio/echo-stage.py') {
     mkdirSync(target, { recursive: true });
     writeFileSync(target + '/acting.json', JSON.stringify(frames));
     execFileSync(
         'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
-        ['-b', '--factory-startup', '--python-exit-code', '1', '--python', 'studio/echo-stage.py', '--', target],
+        ['-b', '--factory-startup', '--python-exit-code', '1', '--python', script, '--', target],
         { windowsHide: true, timeout: 300000, maxBuffer: 16000000 },
     );
 }
 
-function composeStage(input: string, target: string, plates: string, filter: string) {
+export function composeStage(input: string, target: string, plates: string, filter: string) {
     const draft = target + '.draft.mp4';
     ff(
         '-i',
