@@ -13,6 +13,12 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['divide-proof', 'divide-choice'],
+        start: 24,
+        duration: 14,
+        question: 'Who made the choice and what made it difficult? What moment carried the most tension?',
+    },
+    {
         ids: ['divide-ballot', 'divide-proof'],
         start: 0,
         duration: 39,

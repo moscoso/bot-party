@@ -45,9 +45,10 @@ if jury:
     coral = surface("Vermilion",(.87,.05,.075),.44)
 blue = rig["Seat"](-0.76, left_paint, ice)
 red = rig["Seat"](0.76, coral, rig["amber"])
+single_button = frames[0].get("single_button", False)
 if jury:
     buttons = {}
-    for seat in (blue,red):
+    for seat in ((red,) if single_button else (blue,red)):
         x = seat.x+seat.side*.31
         block((x,-.86,.086),(.61,.45,.17),navy,.05)
         block((x,-.86,.18),(.55,.4,.046),rig["steel"],.022)
@@ -195,7 +196,7 @@ def act(seat, t, cue, press=0):
             emphasis = cue["emphasis"]
             hand.location = hand.location.lerp(Vector((x+sign*0.13,-0.64,0.63)),emphasis)
             hand.rotation_euler.z += sign*emphasis*0.57
-            if jury:
+            if jury and direction in buttons:
                 # The press and fingertip share one height at contact.
                 button = buttons[direction]
                 button.location.z = .24-.065*press
@@ -249,6 +250,9 @@ for index, frame in enumerate([] if embedded else frames):
     if interview:
         stand.rotation_euler.y = frame["microphone"]
     pose_pair(frame)
+    if single_button:
+        # A confirmation light follows the president's physical button press.
+        buttons[red.side].data.materials[0] = ice if frame["press"] > .7 else rig["amber"]
     if "claude" in frame:
         act(claude, frame["time"], frame["claude"])
     camera.location = (0,-4.6,1.48)

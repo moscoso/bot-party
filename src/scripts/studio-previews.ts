@@ -10,6 +10,11 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    [
+        'divide-choice',
+        'divide-decision-close',
+        'Does seeing the hesitation and button press clarify who chooses and why?',
+    ],
     ['divide-ballot', 'divide', 'Can viewers follow a model split and the later elimination?'],
     ['divide-proof', 'divide-evidence', 'Do the public statements and delayed captions clarify the reversal?'],
     [
@@ -72,13 +77,23 @@ export function registerPreview(name: string) {
             edit.lead,
         );
         assert(edit.lead?.wasHitler);
+        if (id === 'divide-choice') {
+            const baseline = read(root + 'cycles/divide-proof/report.json');
+            assert.equal(edit.base, root + baseline.asset);
+            assert.equal(hash(edit.base + '.mp4'), baseline.sha256);
+            const audio = (path: string) => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+            assert(audio(file).equals(audio(edit.base + '.mp4')));
+            assert.deepEqual(edit.cues, read(edit.base + '.json').cues);
+        }
         const script = read('studio/divide.json');
         assert.equal(edit.cues.length, script.lines.length);
         for (const [index, cue] of edit.cues.entries()) {
             const [role, text, , , seq] = script.lines[index];
             assert.deepEqual([cue.role, cue.text, cue.seq], [role, text, seq]);
             if (role === 'Host') continue;
-            const event = game.events.find((e: { seq: number; visibility: {scope:string} }) => e.seq === seq && e.visibility.scope === 'public');
+            const event = game.events.find(
+                (e: { seq: number; visibility: { scope: string } }) => e.seq === seq && e.visibility.scope === 'public',
+            );
             assert.equal(event.data.voterId ?? event.data.playerId, role);
             assert.equal(event.data.reason ?? event.data.text, text);
         }
