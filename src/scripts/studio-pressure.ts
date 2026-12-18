@@ -158,6 +158,15 @@ export function pressureTrials(voice: Voice) {
                     hypothesis:
                         'Keep the zero-claim accusation, then give the microphone straight back to the questioner.',
                 });
+            if (id === 'pressure-216836d8' && voice(lead.response, game).id === '9cc2f446ccf5ca1ea8f9b183')
+                trials.push({
+                    id: id + '-mic',
+                    after: id + '-dodge',
+                    asset: 'archive/' + id + '-mic',
+                    story: lead,
+                    impact: 36,
+                    hypothesis: 'Stage GPT-3 turning the microphone on the questioner with the same audio.',
+                });
         }
     }
     return trials;

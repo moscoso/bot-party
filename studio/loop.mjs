@@ -53,7 +53,12 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     if(cardGame) checkFive(edl);
-    else if(task.asset.startsWith("archive/pressure-")) assert.deepEqual(edl,stagePressure(game,line,/-(cut|dodge)$/.test(task.id),task.id.endsWith('-dodge')));
+    else if(task.asset.startsWith("archive/pressure-")) {
+        const {interview,...edit}=edl;
+        const mic=task.id.endsWith('-mic');
+        if(mic) assert.equal(interview.baseline,read(root+"cycles/"+task.id.replace(/-mic$/,"-dodge")+"/report.json").sha256);
+        assert.deepEqual(edit,stagePressure(game,line,/-(cut|dodge|mic)$/.test(task.id),mic||task.id.endsWith('-dodge')));
+    }
     else if(task.asset.startsWith("archive/refrain-")) {
         if (/-(reaction|stage|evidence)$/.test(task.id)) {
             verifyPerformance(task.id,edl);
@@ -274,6 +279,10 @@ async function work(task) {
                     else if (/^archive\/echo-[0-9a-f]{8}-(seats|crowd|bump)$/.test(task.asset)) renderReactions(task.asset);
                     else if (task.asset.startsWith("archive/echo-")) await encode(root + task.asset,stageEcho(task.story,task.asset,line,ff),drawEcho);
                     else if (/^refrain-[a-f0-9]{8}-(reaction|stage|evidence)$/.test(task.id)) performRefrain(task.id);
+                    else if (/^pressure-[a-f0-9]{8}-mic$/.test(task.id)) {
+                        const {renderInterview}=await import("../src/scripts/studio-interview.ts");
+                        renderInterview(task.id);
+                    }
                     else if (task.asset.startsWith("archive/")) await produceHearing(task);
                     else if (task.asset.startsWith("coaster/"))
                         await encode(root + task.asset, stagePub(task.asset.split("/")[1]), drawPub);

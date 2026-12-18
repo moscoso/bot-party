@@ -30,8 +30,21 @@ scene.cycles.denoiser = "OPTIX"
 navy = surface("Midnight", (0.012, 0.02, 0.063))
 coral = surface("Coral", (0.33, 0.11, 0.72) if debate else (0.95, 0.086, 0.094), 0.35)
 ice = surface("Ice", (0.25, 0.77, 1), 0, 2.8)
-blue = rig["Seat"](-0.76, rig["blue"], ice)
+interview = "microphone" in frames[0]
+left_paint = surface("Tangerine", (0.99,0.28,0.035),0.45) if interview else rig["blue"]
+blue = rig["Seat"](-0.76, left_paint, ice)
 red = rig["Seat"](0.76, coral, rig["amber"])
+if interview:
+    # Both the stand and hand use the same hinge transform.
+    stand = rig["pivot"]((0,-0.83,0.22))
+    block((0,-0.83,0.08),(.56,.36,.12),navy,.055)
+    rig["joint"]((0,-.83,.22),.13,rig["steel"])
+    block((0,0,.32),(.055,.055,.65),rig["steel"],.02,stand)
+    block((0,0,.6),(.105,.11,.26),navy,.04,stand)
+    block((0,0,.724),(.14,.15,.035),rig["amber"],.01,stand)
+    block((0,0,.855),(.204,.215,.25),rig["black"],.09,stand)
+    for row in range(5):
+        block((0,-.109,.79+.031*row),(.135,.012,.009),rig["steel"],.004,stand)
 block((0, -1.6, 0), (9, 4, 0.04), navy)
 for x in range(-5, 6):
     block((x*0.52, 1.27, 1.0), (0.50, 0.3, 4), navy, 0.1)
@@ -128,6 +141,11 @@ def act(seat, t, cue):
                 pointer.hide_render = point < .1
                 pointer.scale.x = max(.01,point)
                 pointer.location = hand.location+Vector((.09+.15*point,-.08,.02))
+        if interview and sign == direction and cue.get("grip",0):
+            grip = cue["grip"]
+            contact = stand.location + stand.rotation_euler.to_matrix() @ Vector((.10,0,.48))
+            hand.location = hand.location.lerp(contact,grip)
+            hand.rotation_euler.y = stand.rotation_euler.y*grip
         if sign == direction and cue.get("reach", 0):
             # Hand blocks are 0.24 wide. Bring their inner edges to the centre line.
             amount = cue["reach"]
@@ -145,6 +163,8 @@ for index, frame in enumerate(frames):
         original = folder.with_name(folder.name.removesuffix("-bump")+"-seats")
         shutil.copyfile(original/f"{index:04d}.jpg",folder/f"{index:04d}.jpg")
         continue
+    if interview:
+        stand.rotation_euler.y = frame["microphone"]
     act(blue, frame["time"], frame["blue"])
     act(red, frame["time"], frame["red"])
     if "claude" in frame:
@@ -153,7 +173,7 @@ for index, frame in enumerate(frames):
     if debate:
         camera.location = (frame["track"],-4.65+frame["push"],1.32)
     if "unmask" in frame:
-        unmask(blue,frame["unmask"])
+        unmask(blue,0 if interview else frame["unmask"])
         unmask(red,frame["unmask"])
     camera.data.lens = 42
     aim(camera,(frame.get("center",0),0,1.09+frame.get("headroom",0)))

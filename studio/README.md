@@ -592,3 +592,6 @@ bound to that voice ID. Question events 307, 366 and 520 bracket reaction 334.
 Earlier and intervening public lines were omitted. The counterquestion is an
 excerpt. The joke is the contrast between public scrutiny and the actual votes.
 The animated microphone and spotlight are staged. No independent preference yet.
+
+### Microphone reversal
+The local queue (node studio/loop.mjs --probe, then node studio/loop.mjs on an idle worker) stages pressure-216836d8-mic after dodge. This 12 fps Blender study uses the same decoded audio and public event sequence 307, 334, 366, 520. Direction is specific to this recording. The microphone swing and flinch at 6–7 seconds make the evasion legible. The partially cropped listener during the later offscreen questions risks mistaken speaker identity. Test a clean single and one tally before promotion. Producer observations only. The first nine seconds are registered for blind comparison.

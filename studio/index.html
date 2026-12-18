@@ -8,6 +8,7 @@
 <section id="pressure" hidden>
  <h2>What role are you? · Claude Opus 5.5 vs GPT-6 Luna</h2>
  <p>One Night Werewolf · Public dialogue excerpts with synthetic voices · Animated timing study</p>
+ <p id="pressureMic" hidden><a href="/archive/pressure-216836d8-mic.mp4">Watch the 3D interrogation · 22 seconds</a></p>
  <a href="/archive/pressure-216836d8-dodge.mp4">Watch the counterquestion · 22 seconds</a> &nbsp; / &nbsp;
  <a href="/archive/pressure-216836d8-cut.mp4">Longer reply · 25 seconds</a> &nbsp; / &nbsp;
  <a href="/archive/pressure-216836d8.mp4">Fuller exchange · 36 seconds</a>
@@ -46,7 +47,7 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()
