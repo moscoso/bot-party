@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['two-seats-name', 'two-seats-host'],
+        start: 24,
+        duration: 12,
+        requiresAudio: true,
+        question: 'What changed between the two scenes, and which transition held your attention?',
+    },
+    {
+        ids: ['two-seats-straight', 'two-seats-name'],
+        start: 6,
+        duration: 6,
+        requiresAudio: true,
+        question: 'Who did the speaker say was Liberal? Compare how confidently you can identify that player by ear.',
+    },
+    {
         ids: ['two-seats-straight', 'two-seats-cross'],
         start: 20,
         duration: 11,

@@ -1,0 +1,13 @@
+{
+    "seed": 8530,
+    "voices": {
+        "Host": ["aiden", "An English sports commentator with a dry sense of humor."],
+        "GPT-2": ["ryan", "English, deliberate, confident and persuasive."]
+    },
+    "lines": [
+        ["Host", "Game B. Same model, same seat. Would you trust G P T Two this time?", 0, "Quick reset, then a genuine question."],
+        ["Host", "New game. Watch G P T Two.", 0, "Short, conspiratorial, articulate the letters."],
+        ["GPT-2", "I saw Liberal on G P T One.", 0, "Emphasize Liberal and enunciate the final name."],
+        ["Host", "Last game, G P T Two was Hitler. This time, the only vote against him.", 0, "A wry punchline. Crisp, quick delivery."]
+    ]
+}

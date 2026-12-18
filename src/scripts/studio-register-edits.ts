@@ -9,6 +9,8 @@ const root = 'exports/studio/';
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const hypotheses = {
+    'two-seats-name': 'Does the original recording identify GPT-1 clearly with a longer audio handle?',
+    'two-seats-host': 'Does a spoken introduction separate the two GPT-2 seats without losing momentum?',
     'tables-rounds': 'Is the parallel joke clear when each game gets its own turn?',
     'tables-rally': 'Does the second game echo the first quickly enough to earn the parade?',
     'two-seats-straight': 'Do separate endings clarify the contrast between the two GPT-2 roles?',
@@ -106,5 +108,7 @@ export function registerEdition(id: Edition) {
     console.log(id, seconds);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    for (const id of Object.keys(hypotheses) as Edition[]) registerEdition(id);
+    for (const id of Object.keys(hypotheses) as Edition[]) {
+        if (existsSync(root + 'match/' + id + '.json')) registerEdition(id);
+    }
 }
