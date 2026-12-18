@@ -10,6 +10,12 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    [
+        'divide-seat',
+        'divide-booth-seat',
+        'Does the physical sign clarify the ballot reason while keeping the voter identifiable?',
+    ],
+    ['divide-alibi', 'divide-booth-sync', 'Does turning the endorsement over make the challenge easier to understand?'],
     ['swap-theory', 'homework-table-faces', 'Do the three possible cards and witness reaction clarify the accusation?'],
     [
         'divide-choice',
@@ -78,6 +84,19 @@ export function registerPreview(name: string) {
             edit.lead,
         );
         assert(edit.lead?.wasHitler);
+        if (id === 'divide-alibi' || id === 'divide-seat') {
+            const previous = read(root + 'cycles/divide-choice/report.json');
+            assert.equal(edit.base, root + previous.asset);
+            assert.equal(hash(edit.base + '.mp4'), previous.sha256);
+            const audio = (path: string) => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+            assert(audio(file).equals(audio(edit.base + '.mp4')));
+            assert.deepEqual(edit.cues, read(edit.base + '.json').cues);
+            const claim = game.events.find(
+                (e: { seq: number; visibility: { scope: string } }) => e.seq === 386 && e.visibility.scope === 'public',
+            );
+            assert.equal(claim.data.playerId, 'GPT-2');
+            assert(claim.data.text.includes('I saw Liberal on GPT-1'));
+        }
         if (id === 'divide-choice') {
             const baseline = read(root + 'cycles/divide-proof/report.json');
             assert.equal(edit.base, root + baseline.asset);

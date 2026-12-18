@@ -43,7 +43,13 @@ left_paint = surface("Tangerine", (0.99,0.28,0.035),0.45) if interview else rig[
 if jury:
     left_paint = surface("Jade enamel",(.015,.59,.42),.46)
     coral = surface("Vermilion",(.87,.05,.075),.44)
+ballot = "ballot" in frames[0]
+if ballot:
+    before_blue = set(scene.objects)
 blue = rig["Seat"](-0.76, left_paint, ice)
+if ballot:
+    for obj in set(scene.objects) - before_blue:
+        obj.hide_render = True
 red = rig["Seat"](0.76, coral, rig["amber"])
 single_button = frames[0].get("single_button", False)
 if jury:
@@ -112,8 +118,10 @@ if not embedded:
         if x:
             block((x*0.52, 1.10, 1.0), (0.028, 0.04, 4), rig["blue"] if x<0 else coral)
 for side in (-1, 1):
-    block((side*0.51,0,0), (0.14,0.47,0.55), navy, 0.06, blue.head)
-    block((side*0.52,-0.24,0.01), (0.055,0.026,0.32), ice, 0.02, blue.head)
+    if not ballot:
+        block((side*0.51,0,0), (0.14,0.47,0.55), navy, 0.06, blue.head)
+    if not ballot:
+        block((side*0.52,-0.24,0.01), (0.055,0.026,0.32), ice, 0.02, blue.head)
     fin = block((side*0.38,0,0.40), (0.17,0.32,0.28), coral, 0.08, red.head)
     fin.rotation_euler.y = side*0.36
     if debate:
@@ -123,7 +131,8 @@ if debate:
     # A visor distinguishes the listener without giving away the role.
     block((0,-0.28,0.34), (1.07,0.48,0.075), coral, 0.035, red.head)
     block((0,-0.52,0.34), (0.79,0.018,0.019), rig["amber"], 0.008, red.head)
-block((0,-0.24,0.35), (0.94,0.33,0.082), navy, 0.03, blue.head)
+if not ballot:
+    block((0,-0.24,0.35), (0.94,0.33,0.082), navy, 0.03, blue.head)
 
 if "claude" in frames[0]:
     copper = surface("Burnished copper", (0.95,0.26,0.04), 0.52)
@@ -235,6 +244,11 @@ def act(seat, t, cue, press=0):
             pointer.scale.x = max(.01, amount)
             pointer.rotation_euler.y = -cue["angle"]
             pointer.location = hand.location + pointer.rotation_euler.to_matrix() @ Vector((-.12-.15*amount,-.06,0))
+        if sign == direction and "grip_sign" in cue:
+            # Wrist follows the axle through a half turn.
+            hand.location = hand.location.lerp(Vector((.22,-.72,1.06)),cue["grip_sign"])
+            hand.rotation_euler = (0,cue["grip_sign"]*.15,cue["grip_sign"]*.12)
+            hand.rotation_euler.x = cue["twist"]
         elbow.location = (shoulder.location+hand.location)/2+Vector((sign*0.16,0,-0.1))
         segment(upper,shoulder.location,elbow.location)
         segment(lower,elbow.location,hand.location)
@@ -248,6 +262,8 @@ def pose_pair(frame):
         unmask(red,frame["unmask"])
 
 
+if ballot:
+    sign_hinge = runpy.run_path("studio/ballot-stage.py")["build_sign"](rig)
 if "theory" in frames[0]:
     light_theory = runpy.run_path("studio/theory-stage.py")["build_theory"](block, surface, navy)
     red.head.scale = (1.04,1,.91)
@@ -279,5 +295,7 @@ for index, frame in enumerate([] if embedded else frames):
         light_theory(cue)
         camera.location = cue["eye"]
         aim(camera, cue["aim"])
+    if ballot:
+        sign_hinge.rotation_euler.x = frame["ballot"]["angle"]
     scene.render.filepath = str((folder/f"{index:04d}.jpg").resolve())
     rig["bpy"].ops.render.render(write_still=True)
