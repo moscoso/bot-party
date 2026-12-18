@@ -888,3 +888,14 @@ Public speech 766 and presidential decision 767. The button, hesitation and glan
 Starting from two-seats-carry run `node src/scripts/studio-policy-slot.ts --prepare`. When the GPU is free run Blender 5.2 in background mode with `--python-exit-code 1 -P studio/policy-slot.py -- --insert`, then `node src/scripts/studio-policy-slot.ts --insert`. Use --finish in Blender and omit --insert in assembly for the unlabelled cut. Other Blender studies use no flag or --tray. Each reuses completed frames within its own folder. Use a fresh folder for changed direction. The 87-frame shots run at 12 fps with recorded synthetic voices. No additional paid calls.
 
 The opening stages the claims in 360 and 366 with speech excerpts from 361 and 367. Displaying cards to the audience is editorial. The original graphic remains in two-seats-carry. The assembly verifies audio packet equality and saves policy-insert/comparison.mp4. Producer watched the opening with sound and sampled the comparison. The initial cards floated and the fingers intersected the face of the blue card. A tray, revised grip and wider shot clarified the transfer. The tiny printed names are less legible than the old graphic, especially on phones. The new left-hand player at 7.25s needs a more distinct angle. Blind opening comparison pending.
+
+### The fast verdict
+
+Starting with the registered two-seats-cards master, its original local voices and game c84d2380, run the following with the render worker idle.
+
+    node src/scripts/studio-verdict-pan.ts --prepare
+    blender -b --factory-startup -t 4 --python-exit-code 1 -P studio/verdict-pan.py
+    node src/scripts/studio-verdict-pan.ts
+    node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe -i exports/studio/match/two-seats-verdict.mp4 -t 32 -c:v libx264 -preset veryfast -crf 15 -c:a aac -movflags +faststart exports/studio/verdict-pan/game-a.mp4
+
+The last command extracts the first contest for viewing. It ends on both role cards. The two edits restore public dialogue at 7.25s with staged 12 fps acting. Verdict includes events 367 and 372. Witness keeps only 372. Compare the transition into the investigation and claim (378, 385, 386). The producer preferred the five-second version because the emphatic accusation sets up the dry objection. The gesture across the middle seat still needs the target label. Timing and content both vary. Independent preference remains open. The original cards edit remains available for rollback.
