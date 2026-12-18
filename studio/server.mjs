@@ -143,7 +143,7 @@ function cycleReports() {
             break;
         }
     }
-    return reports.sort((a, b) => b.started.localeCompare(a.started));
+    return reports.sort((a, b) => (b.started || b.finished).localeCompare(a.started || a.finished));
 }
 
 function studioBrief(cycles) {

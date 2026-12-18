@@ -9,6 +9,11 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const source = '755f8b71-fde4-4660-adf4-943248fe228d';
 const other = '75e58726-af0c-4742-9224-39e878458a15';
 const entries = [
+    [
+        'swap-homework',
+        'homework-odds',
+        'Does the table turning the odds against Claude make the outcome more satisfying?',
+    ],
     ['swap-original', 'blind-swap', 'Can viewers follow two successive exchanges?'],
     ['swap-retake', 'blind-retake', 'Does showing the conditional deduction help viewers track the blind draw?'],
     ['swap-witness', 'blind-witness-clean', 'Can viewers distinguish the speaker from the player holding the card?'],
@@ -32,7 +37,10 @@ export function registerPreview(name: string) {
     const editHash = hash(editFile);
     function preserveInputs() {
         // Rerendering a preview can overwrite the gallery file. Keep a recoverable copy of the reviewed edition.
-        for (const [input, digest, extension] of [[file, sha256, '.mp4'], [editFile, editHash, '.json']]) {
+        for (const [input, digest, extension] of [
+            [file, sha256, '.mp4'],
+            [editFile, editHash, '.json'],
+        ]) {
             const backup = folder + digest + extension;
             if (!existsSync(backup)) copyFileSync(input, backup, constants.COPYFILE_EXCL);
             assert.equal(hash(backup), digest);
@@ -92,6 +100,18 @@ export function registerPreview(name: string) {
         assert.equal(event(source, 262, 'vote.tallied').counts['Claude-2'], 4);
         assert.equal(event(source, 267, 'player.revealed').role, 'Werewolf');
         assert.equal(event(source, 269, 'player.revealed').role, 'Drunk');
+        if (id === 'swap-homework') {
+            assert.equal(hash(edit.base + '.mp4'), read(root + 'cycles/swap-witness/report.json').sha256);
+            assert.deepEqual(
+                edit.lines.map((line: { seq: number }) => line.seq),
+                [192, 192, 201],
+            );
+            for (const line of edit.lines) {
+                const speech = event(source, line.seq, line.seq === 201 ? 'player.reacted' : 'player.spoke');
+                assert.equal(speech.playerId, line.role);
+                assert(line.text && speech.text.includes(line.text));
+            }
+        }
         if (id === 'swap-witness') {
             const stream = (path: string) => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
             assert(stream(file).equals(stream(root + 'archive/blind-retake.mp4')));
@@ -129,6 +149,8 @@ export function registerPreview(name: string) {
                 source,
                 sha256,
                 seconds,
+                // Older live dashboard processes require a string. Empty means unknown.
+                started: '',
                 finished: statSync(file).mtime.toISOString(),
                 costUSD: 0,
                 origin: 'Local producer preview',

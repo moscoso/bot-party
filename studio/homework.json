@@ -1,0 +1,21 @@
+{
+    "seed": 15189,
+    "voices": {
+        "GPT-3": ["eric", "Conversational English, earnest."],
+        "Claude-1": ["ryan", "Conversational English, skeptical."],
+        "Claude-2": ["vivian", "Clear American English. Speak with crisp consonants."],
+        "Host": ["dylan", "English sports presenter."]
+    },
+    "lines": [
+        ["Claude-1", "Claude-2, you did the math yourself.", 0.18, "Triumphant. Stress yourself.", 192],
+        [
+            "Claude-1",
+            "Two-in-three you're holding a wolf right now. Everybody vote Claude-2.",
+            0.18,
+            "State the odds as a single fraction, calmly, then command the room.",
+            192
+        ],
+        ["Claude-2", "Betrayed by my own math homework!", 0.18, "Wry, mock outrage. Laugh at yourself.", 201],
+        ["Claude-2", "Betrayed by my own math homework!", 0.18, "Deflated. Deadpan, slightly embarrassed.", 201]
+    ]
+}
