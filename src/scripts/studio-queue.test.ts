@@ -115,3 +115,12 @@ it('queues the two bounded claim edits only for the matching review and complete
     completed.set(trials[1].id,{flags:[]});
     expect(pending()).toEqual([]);
 });
+
+it('uses a fixed recall experiment only for matching review evidence', () => {
+    const parent = { id: 'discard-gentle', asset: 'match/discard-gentle', impact: 1, hypothesis: 'decision' };
+    const productionPath = 'exports/studio/match/discard-gentle.mp4';
+    const recommendations = ['Name the president and recall the earlier claim.'];
+    expect(reviewTrials(parent, {productionPath, recommendations})[0]?.id).toBe('discard-recall');
+    expect(reviewTrials(parent, {productionPath, recommendations: ['Name the president']})).toEqual([]);
+    expect(reviewTrials(parent, {productionPath: 'wrong.mp4', recommendations})).toEqual([]);
+});

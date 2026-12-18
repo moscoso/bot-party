@@ -1,5 +1,5 @@
-import { chamberEdit, renderChamber, closeEdit, renderClose } from '../src/scripts/studio-chamber.ts';
-import { binEdit, renderBin, gentleEdit, renderGentle } from '../src/scripts/studio-bin.ts';
+import { chamberEdit, renderChamber, closeEdit, renderClose, continuityEdit, renderContinuity, checkReplayFrames } from '../src/scripts/studio-chamber.ts';
+import { binEdit, renderBin, gentleEdit, renderGentle, recallEdit, renderRecall, singleCardEdit, renderSingleCard } from '../src/scripts/studio-bin.ts';
 import { renderSpectrum, spectrumEdit } from '../src/scripts/studio-spectrum.ts';
 import { renderPactRoom, pactRoomEdit, callbackEdit, renderCallback } from '../src/scripts/studio-pact-room.ts';
 import { renderTableShow, showEdit } from '../src/scripts/studio-table-show.ts';
@@ -88,6 +88,11 @@ function evaluate(task) {
     else if (['seer-table','seer-ballots','seer-split'].includes(task.id)) assert.deepEqual(edl,showEdit(line,task.baseline,task.id !== 'seer-table',task.id === 'seer-split'));
     else if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) assert.deepEqual(edl, doubleEdit(line,task.baseline,task.id !== 'seer-cold',task.id === 'seer-grip'));
     else if (['seer-three','seer-count'].includes(task.id)) assert.deepEqual(edl, retortEdit(line,task.baseline,task.id === 'seer-count'));
+    else if (task.id === 'divide-evidence-cut') {
+        assert.deepEqual(edl, continuityEdit(task.baseline,true));
+        checkReplayFrames(file);
+    }
+    else if (task.id === 'divide-continuity') assert.deepEqual(edl, continuityEdit(task.baseline));
     else if (task.id === 'divide-focus') assert.deepEqual(edl, closeEdit());
     else if (task.id === 'divide-chamber') assert.deepEqual(edl, chamberEdit());
     else if (task.id === 'divide-relief-room') verifyRelief(file, task.baseline);
@@ -164,6 +169,8 @@ function evaluate(task) {
     else if(task.asset.startsWith("match/outfit-")) verifyOutfit(edl,game);
     else if(task.asset.startsWith("match/alibi-")) verifyAlibi(edl,game);
     else if (['discard-nomination', 'discard-names'].includes(task.id)) verifyNomination(file, game);
+    else if (task.id === "discard-single-card") assert.deepEqual(edl, singleCardEdit());
+    else if (task.id === "discard-recall") assert.deepEqual(edl, recallEdit());
     else if (task.id === "discard-gentle") assert.deepEqual(edl, gentleEdit());
     else if (["discard-cold", "discard-straight"].includes(task.id)) assert.deepEqual(edl, binEdit(task.id === "discard-cold"));
     else if(task.asset.startsWith("match/discard-")) verifyDiscard(edl,game);
@@ -199,7 +206,7 @@ function evaluate(task) {
     else if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
-        if (['divide-focus','divide-chamber','divide-relief-room'].includes(task.id)) {
+        if (['divide-evidence-cut','divide-continuity','divide-focus','divide-chamber','divide-relief-room'].includes(task.id)) {
             const event = game.events.find(e => e.seq === shot.seq && e.visibility.scope === 'public');
             assert(event && (event.data.voterId ?? event.data.playerId) === shot.role);
             assert((event.data.reason ?? event.data.text).includes(shot.text));
@@ -324,6 +331,7 @@ async function work(task) {
                     else if (['seer-table','seer-ballots','seer-split'].includes(task.id)) renderTableShow(root+task.asset,line,task.baseline);
                     else if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) renderDouble(root + task.asset,line,task.baseline);
                     else if (['seer-three','seer-count'].includes(task.id)) renderRetort(root + task.asset,line,task.baseline);
+                    else if (['divide-continuity','divide-evidence-cut'].includes(task.id)) renderContinuity(root+task.asset,task.baseline);
                     else if (task.id === 'divide-focus') renderClose(root + task.asset);
                     else if (task.id === 'divide-chamber') renderChamber(root + task.asset);
                     else if (task.id === 'divide-relief-room') renderRelief(root + task.asset, task.baseline);
@@ -367,6 +375,10 @@ async function work(task) {
                         callDiscardResult(task.asset);
                     } else if (["match/discard-cinema","match/discard-feature"].includes(task.asset)) {
                         composeDiscardStage(task.asset);
+                    } else if (task.id === "discard-single-card") {
+                        renderSingleCard(task.asset);
+                    } else if (task.id === "discard-recall") {
+                        renderRecall(task.asset);
                     } else if (task.id === "discard-gentle") {
                         renderGentle(task.asset);
                     } else if (["discard-cold", "discard-straight"].includes(task.id)) {

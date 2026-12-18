@@ -55,6 +55,10 @@ for index, seat in enumerate(plan["seats"]):
     actors.append((actor, lamp))
 
 
+if "button" in plan["frames"][0][3]:
+    block((-.4, -1.07, .105), (.42, .36, .07), rig["steel"])
+    key = block((-.4, -1.07, .18), (.32, .29, .11), gold)
+
 def act(index, pose):
     actor, lamp = actors[index]
     lamp.active_material = {"yes": rig["mint"], "no": stop, "winner": gold, "off": rig["steel"]}[pose["lamp"]]
@@ -83,6 +87,12 @@ def act(index, pose):
         shoulder.location = (x + side*.43, 0, .56 + pose["bounce"]*.44)
         hand.location = (x + side*(.41 + .24*height), -.92+.43*height, .143 + 1.26*height)
         hand.rotation_euler = (-1.58*height, side*.22*height, 0)
+        if side == -1 and "button" in pose:
+            # Match the fingertips to the descending key throughout contact.
+            key.location.z = .18 - .058 * pose["button"]
+            key.active_material = stop if pose["button"] > .7 else gold
+            hand.location = (-.41, -.92, key.location.z + .122 + pose["hover"])
+            hand.rotation_euler = (0, 0, 0)
         elbow.location = (shoulder.location + hand.location)/2 + Vector((side*.17, 0, -.18))
         rig["segment"](upper, shoulder.location, elbow.location)
         rig["segment"](lower, elbow.location, hand.location)

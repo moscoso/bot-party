@@ -77,6 +77,20 @@ const pairs: Pair[] = [
         question: 'How did GPT-1 defend the claim? What did Claude-1 leave out, and which retort landed better?',
     },
     {
+        ids: ['divide-focus', 'divide-evidence-cut'],
+        start: 25,
+        duration: 12,
+        requiresAudio: true,
+        question: 'Which piece of evidence do you remember and who made the decision? Which version felt more convincing?',
+    },
+    {
+        ids: ['discard-gentle', 'discard-single-card'],
+        start: 27,
+        duration: 17,
+        requiresAudio: true,
+        question: 'Who has the power to eliminate a player? Why does the second reveal matter?',
+    },
+    {
         ids: ['divide-chamber', 'divide-focus'],
         start: 4,
         duration: 23,

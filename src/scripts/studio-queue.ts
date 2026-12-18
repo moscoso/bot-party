@@ -51,6 +51,13 @@ export function reviewTrials(parent: Trial, review: Screening): Trial[] {
         .flatMap(value => Array.isArray(value) ? value : [])
         .filter(value => typeof value === 'string').join(' ');
     const trials: Trial[] = [];
+    if (parent.asset === 'match/discard-gentle' && /president/i.test(suggestions) &&
+        /endorsement|earlier claim/i.test(suggestions)) {
+        return [{
+            id: 'discard-recall', asset: 'match/discard-recall', after: parent.id, impact: 84,
+            hypothesis: 'Identify the presidential power and put the endorsement back on the table at the second reveal. Hold all dialogue and timing fixed.',
+        }];
+    }
     if (parent.asset === 'archive/seer-216836d8-ballot' &&
         /unique seer|same unique card/i.test(suggestions) && /center|middle/i.test(suggestions)) {
         return [{

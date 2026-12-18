@@ -1039,3 +1039,13 @@ The worker processes divide-chamber after divide-relief-room, then divide-focus 
 The 12 fps Blender inserts use the shared seat rig with OptiX denoising. The frame cache under exports/studio/chamber is keyed by pose data and both Blender scripts. The first denoiser configuration took about 12 seconds per frame. Its partial cache is separate from the faster retry. Camera and hand timing live in src/scripts/studio-chamber.ts. The renderer applies the poses in studio/chamber.py.
 
 Compare the seat grid with the ensemble at 0–5.25, 18–22 and 36.5–39.04 seconds. Then compare the ensemble with the tighter coverage at 5.25–10.67 and 22–26.17 seconds. The middle experiment retains an extra frame after the soundtrack. The tighter edit trims to the original 937 frames, retains the original AAC packets and masks old board fragments at the edges of the ballot booth. Use divide-relief-room as the rollback.
+
+### Public evidence in two edits
+
+The full audio review of discard-gentle (prior exposure disclosed) asks for presidential authority and a reminder of the endorsement. reviewTrials in studio-queue.ts maps those observations to discard-recall. A producer observation about duplicate labels on that edit unlocks discard-single-card. The latter checks the complete original frame digest and restores the unlabelled area at source frame 1510, destination frame 980. Compare the last four seconds. The older soundtrack, including a potentially clipped consonant on “shot”, is unchanged.
+
+A separate producer recommendation on divide-focus unlocks divide-continuity. The camera holds the seat order during the elimination. At 27.25 the cut uses 52 frames of the staged public account from discard-verdict (same game, event 361) under the original elimination speech. The replay is an illustration of the claim. GPT-3’s eye line and GPT-4’s hesitation are direction.
+
+Use node studio/loop.mjs --probe and node studio/loop.mjs while idle. Both branches require the parent reports, matching media and their respective observations. They choose from authored experiments. Review text cannot supply code or paths. Revert playback to discard-gentle or divide-focus to see the earlier versions. The two edits reuse the same game, so transfer to another game remains untested.
+
+The first divide-continuity render is retained as a negative control. It displayed a frozen replay because the 654-frame offset was interpreted in the MP4 stream time base. Its producer finding selects divide-evidence-cut which sets the replay time base to 1/24, masks the remaining booth edge and checks the card area against source frames 48, 71 and 91. Use this corrected version for comparisons. The original fails the first check with mean luma error 19.40 on a 0–255 scale.

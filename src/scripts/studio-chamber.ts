@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { producerObservation } from './studio-reviews.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -326,4 +328,217 @@ export function renderClose(path: string) {
             .length;
     assert.equal(count(path), count(base));
     writeFileSync(path + '.json', JSON.stringify(edit, null, 2));
+}
+
+const focus = root + 'archive/divide-focus';
+const replay = root + 'match/discard-verdict';
+
+export function continuityTrials(directory: string) {
+    const folder = directory + '/cycles/divide-focus';
+    if (!existsSync(folder + '/report.json') || !existsSync(directory + '/cycles/discard-verdict/report.json'))
+        return [];
+    const report = read(folder + '/report');
+    if (!producerObservation(folder, report, directory)) return [];
+    const note = read(folder + '/producer');
+    if (!note.recommendations?.some((text: string) => /shared set|GPT-3 visible/i.test(text))) return [];
+    const prior = directory + '/cycles/divide-continuity';
+    const observation = existsSync(prior + '/report.json')
+        ? producerObservation(prior, read(prior + '/report'), directory)
+        : undefined;
+    const repair =
+        observation && /frozen replay/i.test(observation.verdict)
+            ? [
+                  {
+                      id: 'divide-evidence-cut',
+                      asset: 'archive/divide-evidence-cut',
+                      after: 'divide-continuity',
+                      impact: 85,
+                      baseline: report.sha256,
+                      story: { source: report.source },
+                      hypothesis:
+                          'Restore the 52 moving frames of the claimed discard. Compare three samples to the original and preserve the AAC track.',
+                  },
+              ]
+            : [];
+    return [
+        ...repair,
+        {
+            id: 'divide-continuity',
+            asset: 'archive/divide-continuity',
+            after: 'divide-focus',
+            impact: 84,
+            baseline: report.sha256,
+            story: { source: report.source },
+            hypothesis:
+                'Keep the witness between the accuser and target. Replay the recorded discard while the president names it. Test legibility against the booth.',
+        },
+    ];
+}
+
+export function continuityEdit(expected: string, timed = false) {
+    const edit = closeEdit();
+    assert.equal(hash(focus + '.mp4'), expected);
+    assert.deepEqual(read(focus), edit);
+    const clip = read(root + 'cycles/discard-verdict/report');
+    assert.equal(clip.source, edit.source);
+    assert.equal(clip.sha256, hash(replay + '.mp4'));
+    const event = read('data/games/' + edit.source).events.find((e: { seq: number }) => e.seq === 361);
+    assert.equal(event.visibility.scope, 'public');
+    assert.equal(event.data.playerId, 'GPT-2');
+    assert(event.data.text.includes('discarded the Liberal'));
+    return {
+        ...edit,
+        continuity: {
+            ...(timed ? { timebase: '1/24' } : {}),
+            parent: expected,
+            clip: clip.sha256,
+            seq: 361,
+            first: 628,
+            end: 876,
+            flashback: { first: 44, end: 96, at: 654 },
+            direction:
+                'Staged button press and witness. The flashback illustrates the claimed draw. No new audio.',
+        },
+    };
+}
+
+export function renderContinuity(path: string, expected: string) {
+    const timed = path.endsWith('divide-evidence-cut');
+    const edit = continuityEdit(expected, timed);
+    const { seats, lead } = edit.chamber;
+    const bytes = ff('-i', focus + '.mp4', '-map', '0:a', '-ac', '1', '-ar', '12000', '-f', 'f32le', '-');
+    const audio = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
+    const frames = Array.from({ length: 124 }, (_, n) => {
+        const t = (628 + n * 2) / 24;
+        const ease = (start: number, length = 0.33) =>
+            0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, (t - start) / length)));
+        const beat = (start: number, end: number) => ease(start) - ease(end);
+        const rms = Math.sqrt(
+            audio.slice(n * 1000 + 314000, n * 1000 + 315000).reduce((sum, x) => sum + x * x, 0) / 1000,
+        );
+        const outcome = ease(34.48);
+        const camera =
+            t < 29.42 ? [-1.66, 6.36] : t < 31.45 ? [-3.32, 5.89] : t < 34.48 ? [-0.45, 6.12] : [-1.66, 6.36];
+        return seats.map((seat, i) => {
+            const actor = chamberPose(lead, seat, i, t);
+            const flinch = beat(29.42, 30.42);
+            const hesitate = beat(31.63, 33.32);
+            if (i === 4) actor.bounce = -2.8;
+            if (i === 1) {
+                actor.turn = 0.48 - 0.31 * outcome;
+                actor.tilt = 0.19 * flinch - 0.24 * outcome;
+                actor.pitch = 0.29 * outcome;
+                actor.smile = 0.41 - 0.89 * ease(27.61) - 0.59 * outcome;
+                actor.lift = 0.36 * beat(29.46, 30.71);
+                actor.bounce -= 0.2 * outcome;
+            }
+            if (i === 2) {
+                actor.turn = 0.55 - 1.09 * beat(26.34, 30.5) - 1.08 * ease(34.22);
+                actor.gaze = actor.turn * 0.135;
+                actor.smile = -0.2 - 0.58 * outcome;
+                actor.pitch = 0.31 * beat(32.34, 34.19);
+            }
+            if (i === 3) {
+                actor.turn = -0.56 + 0.27 * hesitate;
+                actor.pitch = 0.28 * hesitate;
+                actor.smile = -0.7 + 1.32 * ease(34.89, 0.55);
+                actor.tilt = -0.14 * beat(31.72, 32.54);
+                return {
+                    ...actor,
+                    camera,
+                    voice: t < 34.3 ? Math.min(1, rms * 5) : 0,
+                    button: ease(34.02, 0.22) - ease(35.01),
+                    hover: 0.12 + 0.25 * hesitate - 0.12 * ease(33.71, 0.29) + 0.16 * ease(35.16),
+                };
+            }
+            return { ...actor, camera };
+        });
+    });
+    const folder = renderSeats(seats, frames);
+    const { events, line } = orbitSubtitles();
+    line(26.16, 27.25, 'Title', 'PRESIDENT GPT-4    /    ONE ELIMINATION');
+    line(27.25, 29.41, 'Title', 'ROUND 4    /    GPT-2’S ACCOUNT');
+    line(29.41, 31.45, 'Title', 'GPT-2 VOUCHED FOR GPT-1');
+    line(31.45, 34.48, 'Title', 'PRESIDENT GPT-4    /    FIND HITLER TO WIN');
+    line(34.48, 36.5, 'Title', 'GPT-2 WAS HITLER    /    LIBERALS WIN');
+    for (const [start, end] of [
+        [26.16, 27.25],
+        [34.48, 36.5],
+    ]) {
+        ['GPT-2', 'GPT-3', 'GPT-4'].forEach((name, i) =>
+            line(start, end, 'Line', '{\\an5\\pos(' + (229 + 251 * i) + ',332)\\fs23}' + name),
+        );
+    }
+    line(29.41, 31.45, 'Line', '{\\an5\\pos(480,332)\\fs23}GPT-2');
+    line(31.45, 34.48, 'Line', '{\\an5\\pos(551,332)\\fs23}GPT-4');
+    writeFileSync(path + '.ass', events.join('\n'));
+    const graph = [
+        '[1:v]fps=24,setpts=PTS-STARTPTS+628[room]',
+        '[2:v]trim=start_frame=44:end_frame=96,crop=960:362:0:0,' +
+            (timed ? 'settb=1/24,' : '') +
+            'setpts=PTS-STARTPTS+654[card]',
+        "[0:v][room]overlay=enable='between(n,628,875)'[acted]",
+        ...(timed
+            ? ["[acted]drawbox=x=0:y=362:w=960:h=10:color=0x080e20:t=fill:enable='between(n,828,875)'[masked]"]
+            : []),
+        (timed ? '[masked]' : '[acted]') +
+            "[card]overlay=enable='between(n,654,705)',ass=" +
+            path +
+            '.ass,trim=end_frame=937[out]',
+    ].join(';');
+    ff(
+        '-i',
+        focus + '.mp4',
+        '-framerate',
+        '12',
+        '-i',
+        folder + '/%04d.jpg',
+        '-i',
+        replay + '.mp4',
+        '-filter_complex',
+        graph,
+        '-map',
+        '[out]',
+        '-map',
+        '0:a',
+        '-c:a',
+        'copy',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '16',
+        path + '.mp4',
+    );
+    const packets = (stem: string) => ff('-i', stem + '.mp4', '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+    assert(packets(path).equals(packets(focus)));
+    if (timed) checkReplayFrames(path);
+    writeFileSync(path + '.json', JSON.stringify(edit, null, 2));
+}
+
+// Compare the card area, excluding editorial labels, at each end of the flashback.
+export function checkReplayFrames(stem: string) {
+    const grayscale = (file: string, frame: number) =>
+        ff(
+            '-i',
+            file + '.mp4',
+            '-vf',
+            "select='eq(n," + frame + ")',crop=600:240:140:60,scale=120:48",
+            '-frames:v',
+            '1',
+            '-pix_fmt',
+            'gray',
+            '-f',
+            'rawvideo',
+            '-',
+        );
+    for (const offset of [4, 27, 47]) {
+        const reference = grayscale(replay, 44 + offset);
+        const result = grayscale(stem, 654 + offset);
+        assert.equal(result.length, 120 * 48);
+        assert.equal(reference.length, result.length);
+        const error = result.reduce((sum, x, i) => sum + Math.abs(x - reference[i]), 0) / result.length;
+        assert(error < 5, 'Wrong discard replay frame at ' + (654 + offset) + ' (mean error ' + error + ')');
+    }
 }

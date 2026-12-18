@@ -1,3 +1,5 @@
+import { producerObservation } from './studio-reviews.ts';
+import { orbitSubtitles } from './studio-orbit-release.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -291,4 +293,166 @@ export function renderGentle(asset: string) {
     const audio = (file: string) => ff('-i', file, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
     assert(audio(baseline).equals(audio(out + '.mp4')));
     writeFileSync(out + '.json', JSON.stringify(edit, null, 2));
+}
+
+export function recallEdit() {
+    const parent = root + 'match/discard-gentle';
+    const edit = gentleEdit();
+    assert.deepEqual(read(parent + '.json'), edit);
+    const sha256 = createHash('sha256')
+        .update(readFileSync(parent + '.mp4'))
+        .digest('hex');
+    assert.equal(sha256, read(root + 'cycles/discard-gentle/report.json').sha256);
+    const claim = edit.timeline.find((line) => line.seq === 386);
+    assert.equal(claim?.speaker, 'GPT-2');
+    assert.equal(claim.text, 'I saw Liberal on GPT-1.');
+    return {
+        ...edit,
+        recall: {
+            sha256,
+            claim: 386,
+            decision: 767,
+            reveal: 777,
+            note: 'Editorial replay of the public endorsement. The role only appears after the public result.',
+        },
+    };
+}
+
+export function renderRecall(asset: string) {
+    const edit = recallEdit();
+    const parent = root + 'match/discard-gentle.mp4';
+    const path = root + asset;
+    const { line, events } = orbitSubtitles();
+    line(27.41, 30.23, 'Line', String.raw`{\an5\pos(480,353)\fs30}PRESIDENT GPT-4    /    ONE ELIMINATION`);
+    line(39.85, 44.21, 'Title', String.raw`{\an5\pos(480,273)\fs23}GPT-2 VOUCHED FOR GPT-1`);
+    // Flip the claim when the original role label appears, not during the question.
+    line(
+        39.85,
+        41.85,
+        'Line',
+        String.raw`{\an5\pos(480,336)\fs36\3c&H985214&\t(1810,2000,\frx90)} GPT-1   /   LIBERAL? `,
+    );
+    line(
+        41.85,
+        44.21,
+        'Line',
+        String.raw`{\an5\pos(480,336)\fs36\3c&H373797&\frx-90\t(0,180,\frx0)} GPT-1   /   FASCIST `,
+    );
+    writeFileSync(path + '.ass', events.join('\n'));
+    ff(
+        '-i',
+        parent,
+        '-vf',
+        'ass=' + path + '.ass',
+        '-map',
+        '0:v',
+        '-map',
+        '0:a',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '16',
+        '-c:a',
+        'copy',
+        path + '.mp4',
+    );
+    const packets = (file: string) => ff('-i', file, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+    assert(packets(parent).equals(packets(path + '.mp4')));
+    writeFileSync(path + '.json', JSON.stringify(edit, null, 2));
+}
+
+const cleanFrames = root + 'match/discard-feature24/';
+const recallParent = root + 'match/discard-recall';
+
+export function singleCardEdit() {
+    const edit = recallEdit();
+    assert.deepEqual(read(recallParent + '.json'), edit);
+    const parent = read(root + 'cycles/discard-recall/report.json').sha256;
+    assert.equal(
+        createHash('sha256')
+            .update(readFileSync(recallParent + '.mp4'))
+            .digest('hex'),
+        parent,
+    );
+    const lastShot = edit.timeline.at(-1)!;
+    const original = read(path(0) + '.json').shots;
+    const first = Math.ceil(62.91 * fps);
+    const start = Math.round(lastShot.start * fps) + first - lastShot.first;
+    assert.equal(lastShot.last, original.last + 1);
+    return {
+        ...edit,
+        singleCard: {
+            first,
+            start,
+            parent,
+            framesHash: original.framesHash,
+            direction:
+                'Restore the clean area between the actors. Keep the question and role on the turning card.',
+        },
+    };
+}
+
+export function renderSingleCard(asset: string) {
+    const edit = singleCardEdit();
+    const { first, start, framesHash } = edit.singleCard;
+    const digest = createHash('sha256');
+    for (let i = 0; i < edit.timeline.at(-1)!.last; i++) {
+        digest.update(readFileSync(cleanFrames + String(i).padStart(4, '0') + '.jpg'));
+    }
+    assert.equal(digest.digest('hex'), framesHash);
+    const out = root + asset;
+    const graph =
+        '[1:v]format=yuv420p,crop=270:64:346:108,setpts=PTS-STARTPTS+' +
+        start +
+        '[clean];[0:v][clean]overlay=346:108:eof_action=pass[out]';
+    ff(
+        '-i',
+        recallParent + '.mp4',
+        '-framerate',
+        '24',
+        '-start_number',
+        String(first),
+        '-i',
+        cleanFrames + '%04d.jpg',
+        '-filter_complex',
+        graph,
+        '-map',
+        '[out]',
+        '-map',
+        '0:a',
+        '-c:a',
+        'copy',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '16',
+        out + '.mp4',
+    );
+    const audio = (file: string) => ff('-i', file + '.mp4', '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+    assert(audio(recallParent).equals(audio(out)));
+    writeFileSync(out + '.json', JSON.stringify(edit, null, 2));
+}
+
+export function singleCardTrials(directory: string) {
+    const folder = directory + '/cycles/discard-recall';
+    if (!existsSync(folder + '/report.json') || !existsSync(directory + '/match/discard-feature24/1590.jpg'))
+        return [];
+    const report = read(folder + '/report.json');
+    const feedback = producerObservation(folder, report, directory);
+    if (!feedback || !/too many simultaneous labels/i.test(feedback.verdict)) return [];
+    return [
+        {
+            id: 'discard-single-card',
+            asset: 'match/discard-single-card',
+            after: 'discard-recall',
+            impact: 83,
+            story: { source: report.source },
+            hypothesis:
+                'Can one role flip replace the duplicate role graphic without losing the endorsement? Hold the host and performance fixed.',
+        },
+    ];
 }
