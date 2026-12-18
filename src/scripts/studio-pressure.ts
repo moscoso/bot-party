@@ -223,6 +223,33 @@ export function pressureTrials(voice: Voice) {
                     impact: 42,
                     hypothesis: 'Speak the score and the cost of the bluff so the ending works without reading.',
                 });
+                trials.push({
+                    id: storyId + '-paddles',
+                    after: storyId + '-call',
+                    asset: 'archive/' + storyId + '-paddles',
+                    story: lead,
+                    impact: 43,
+                    hypothesis:
+                        'Can an identical second claim paddle and a silent double take make the lie funny with the same audio?',
+                });
+                trials.push({
+                    id: storyId + '-turn',
+                    after: storyId + '-paddles',
+                    asset: 'archive/' + storyId + '-turn',
+                    story: lead,
+                    impact: 44,
+                    hypothesis:
+                        'Lower the paddles, act the sarcastic thanks and turn over the false claim after the vote.',
+                });
+                trials.push({
+                    id: storyId + '-ballot',
+                    after: storyId + '-turn',
+                    asset: 'archive/' + storyId + '-ballot',
+                    story: lead,
+                    impact: 45,
+                    hypothesis:
+                        'Translate the center claim into a concrete question for newcomers and restore the winner.',
+                });
             }
         }
     }

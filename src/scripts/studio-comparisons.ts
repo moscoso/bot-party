@@ -13,6 +13,18 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['seer-216836d8-paddles', 'seer-216836d8-turn'],
+        start: 21,
+        duration: 18,
+        question: 'Who got the last laugh? Which gesture, if any, helped you follow the vote?',
+    },
+    {
+        ids: ['seer-216836d8-call', 'seer-216836d8-paddles'],
+        start: 0,
+        duration: 17,
+        question: 'Who is telling the truth? What did you notice in the other player’s response?',
+    },
+    {
         ids: ['seer-216836d8-cast', 'seer-216836d8-open'],
         start: 0,
         duration: 39,

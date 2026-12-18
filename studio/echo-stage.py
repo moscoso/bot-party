@@ -32,11 +32,45 @@ coral = surface("Coral", (0.33, 0.11, 0.72) if debate else (0.95, 0.086, 0.094),
 ice = surface("Ice", (0.25, 0.77, 1), 0, 2.8)
 interview = "microphone" in frames[0]
 challengers = frames[0].get("challengers",False)
+claims = "paddle" in frames[0]["blue"]
+if claims:
+    coral = surface("Minion gold", (0.97,0.45,0.055),0.55)
 if challengers:
     coral = surface("Jade", (0.015,0.68,0.46),0.38)
 left_paint = surface("Tangerine", (0.99,0.28,0.035),0.45) if interview else rig["blue"]
 blue = rig["Seat"](-0.76, left_paint, ice)
 red = rig["Seat"](0.76, coral, rig["amber"])
+if claims:
+    # Props express public claims, never a second physical role card.
+    paddles = {}
+    for seat in (blue, red):
+        pivot = rig["pivot"]((0,0,0))
+        paddles[seat.side] = pivot
+        block((0,0,.19),(.055,.06,.52),rig["steel"],.025,pivot)
+        block((0,0,.42),(.54,.08,.25),ice,.04,pivot)
+        block((0,-.044,.42),(.51,.026,.215),navy,.012,pivot)
+        bpy = rig["bpy"]
+        letters = bpy.data.curves.new("Claim", "FONT")
+        letters.body = "SEER"
+        letters.size = .163
+        letters.align_x = "CENTER"
+        letters.align_y = "CENTER"
+        letters.materials.append(ice)
+        label = bpy.data.objects.new("Claim label",letters)
+        scene.collection.objects.link(label)
+        label.parent = pivot
+        label.location = (0,-.062,.42)
+        label.rotation_euler.x = math.pi/2
+        if seat.side == -1 and "spin" in frames[0]["red"]:
+            reverse = label.copy()
+            reverse.data = letters.copy()
+            reverse.data.body = "MINION"
+            reverse.data.size = .126
+            reverse.data.materials[0] = rig["amber"]
+            scene.collection.objects.link(reverse)
+            reverse.location.y = .064
+            reverse.rotation_euler.z = math.pi
+            block((0,.044,.42),(.51,.026,.215),navy,.012,pivot)
 if challengers:
     for n in range(-2,3):
         block((n*.108,0,.41),(.075,.52,.22-abs(n)*.05),rig["blue"],.03,blue.head)
@@ -149,6 +183,14 @@ def act(seat, t, cue):
                 pointer.hide_render = point < .1
                 pointer.scale.x = max(.01,point)
                 pointer.location = hand.location+Vector((.09+.15*point,-.08,.02))
+        if claims and sign == direction:
+            paddle = paddles[direction]
+            amount = cue["paddle"]
+            rise = .32 if "spin" in cue else .49
+            hand.location = (x+direction*.43,-.78,.13+rise*amount)
+            paddle.location = hand.location
+            paddle.rotation_euler = (1.51*(1-amount),cue["tilt"],math.pi*cue.get("spin",0))
+            hand.rotation_euler = (paddle.rotation_euler.x,paddle.rotation_euler.y,0)
         if interview and sign == direction and cue.get("grip",0):
             grip = cue["grip"]
             contact = stand.location + stand.rotation_euler.to_matrix() @ Vector((.10,0,.48))
