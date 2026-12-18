@@ -288,7 +288,10 @@ export function drawOutfit(frame: number, film: Film) {
 
 /** Reuse the exact soundtrack and caption strip, including the public objection. */
 export function stageFloor(asset: string) {
-    const base = 'exports/studio/match/outfit-radio';
+    const delayed = asset === 'match/outfit-curtain';
+    const tailored = delayed || asset === 'match/outfit-tailored';
+    const lining = asset === 'match/outfit-lining' || tailored;
+    const base = 'exports/studio/match/' + (lining ? 'outfit-receipts' : 'outfit-radio');
     const output = 'exports/studio/' + asset;
     const film: Film = read(base + '.json');
     verifyOutfit(film, read('data/games/' + film.source + '.json'));
@@ -302,11 +305,11 @@ export function stageFloor(asset: string) {
         });
     const audio = ffmpeg(
         '-ss',
-        '10.5',
+        lining ? '0' : '10.5',
         '-i',
         base + '.mp4',
         '-t',
-        '15.5',
+        lining ? '3' : '15.5',
         '-ac',
         '1',
         '-ar',
@@ -315,27 +318,28 @@ export function stageFloor(asset: string) {
         's16le',
         '-',
     );
-    const levels = Array.from({ length: 186 }, (_, index) => {
+    const levels = Array.from({ length: lining ? 148 : 186 }, (_, index) => {
         let energy = 0;
         for (let n = index * 1000; n < (index + 1) * 1000 && n * 2 < audio.length; n++)
             energy += audio.readInt16LE(n * 2) ** 2;
         return Math.min(1, Math.sqrt(energy / 1000) / 4200);
     });
     writeFileSync(output + '/levels.json', JSON.stringify(levels));
-    execFileSync(
-        'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
-        [
-            '-b',
-            '--factory-startup',
-            '--python-exit-code',
-            '1',
-            '--python',
-            'studio/outfit-stage.py',
-            '--',
-            asset.endsWith('-wide') ? 'wide' : 'floor',
-        ],
-        { timeout: 240000, windowsHide: true, maxBuffer: 4000000 },
-    );
+    if (!delayed)
+        execFileSync(
+            'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
+            [
+                '-b',
+                '--factory-startup',
+                '--python-exit-code',
+                '1',
+                '--python',
+                lining ? 'studio/outfit-lining.py' : 'studio/outfit-stage.py',
+                '--',
+                tailored ? 'tailored' : asset.endsWith('-wide') ? 'wide' : 'floor',
+            ],
+            { timeout: 240000, windowsHide: true, maxBuffer: 4000000 },
+        );
     const label = (text: string, x: string, when: string, color: string) =>
         "drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='" +
         text +
@@ -347,20 +351,42 @@ export function stageFloor(asset: string) {
         when +
         "'";
     const wide = 'between(t,10.5,16.5)+between(t,22.25,25.95)';
-    const filters = [
-        '[1:v]fps=24,scale=960:400,crop=960:323:0:34,setpts=PTS+10.5/TB[insert];[0:v][insert]overlay=0:50:repeatlast=0:eof_action=pass',
-        label('Claude-3   /   NOMINATOR', '18', wide, '0xffcb78'),
-        label('GPT-2   /   VOTER', 'w-tw-18', wide, '0x82ffce'),
-        label('GPT-2   /   VOTER', '(w-tw)/2', 'between(t,16.51,22.24)', '0x82ffce'),
-        'setsar=1[v]',
-    ].join(',');
+    const filters = (
+        lining
+            ? [
+                  '[1:v]fps=24,scale=960:400,crop=960:324:0:36,split=2[first][last];' +
+                      '[first]trim=end_frame=70,setpts=PTS-STARTPTS[open];' +
+                      '[last]trim=start_frame=70,setpts=PTS-STARTPTS+31.5/TB[close];' +
+                      '[0:v][open]overlay=0:50:repeatlast=0:eof_action=pass[body];' +
+                      '[body][close]overlay=0:50:repeatlast=0:eof_action=pass',
+                  label('Claude-2   /   OPUS 5-5', '20', 'lt(t,2.91)+gte(t,31.5)', '0xffcd75'),
+                  label('BLUE   /   LIBERAL POLICY', 'w-tw-20', 'lt(t,2.91)', '0x8ebeff'),
+                  label('ELECTED   /   4 TO 1', 'w-tw-20', 'between(t,31.5,35.94)', '0xfff0ce'),
+                  label('HITLER   /   FASCISTS WIN', 'w-tw-20', delayed ? 'gte(t,36.46)' : 'gte(t,35.95)', '0xff9686'),
+                  ...(delayed
+                      ? [
+                            "drawbox=x=0:y=436:w=960:h=100:color=0x080c16:t=fill:enable='between(t,35.18,36.45)'",
+                            "drawtext=fontfile='C\\:/Windows/Fonts/segoeuib.ttf':text='And he is...':fontsize=34:x=(w-tw)/2:y=455:fontcolor=0xfff1ce:enable='between(t,35.18,36.45)'",
+                        ]
+                      : []),
+                  label('Claude-3   /   FASCIST', '20', 'gte(t,38.2)', '0xff9686').replace(':y=62', ':y=323'),
+                  'setsar=1[v]',
+              ]
+            : [
+                  '[1:v]fps=24,scale=960:400,crop=960:323:0:34,setpts=PTS+10.5/TB[insert];[0:v][insert]overlay=0:50:repeatlast=0:eof_action=pass',
+                  label('Claude-3   /   NOMINATOR', '18', wide, '0xffcb78'),
+                  label('GPT-2   /   VOTER', 'w-tw-18', wide, '0x82ffce'),
+                  label('GPT-2   /   VOTER', '(w-tw)/2', 'between(t,16.51,22.24)', '0x82ffce'),
+                  'setsar=1[v]',
+              ]
+    ).join(',');
     ffmpeg(
         '-i',
         base + '.mp4',
         '-framerate',
         '12',
         '-i',
-        output + '/%04d.jpg',
+        (delayed ? 'exports/studio/match/outfit-tailored' : output) + '/%04d.jpg',
         '-filter_complex',
         filters,
         '-map',
@@ -379,12 +405,22 @@ export function stageFloor(asset: string) {
     );
     const hash = (file: string) => ffmpeg('-i', file, '-map', '0:a', '-f', 'hash', '-').toString();
     assert.equal(hash(base + '.mp4'), hash(output + '.draft.mp4'));
-    ffmpeg('-ss', '23', '-i', output + '.draft.mp4', '-frames:v', '1', output + '.jpg');
+    ffmpeg('-ss', lining ? '1.8' : '23', '-i', output + '.draft.mp4', '-frames:v', '1', output + '.jpg');
     writeFileSync(
         output + '.json',
         JSON.stringify(
             {
                 ...film,
+                bookends: lining
+                    ? {
+                          fps: 12,
+                          windows: [
+                              [0, 35 / 12],
+                              [31.5, film.clock],
+                          ],
+                          mode: 'Staged reversible jacket. Claude-2.',
+                      }
+                    : undefined,
                 staging: {
                     start: 10.5,
                     end: 26,

@@ -1,5 +1,26 @@
 [
   {
+    "id":"outfit-curtain",
+    "asset":"match/outfit-curtain",
+    "after":"outfit-tailored",
+    "impact":88,
+    "hypothesis":"Hold the spoiler in the host caption and winner label until after the red lining turns. Reuse all 148 frames and the identical audio."
+  },
+  {
+    "id":"outfit-tailored",
+    "asset":"match/outfit-tailored",
+    "after":"outfit-lining",
+    "impact":87,
+    "hypothesis":"Separate the coincident eyes, clear the torso during rotation and keep the hat in frame. Preserve the audio and staged callback."
+  },
+  {
+    "id":"outfit-lining",
+    "asset":"match/outfit-lining",
+    "after":"outfit-receipts",
+    "impact":86,
+    "hypothesis":"Give the blue outfit joke a physical payoff. Claude-2 adjusts the jacket twice before flipping it red. Keep the voice track, avoid spoiling the role and inspect panel intersections at 12 fps."
+  },
+  {
     "id":"outfit-receipts",
     "asset":"match/outfit-receipts",
     "after":"outfit-wide",

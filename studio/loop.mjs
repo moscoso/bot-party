@@ -192,7 +192,7 @@ async function work(task) {
                         composeAlibi(task.asset);
                     } else if (task.asset === "match/outfit-receipts") {
                         stageReceipts();
-                    } else if (["match/outfit-floor","match/outfit-wide"].includes(task.asset)) {
+                    } else if (["match/outfit-floor","match/outfit-wide","match/outfit-lining","match/outfit-tailored","match/outfit-curtain"].includes(task.asset)) {
                         stageFloor(task.asset);
                     } else if (task.asset.startsWith("match/outfit-")) {
                         await encode(root + task.asset,stageOutfit(task.asset),drawOutfit);

@@ -100,6 +100,12 @@ const pairs: Pair[] = [
             'Which version makes the spy’s first answer more entertaining? What did the picture add or give away?',
     },
     {
+        ids: ['outfit-receipts', 'outfit-curtain'],
+        start: 33,
+        duration: 7.8,
+        question: 'What changed about the winner at the reveal, and which ending makes the result easier to remember?',
+    },
+    {
         ids: ['outfit-radio', 'outfit-wide'],
         start: 16,
         duration: 10,
