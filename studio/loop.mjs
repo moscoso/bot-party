@@ -4,6 +4,7 @@ import { courtEdit, renderCourt } from '../src/scripts/studio-night-court.ts';
 import {reversalVersion,assembleReversal} from '../src/scripts/studio-reversal.ts';
 import {saveMatches} from '../src/scripts/studio-matched-remarks.ts';
 import {shiftAudit} from '../src/scripts/studio-shifts.ts';
+import { renderListener, verifyListener } from '../src/scripts/studio-listener.ts';
 import { saveDuelSearch } from '../src/scripts/studio-duel-search.ts';
 import { calledEdit,renderCalled } from '../src/scripts/studio-cross-call.ts';
 import { tableEdit, renderTable } from '../src/scripts/studio-orbit-release.ts';
@@ -69,7 +70,8 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if(task.id.startsWith('reversal-')){
+    if (task.id === 'high-listener-panel') verifyListener(file, task.baseline, game);
+    else if(task.id.startsWith('reversal-')){
         const transfer = task.id === 'reversal-transfer';
         assert.deepEqual(edl,reversalVersion(line,task.id==='reversal-hook',transfer));
         if(transfer){
@@ -170,7 +172,7 @@ function evaluate(task) {
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
         // The campaign short verifies its local takes against public excerpts in verifyOutfit.
-        if (ticket || task.asset.startsWith("match/outfit-")) continue;
+        if (ticket || task.id === 'high-listener-panel' || task.asset.startsWith("match/outfit-")) continue;
         const e = game.events.find((e) => e.seq === shot.seq && e.visibility.scope === "public");
         assert(e && /^[a-f0-9]{24}$/.test(shot.id));
         const text = read("data/voice/" + shot.id + ".json").text;
@@ -282,7 +284,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if(task.id.startsWith('reversal-')) assembleReversal(line,task.id==='reversal-hook',root+task.asset,0,task.id==='reversal-transfer');
+                    if (task.id === 'high-listener-panel') renderListener(root + task.asset, task.baseline);
+                    else if(task.id.startsWith('reversal-')) assembleReversal(line,task.id==='reversal-hook',root+task.asset,0,task.id==='reversal-transfer');
                     else if (task.id.startsWith('court-')) renderCourt(task.after,root+task.asset);
                     else if (task.id.startsWith('cross-') && task.id.endsWith('-called')) renderCalled(read('data/games/'+task.story.source+'.json'),task.id);
                     else if (isDimmer(task.id)) renderDimmer(task.id);

@@ -14,6 +14,13 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['high-rewind', 'high-listener-panel'],
+        start: 14,
+        duration: 11,
+        requiresAudio: true,
+        question: 'What did Claude-2 assume and how did Claude-1 respond? Which version helped you follow the argument?',
+    },
+    {
         ids: ['high-palm', 'high-rewind'],
         start: 12,
         duration: 16,

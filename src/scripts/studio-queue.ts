@@ -260,6 +260,17 @@ export function pending(root = 'exports/studio', discoveries: Trial[] = []) {
     const failed = new Set<string>();
     for (const trial of slate) {
         if (!/^[a-z0-9-]+$/.test(trial.id)) throw new Error('Invalid trial identifier');
+        // Registered producer previews can be parents without being worker jobs.
+        if (trial.after && !completed.has(trial.after)) {
+            if (!/^[a-z0-9-]+$/.test(trial.after)) throw new Error('Invalid parent identifier');
+            const parent = join(root, 'cycles', trial.after, 'report.json');
+            if (existsSync(parent)) {
+                const record = JSON.parse(readFileSync(parent, 'utf8'));
+                if (record.id === trial.after && /^[a-f0-9]{64}$/.test(record.sha256)) {
+                    completed.set(trial.after, { ...record, flags: record.flags ?? [] });
+                }
+            }
+        }
         const directory = join(root, 'cycles', trial.id);
         const report = join(directory, 'report.json');
         if (existsSync(report)) completed.set(trial.id, JSON.parse(readFileSync(report, 'utf8')));
