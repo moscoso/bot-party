@@ -14,6 +14,20 @@ interface Pair {
 }
 const pairs: Pair[] = [
     {
+        ids: ['word-pond-close', 'word-pond-call'],
+        start: 27,
+        duration: 10,
+        requiresAudio: true,
+        question: 'What happened to Blue and what did Red do next? Which cut was easier to follow?',
+    },
+    {
+        ids: ['word-flip', 'word-pond-close'],
+        start: 27,
+        duration: 10,
+        requiresAudio: true,
+        question: 'Which word did Blue choose? Which version made you care more about the result, if either?',
+    },
+    {
         ids: ['word-perfect', 'word-flip'],
         start: 29,
         duration: 22,

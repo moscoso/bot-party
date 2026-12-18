@@ -1,3 +1,4 @@
+import { renderPond, verifyPond } from '../src/scripts/studio-pond.ts';
 import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket.ts';
 import { crossEdit } from '../src/scripts/studio-cross.ts';
 import { courtEdit, renderCourt } from '../src/scripts/studio-night-court.ts';
@@ -73,7 +74,8 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
+    if (['word-pond-close', 'word-pond-call'].includes(task.id)) verifyPond(file, task.baseline);
+    else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
         assert.deepEqual(edl, streakEdit(task.id !== 'word-perfect', task.id === 'word-flip'));
     else if (task.id.startsWith('opening-')) verifyOpening(task);
     else if (task.id === 'high-listener-panel') verifyListener(file, task.baseline, game);
@@ -291,7 +293,8 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
+                    if (['word-pond-close', 'word-pond-call'].includes(task.id)) renderPond(root + task.asset, task.baseline);
+                    else if (['word-perfect', 'word-replay', 'word-flip'].includes(task.id))
                         await encode(root + task.asset, stageStreak(root + task.asset), drawStreak);
                     else if (task.id.startsWith('opening-')) renderOpening(task);
                     else if (task.id === 'high-listener-panel') renderListener(root + task.asset, task.baseline);
