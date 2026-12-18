@@ -1,5 +1,6 @@
 import {seerEdition,drawSeer} from '../src/scripts/studio-seer.ts';
 import fs from 'node:fs';
+import {reactionTrials} from '../src/scripts/studio-parallels.ts';
 import {pressureTrials,stagePressure,drawPressure} from '../src/scripts/studio-pressure.ts';
 import { refrainTrials,refrainEdition,drawRefrain } from '../src/scripts/studio-refrain.ts';
 import { echoTrials } from '../src/scripts/studio-echo.ts';
@@ -15,6 +16,7 @@ import { retakeTrials } from '../src/scripts/studio-retake.ts';
 
 export function pending(root = 'exports/studio') {
 	const trials = dissentTrials();
+	trials.push(...reactionTrials());
 	trials.push(...pressureTrials(line));
 	trials.push(...refrainTrials(line));
 	trials.push(...duetTrials(root));
