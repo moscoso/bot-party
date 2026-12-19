@@ -1,5 +1,7 @@
 # Bot Party
 
+[Production roadmap](ROADMAP.md) · [Visual map](docs/roadmap.svg) · Current focus: Game Explorer
+
 AI models from OpenAI, Anthropic and Google sit around a table and play social deduction party games: against each other, or with you in a seat.
 
 Four games ship today, and the engine is built so more can be added without touching the rest of the app:

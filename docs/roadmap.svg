@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-labelledby="title desc">
+<title id="title">Bot Party · From twenty games to one episode</title>
+<desc id="desc">Critics narrow the field. The producer selects a game, approves the animatic and reviews the episode. Feedback shapes the next batch.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101727"/><stop offset="1" stop-color="#251938"/></linearGradient>
+ <linearGradient id="rail"><stop stop-color="#4ce2cb"/><stop offset=".5" stop-color="#bc9bff"/><stop offset="1" stop-color="#ffb761"/></linearGradient>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#ffffff" opacity=".035"/></pattern>
+ <style>text{font-family:'Segoe UI',Arial,sans-serif;fill:#f8f7ff}.k{font-weight:700;font-size:16px;letter-spacing:2px}.label{font-size:25px;font-weight:700}.sub{font-size:18px;fill:#c0c8df}.teal{fill:#63e7d1}.purple{fill:#c9acff}.gold{fill:#ffc273}</style>
+</defs>
+<rect width="1200" height="500" rx="24" fill="url(#bg)"/><rect width="1200" height="500" rx="24" fill="url(#grid)"/>
+<path d="M54 45h8m7-8v16m11-23v30m11-21v12m8-6h8" stroke="#63e7d1" stroke-width="4" stroke-linecap="round"/>
+<text x="124" y="51" class="k teal">BOT PARTY   /   PRODUCTION ROADMAP</text>
+<text x="52" y="115" font-size="46" font-weight="700">Which game would you keep watching?</text>
+<text x="55" y="155" class="sub">Real AI competition. One story worth animating.</text>
+<path d="M190 246H1040" stroke="url(#rail)" stroke-width="3"/>
+<rect x="73" y="197" width="19" height="19" rx="5" fill="#30465c"/><rect x="99" y="197" width="19" height="19" rx="5" fill="#30465c"/><rect x="125" y="197" width="19" height="19" rx="5" fill="#30465c"/><rect x="151" y="197" width="19" height="19" rx="5" fill="#30465c"/><rect x="177" y="197" width="19" height="19" rx="5" fill="#30465c"/>
+<rect x="73" y="223" width="19" height="19" rx="5" fill="#30465c"/><rect x="99" y="223" width="19" height="19" rx="5" fill="#30465c"/><rect x="125" y="223" width="19" height="19" rx="5" fill="#30465c"/><rect x="151" y="223" width="19" height="19" rx="5" fill="#63e7d1"/><rect x="177" y="223" width="19" height="19" rx="5" fill="#30465c"/>
+<rect x="73" y="249" width="19" height="19" rx="5" fill="#30465c"/><rect x="99" y="249" width="19" height="19" rx="5" fill="#30465c"/><rect x="125" y="249" width="19" height="19" rx="5" fill="#30465c"/><rect x="151" y="249" width="19" height="19" rx="5" fill="#30465c"/><rect x="177" y="249" width="19" height="19" rx="5" fill="#30465c"/>
+<rect x="73" y="275" width="19" height="19" rx="5" fill="#30465c"/><rect x="99" y="275" width="19" height="19" rx="5" fill="#30465c"/><rect x="125" y="275" width="19" height="19" rx="5" fill="#30465c"/><rect x="151" y="275" width="19" height="19" rx="5" fill="#30465c"/><rect x="177" y="275" width="19" height="19" rx="5" fill="#30465c"/>
+<path d="M260 237l10 9-10 9m287-18 10 9-10 9m296-18 10 9-10 9" fill="none" stroke="#eeeaff" stroke-width="3"/>
+<circle cx="406" cy="246" r="52" fill="#163338" stroke="#63e7d1" stroke-width="2"/>
+<path d="M406 211Q410 241 439 246Q410 251 406 281Q402 251 373 246Q402 241 406 211" fill="#63e7d1"/>
+<circle cx="700" cy="246" r="52" fill="#302448" stroke="#c9acff" stroke-width="2"/>
+<path d="M670 235h60v31h-60zM670 235l-3-12 58-12 3 12zM681 232l6-13m12 9 6-13m12 10 6-13" stroke="#c9acff" stroke-width="3" fill="none"/>
+<path d="M682 251h34" stroke="#c9acff" stroke-width="4"/>
+<circle cx="1003" cy="246" r="52" fill="#382738" stroke="#ffc273" stroke-width="2"/>
+<path d="M988 220l42 26-42 26z" fill="#ffc273"/>
+<g text-anchor="middle">
+<text x="135" y="332" class="k teal">START HERE</text><text x="135" y="365" class="label">10–20 games</text><text x="135" y="396" class="sub">Screen every transcript</text>
+<text x="406" y="332" class="k teal">DECISION 01</text><text x="406" y="365" class="label">Pick the game</text><text x="406" y="396" class="sub">See the evidence</text>
+<text x="700" y="332" class="k purple">DECISION 02</text><text x="700" y="365" class="label">Approve the animatic</text><text x="700" y="396" class="sub">Hear the cast and feel the pace</text>
+<text x="1003" y="332" class="k gold">DECISION 03</text><text x="1003" y="365" class="label">Approve the cut</text><text x="1003" y="396" class="sub">Watch the complete game</text>
+<path d="M1003 418v10q0 20-20 20H155q-20 0-20-20v-7m-9 8 9-10 9 10" stroke="#8e97bb" stroke-width="2" fill="none"/>
+<rect x="331" y="425" width="480" height="42" rx="21" fill="#292843"/>
+<text x="571" y="452" font-size="18" font-weight="600">Use picks and passes to improve the next batch</text>
+</g></svg>
