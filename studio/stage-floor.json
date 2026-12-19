@@ -1,0 +1,54 @@
+{
+    "source": "game-1770492817023",
+    "voices": {
+        "host": [
+            "aiden",
+            "English. Dry, fast, conspiratorial game show commentator."
+        ],
+        "Gemini": [
+            "serena",
+            "English. Playful young adult woman teasing her friends."
+        ],
+        "Claude": [
+            "ryan",
+            "English. Wry adult man. Dry deadpan comedy, conversational."
+        ],
+        "GPT": [
+            "vivian",
+            "English. Polite adult woman. Trying hard to sound confident."
+        ]
+    },
+    "seed": 58102,
+    "lines": [
+        [
+            "host",
+            "Claude is the spy. Guess the location and he wins.",
+            0.23,
+            "Build suspense."
+        ],
+        [
+            "Gemini",
+            "What's the usual trick for getting those stubborn spike tape residues off the stage floor?",
+            0.52,
+            "Casual request for practical advice. Emphasize stage floor."
+        ],
+        [
+            "Claude",
+            "Ugh, don't even get me started - that stuff is literally the bane of my existence.",
+            0.46,
+            "Exasperated sigh, then bluff your way through."
+        ],
+        [
+            "host",
+            "Claude guessed theatre. He wins.",
+            0.35,
+            "Dry understatement."
+        ],
+        [
+            "host",
+            "Still waiting on that cleaning tip.",
+            0.7,
+            "Deadpan."
+        ]
+    ]
+}

@@ -35,7 +35,7 @@ it('keeps the anonymous sheet order stable until submission and reverses only in
     const fresh = '20261217T020000Z';
     try {
         mkdirSync(join(cwd, 'src/scripts'), { recursive: true });
-        for (const script of ['comparisons', 'reviews', 'screen', 'screening-order']) {
+        for (const script of ['comparisons', 'reviews', 'screen', 'featured', 'screening-order', 'screening-wave']) {
             const file = 'src/scripts/studio-' + script + '.ts';
             copyFileSync(file, join(cwd, file));
         }
@@ -56,7 +56,7 @@ it('keeps the anonymous sheet order stable until submission and reverses only in
                     .slice(0, 20);
             const cache = join(root, 'screenings', ticket);
             mkdirSync(cache, { recursive: true });
-            for (const ext of ['wav', 'jpg']) writeFileSync(join(cache, sha256.slice(0, 12) + '-0-5.' + ext), id);
+            for (const ext of ['-pcm-v2.wav', '.jpg']) writeFileSync(join(cache, sha256.slice(0, 12) + '-0-5' + ext), id);
         }
         const first = JSON.parse(run('--next', session));
         const watch = () => JSON.parse(execFileSync(process.execPath,
@@ -217,7 +217,7 @@ it('resumes an audio comparison beyond the sheet limit and requires evidence for
         });
     try {
         mkdirSync(join(cwd, 'src/scripts'), { recursive: true });
-        for (const script of ['comparisons', 'reviews', 'screen', 'screening-order']) {
+        for (const script of ['comparisons', 'reviews', 'screen', 'featured', 'screening-order', 'screening-wave']) {
             const file = 'src/scripts/studio-' + script + '.ts';
             copyFileSync(file, join(cwd, file));
         }
@@ -234,8 +234,8 @@ it('resumes an audio comparison beyond the sheet limit and requires evidence for
             writeFileSync(join(dir, 'report.json'), JSON.stringify({ asset, sha256, seconds: 61, source: 'fixture' }));
             // Fake cache entries isolate the protocol. Actual FFmpeg playback is checked separately.
             for (const start of [10, 20, 30, 40, 50]) {
-                for (const ext of ['wav', 'jpg']) {
-                    writeFileSync(join(cache, sha256.slice(0, 12) + '-' + start + '-10.' + ext), id);
+                for (const ext of ['-pcm-v2.wav', '.jpg']) {
+                    writeFileSync(join(cache, sha256.slice(0, 12) + '-' + start + '-10' + ext), id);
                 }
             }
         }
@@ -295,4 +295,23 @@ it('reserves an older fresh trial across modalities while preserving clean rever
     expect(prioritizePairs([done, done, current, old], 'three')[0]).toBe(old);
     const incomplete = { ...current, votes: done.votes.slice(0, 1) };
     expect(prioritizePairs([done, done, incomplete, old], 'three')[0]).toBe(incomplete);
+});
+
+it('keeps the two ending lengths attached to their films when order reverses', () => {
+    const pair = {
+        ids: ['long', 'short'] as [string, string],
+        start: 39.75, duration: 21.25, secondDuration: 17.25, requiresAudio: true, question: 'Ending?',
+    };
+    const vote = {
+        model: 'fixture', choice: 'B' as const, priorExposure: false, timeA: 60, timeB: 56,
+        observationA: 'first', observationB: 'second', recommendation: 'retry', limitations: 'synthetic',
+        listening: { start: 39.75, end: 61, endB: 57, audioA: 'one', audioB: 'two' },
+    };
+    expect(validVote(vote, pair)).toBe(true);
+    expect(validVote({ ...vote, timeB: 57 }, pair)).toBe(false);
+    expect(validVote({ ...vote, listening: { ...vote.listening, endB: undefined } }, pair)).toBe(false);
+    expect(validVote(vote, pair, true)).toBe(false);
+    const reverse = { ...vote, timeA: 56, timeB: 60, listening: { ...vote.listening, end: 57, endB: 61 } };
+    expect(validVote(reverse, pair, true)).toBe(true);
+    expect(validVote({ ...reverse, timeA: 60 }, pair, true)).toBe(false);
 });

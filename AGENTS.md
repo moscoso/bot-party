@@ -164,3 +164,7 @@ Prefer TypeScript for new functionality, including experiments, renderers, tools
 Use Python where specialized libraries or capabilities offer a meaningful advantage. Isolate it behind clear interfaces that TypeScript callers can use where practical.
 
 Keep disposable prototypes lightweight. Avoid premature abstractions and architectural work that delays creative exploration. When an experiment earns a lasting role in production, refactor it into the established project architecture and coding conventions and test it. Improve existing scripts incrementally as they are revisited or promoted. Preserve the user's ability to understand, contribute to and maintain the software even when AI performs most development.
+
+## Producer handoff · December 18, 2026 UTC
+
+See [the reference acting comparison](studio/reference-acting-review.md) for the requested timecoded review and a suggested short experiment. These are producer hypotheses, not standing requirements.

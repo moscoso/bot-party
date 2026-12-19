@@ -1,59 +1,310 @@
 [
   {
-    "id":"outfit-curtain",
-    "asset":"match/outfit-curtain",
-    "after":"outfit-tailored",
-    "impact":88,
-    "hypothesis":"Hold the spoiler in the host caption and winner label until after the red lining turns. Reuse all 148 frames and the identical audio."
+    "id": "word-ripples",
+    "asset": "archive/word-ripples",
+    "after": "word-rally",
+    "impact": 99,
+    "hypothesis": "Does revealing PRISM on match point and hearing the repeated clues give the full race a better payoff?"
   },
   {
-    "id":"outfit-tailored",
-    "asset":"match/outfit-tailored",
-    "after":"outfit-lining",
-    "impact":87,
-    "hypothesis":"Separate the coincident eyes, clear the torso during rotation and keep the hat in frame. Preserve the audio and staged callback."
+    "id": "word-rally",
+    "asset": "archive/word-rally",
+    "after": "word-perfect",
+    "impact": 99,
+    "hypothesis": "Can viewers follow all 19 guesses and appreciate the third attempt at a repeated target after seeing the full race?"
   },
   {
-    "id":"outfit-lining",
-    "asset":"match/outfit-lining",
-    "after":"outfit-receipts",
-    "impact":86,
-    "hypothesis":"Give the blue outfit joke a physical payoff. Claude-2 adjusts the jacket twice before flipping it red. Keep the voice track, avoid spoiling the role and inspect panel intersections at 12 fps."
+    "id": "kitchen-check",
+    "asset": "archive/kitchen-check",
+    "after": "kitchen-receipt",
+    "impact": 99,
+    "hypothesis": "Will the spoken tally and written objection work together before the contradiction check?"
   },
   {
-    "id":"outfit-receipts",
-    "asset":"match/outfit-receipts",
-    "after":"outfit-wide",
-    "impact":85,
-    "hypothesis":"Voice the lone objection. Replay the two earlier public statements side by side. Can viewers catch the contradiction in the objection before discovering the voter picked the winning side of the argument? Local audio and one board insert."
+    "id": "kitchen-receipt",
+    "asset": "archive/kitchen-receipt",
+    "after": "kitchen-diner",
+    "impact": 99,
+    "hypothesis": "Do matched public reports make the lone no vote funnier or delay the payoff?"
   },
   {
-    "id":"outfit-wide",
-    "asset":"match/outfit-wide",
-    "after":"outfit-floor",
-    "impact":84,
-    "hypothesis":"Keep the mouth visible during the whispered echo. Let the nominator glance down at the ballot and back at GPT-2. Same voice track, same 186 frames at preview quality."
+    "id": "kitchen-diner",
+    "asset": "archive/kitchen-diner",
+    "after": "kitchen-plop",
+    "impact": 99,
+    "hypothesis": "Does the chef partnership and tomato callback make the lone opposing vote clearer when staged in a continuous kitchen?"
   },
   {
-    "id":"outfit-floor",
-    "asset":"match/outfit-floor",
-    "after":"outfit-radio",
-    "impact":83,
-    "hypothesis":"Can the silent voter telegraph doubt before echoing the pitch? Replace the poster for 15.5 seconds with staged acting. Match audio exactly. One local Blender preview at 12 fps."
+    "id": "kitchen-order",
+    "asset": "archive/kitchen-order",
+    "after": "chefs-partner",
+    "impact": 98,
+    "hypothesis": "Can physical reactions turn the claim into a silent visual joke?"
   },
   {
-    "id":"outfit-radio",
-    "asset":"match/outfit-radio",
-    "after":"outfit-poster",
-    "impact":82,
-    "hypothesis":"Separate GPT-2's warning from the public ballot objection. Test clearer performances on the same campaign artwork."
+    "id": "kitchen-plop",
+    "asset": "archive/kitchen-plop",
+    "after": "kitchen-order",
+    "impact": 97,
+    "hypothesis": "Do three rising impact sounds make the last tomato easier to catch?"
   },
   {
-    "id":"outfit-poster",
-    "asset":"match/outfit-suit",
-    "after":"alibi-cast-mix",
-    "impact":81,
-    "hypothesis":"Use a blue campaign suit as a running joke. Test whether the lone GPT objection and a red tie reversal explain the final election in under forty seconds with one local render."
+    "id": "red-pivot",
+    "asset": "archive/red-pivot",
+    "after": "red-bloc",
+    "impact": 99,
+    "hypothesis": "Does following GPT-4 from endorsement to elimination work better without the unrelated threat?"
+  },
+  {
+    "id": "red-whole",
+    "asset": "archive/red-whole",
+    "after": "red-return",
+    "impact": 99,
+    "hypothesis": "Does placing the whole result card after the role reveal keep the callback intact?"
+  },
+  {
+    "id": "red-return",
+    "asset": "archive/red-return",
+    "after": "red-partners",
+    "impact": 99,
+    "hypothesis": "Does giving the claim room to finish and returning to Claude after the reveal provide a better ending?"
+  },
+  {
+    "id": "red-reprise",
+    "asset": "archive/red-reprise",
+    "after": "red-verdict",
+    "impact": 99,
+    "hypothesis": "Does hearing the eliminated accuser again make the win more satisfying?"
+  },
+  {
+    "id": "red-verdict",
+    "asset": "archive/red-verdict",
+    "after": "red-count",
+    "impact": 99,
+    "hypothesis": "Does opening with the discarded blue and following the next president through the win turn the elimination into a satisfying reversal?"
+  },
+  {
+    "id": "red-count",
+    "asset": "archive/red-count",
+    "after": "red-line",
+    "impact": 98,
+    "hypothesis": "Can the public count land on THIRD without spoiling the accusation?"
+  },
+  {
+    "id": "red-panel",
+    "asset": "archive/red-panel",
+    "after": "red-latch",
+    "impact": 97,
+    "hypothesis": "Can the audience follow the public claims while watching both competitors from the first frame?"
+  },
+  {
+    "id": "red-line",
+    "asset": "archive/red-line",
+    "after": "red-panel",
+    "impact": 96,
+    "hypothesis": "Does one editorial sentence help a newcomer catch the miscount without a side panel?"
+  },
+  {
+    "id": "red-latch",
+    "asset": "archive/red-latch",
+    "after": "red-button",
+    "impact": 96,
+    "hypothesis": "Does holding the button through the mechanical click make the consequence legible without losing the recoil?"
+  },
+  {
+    "id": "red-bench",
+    "asset": "archive/red-bench",
+    "after": "red-counter",
+    "impact": 95,
+    "hypothesis": "Does staged action make the threat and response more legible than the diagram?"
+  },
+  {
+    "id": "red-button",
+    "asset": "archive/red-button",
+    "after": "red-bench",
+    "impact": 94,
+    "hypothesis": "Does cutting to the press clarify control without losing the reaction?"
+  },
+  {
+    "id": "red-counter",
+    "asset": "archive/red-counter",
+    "after": "hearing-b-c84d2380-edit",
+    "impact": 93,
+    "hypothesis": "Can the audience spot the misattributed draw and understand who controls the elimination before the reveal?"
+  },
+  {
+    "id": "red-chorus",
+    "asset": "archive/red-chorus",
+    "after": "red-counter",
+    "impact": 92,
+    "hypothesis": "Does the sarcastic aside reinforce the false count or interrupt the reversal?"
+  },
+  {
+    "id": "swap-mug",
+    "asset": "archive/swap-mug",
+    "after": "swap-continuous",
+    "impact": 92,
+    "hypothesis": "Does restoring the highest ranked missing reaction turn a card rule into a personal grievance and strengthen the later homework joke?"
+  },
+  {
+    "id": "swap-mug-wide",
+    "asset": "archive/swap-mug-wide",
+    "after": "swap-mug",
+    "impact": 91,
+    "hypothesis": "Can the full mug stay visible without sacrificing the reaction?"
+  },
+  {
+    "id": "swap-mug-fast",
+    "asset": "archive/swap-mug-fast",
+    "after": "swap-mug-wide",
+    "impact": 90,
+    "hypothesis": "Does shortening the silent reaction by half a second help the insult land?"
+  },
+  {
+    "id": "court-grouped",
+    "asset": "archive/court-grouped",
+    "after": "court-jury",
+    "impact": 90,
+    "hypothesis": "Show the 2-2 tie at once, group the ballots by target and trim 1.6 seconds of repeated tally."
+  },
+  {
+    "id": "court-jury",
+    "asset": "archive/court-jury",
+    "after": "court-brisk",
+    "impact": 90,
+    "hypothesis": "Can a four-seat ballot with two genuine reasons make the tie intelligible without dragging out the result?"
+  },
+  {
+    "id": "court-brisk",
+    "asset": "archive/court-brisk",
+    "after": "court-reply",
+    "impact": 91,
+    "hypothesis": "Does losing 16.4 seconds of argument keep the retort sharp without making the vote arbitrary?"
+  },
+  {
+    "id": "court-reply",
+    "asset": "archive/court-reply",
+    "after": "court-41f6cde4-wide",
+    "impact": 90,
+    "hypothesis": "Does Claude's real objection to GPT's circular proof make a split vote feel plausible? Use 48 new 3D frames and keep the recorded outcome."
+  },
+  {
+    "id": "second-stagger",
+    "asset": "match/second-stagger",
+    "after": "second-balcony",
+    "impact": 92,
+    "hypothesis": "Does one hesitant celebration make the second chance clearer? Give the spy a glance toward each opponent."
+  },
+  {
+    "id": "second-balcony",
+    "asset": "match/second-balcony",
+    "after": "second-clues",
+    "impact": 92,
+    "hypothesis": "Do the listeners and a premature celebration make the last guess legible and funny across a complete three-player match?"
+  },
+  {
+    "id": "stage-floor-dodge",
+    "asset": "archive/stage-floor-dodge",
+    "after": "stage-floor-medium",
+    "impact": 82,
+    "hypothesis": "Keep both faces and brush visible without placing a spy label over the opponent."
+  },
+  {
+    "id": "stage-floor-medium",
+    "asset": "archive/stage-floor-medium",
+    "after": "stage-floor-coverage",
+    "impact": 82,
+    "hypothesis": "Can viewers see the brush stop and catch the spy reaction in the same shot without losing the player names?"
+  },
+  {
+    "id": "stage-floor-hinge",
+    "asset": "archive/stage-floor-hinge",
+    "impact": 81,
+    "after": "stage-floor-tip",
+    "hypothesis": "Do jointed arms and a skeptical look make the dodge read without dialogue changes?"
+  },
+  {
+    "id": "stage-floor-coverage",
+    "asset": "archive/stage-floor-coverage",
+    "impact": 81,
+    "after": "stage-floor-hinge",
+    "hypothesis": "Do reaction shots clarify who notices the clue and who doubts the reply?"
+  },
+  {
+    "id": "stage-floor-scrub",
+    "asset": "archive/stage-floor-scrub",
+    "impact": 80,
+    "hypothesis": "Can viewers follow the spy win while Claude keeps scrubbing?"
+  },
+  {
+    "id": "stage-floor-listen",
+    "asset": "archive/stage-floor-listen",
+    "after": "stage-floor-scrub",
+    "impact": 80,
+    "hypothesis": "Does abandoning the brush at the clue make the dodge clear?"
+  },
+  {
+    "id": "stage-floor-tip",
+    "asset": "archive/stage-floor-tip",
+    "after": "stage-floor-scrub",
+    "impact": 80,
+    "hypothesis": "Does Gemini reaching for the brush make the host callback land?"
+  },
+  {
+    "id": "outfit-curtain",
+    "asset": "match/outfit-curtain",
+    "after": "outfit-tailored",
+    "impact": 88,
+    "hypothesis": "Hold the spoiler in the host caption and winner label until after the red lining turns. Reuse all 148 frames and the identical audio."
+  },
+  {
+    "id": "outfit-tailored",
+    "asset": "match/outfit-tailored",
+    "after": "outfit-lining",
+    "impact": 87,
+    "hypothesis": "Separate the coincident eyes, clear the torso during rotation and keep the hat in frame. Preserve the audio and staged callback."
+  },
+  {
+    "id": "outfit-lining",
+    "asset": "match/outfit-lining",
+    "after": "outfit-receipts",
+    "impact": 86,
+    "hypothesis": "Give the blue outfit joke a physical payoff. Claude-2 adjusts the jacket twice before flipping it red. Keep the voice track, avoid spoiling the role and inspect panel intersections at 12 fps."
+  },
+  {
+    "id": "outfit-receipts",
+    "asset": "match/outfit-receipts",
+    "after": "outfit-wide",
+    "impact": 85,
+    "hypothesis": "Voice the lone objection. Replay the two earlier public statements side by side. Can viewers catch the contradiction in the objection before discovering the voter picked the winning side of the argument? Local audio and one board insert."
+  },
+  {
+    "id": "outfit-wide",
+    "asset": "match/outfit-wide",
+    "after": "outfit-floor",
+    "impact": 84,
+    "hypothesis": "Keep the mouth visible during the whispered echo. Let the nominator glance down at the ballot and back at GPT-2. Same voice track, same 186 frames at preview quality."
+  },
+  {
+    "id": "outfit-floor",
+    "asset": "match/outfit-floor",
+    "after": "outfit-radio",
+    "impact": 83,
+    "hypothesis": "Can the silent voter telegraph doubt before echoing the pitch? Replace the poster for 15.5 seconds with staged acting. Match audio exactly. One local Blender preview at 12 fps."
+  },
+  {
+    "id": "outfit-radio",
+    "asset": "match/outfit-radio",
+    "after": "outfit-poster",
+    "impact": 82,
+    "hypothesis": "Separate GPT-2's warning from the public ballot objection. Test clearer performances on the same campaign artwork."
+  },
+  {
+    "id": "outfit-poster",
+    "asset": "match/outfit-suit",
+    "after": "alibi-cast-mix",
+    "impact": 81,
+    "hypothesis": "Use a blue campaign suit as a running joke. Test whether the lone GPT objection and a red tie reversal explain the final election in under forty seconds with one local render."
   },
   {
     "id": "alibi-cast-mix",
@@ -189,6 +440,47 @@
     "hypothesis": "Stay with GPT-2 as he vouches for GPT-1, then push toward GPT-4 before the elimination. Hold audio and original frame count. Test if the single winner feels earned."
   },
   {
+    "id": "same-math-secret",
+    "asset": "archive/same-math-secret",
+    "impact": 87,
+    "hypothesis": "Can viewers follow one liberal voter's two misjudgments from the actual ballot reasons? Save the role comparison for the result. Local synthetic performances."
+  },
+  {
+    "id": "same-math-open",
+    "asset": "archive/same-math-open",
+    "after": "same-math-secret",
+    "impact": 88,
+    "hypothesis": "Let viewers see the roles before the voter speaks. Compare dramatic irony with a surprise ending, preserving the performances."
+  },
+  {
+    "id": "same-math-cut-secret",
+    "asset": "archive/same-math-cut-secret",
+    "after": "same-math-secret",
+    "impact": 89,
+    "hypothesis": "Drop the unintelligible nominee take. Cut directly from the warning to the count and underline the two ballots during the callback."
+  },
+  {
+    "id": "same-math-cut-open",
+    "asset": "archive/same-math-cut-open",
+    "after": "same-math-cut-secret",
+    "impact": 90,
+    "hypothesis": "Repeat the audience knowledge comparison on the clean soundtrack. Keep all edits and the voter reveal fixed."
+  },
+  {
+    "id": "same-math-recast-secret",
+    "asset": "archive/same-math-recast-secret",
+    "after": "same-math-cut-secret",
+    "impact": 91,
+    "hypothesis": "Recast the three voter lines for diction. Add a voter badge and policy count for a newcomer. Preserve the delayed reveal."
+  },
+  {
+    "id": "same-math-recast-open",
+    "asset": "archive/same-math-recast-open",
+    "after": "same-math-recast-secret",
+    "impact": 92,
+    "hypothesis": "Give the audience only the chancellor role in advance, just as the host explains the rule. Keep the first ticket hidden until the question."
+  },
+  {
     "id": "discard-cover",
     "asset": "match/discard-cover",
     "after": "discard-table",
@@ -238,384 +530,384 @@
     "hypothesis": "Stage GPT versus GPT and Gemini defending the sequence of claims. Preserve audio, distinguish intentions from ballots and check listening reactions in one local render."
   },
   {
-    "id":"showdown-counterplay",
-    "asset":"match/showdown-counterplay",
-    "after":"showdown-challenge",
-    "impact":62,
-    "hypothesis":"Restore the GPT dispute and intervening Claude and Gemini challenges before the Seer commits. Does the last defense justify the extra time? Same voices, source, simultaneous vote and outcome."
+    "id": "showdown-counterplay",
+    "asset": "match/showdown-counterplay",
+    "after": "showdown-challenge",
+    "impact": 62,
+    "hypothesis": "Restore the GPT dispute and intervening Claude and Gemini challenges before the Seer commits. Does the last defense justify the extra time? Same voices, source, simultaneous vote and outcome."
   },
   {
-    "id":"showdown-challenge",
-    "asset":"match/showdown-challenge",
-    "after":"showdown-duel",
-    "impact":62,
-    "hypothesis":"Keep claim and actual role separate. Delay claim badges, flip the reaction brows and separate the two card paths from model labels and captions. Same recorded public lines and vote."
+    "id": "showdown-challenge",
+    "asset": "match/showdown-challenge",
+    "after": "showdown-duel",
+    "impact": 62,
+    "hypothesis": "Keep claim and actual role separate. Delay claim badges, flip the reaction brows and separate the two card paths from model labels and captions. Same recorded public lines and vote."
   },
   {
-    "id":"showdown-duel",
-    "asset":"match/showdown-duel",
-    "after":"showdown-table",
-    "impact":61,
-    "hypothesis":"Use timed gestures, recoil and a contested pair of cards during the 20-second Claude vs Gemini exchange. Preserve the wide-shot soundtrack, voting and public reveal."
+    "id": "showdown-duel",
+    "asset": "match/showdown-duel",
+    "after": "showdown-table",
+    "impact": 61,
+    "hypothesis": "Use timed gestures, recoil and a contested pair of cards during the 20-second Claude vs Gemini exchange. Preserve the wide-shot soundtrack, voting and public reveal."
   },
   {
-    "id":"showdown-table",
-    "asset":"match/showdown-table",
-    "impact":60,
-    "hypothesis":"Claude vs Gemini vs GPT. Can a continuous four-seat debate make the duplicate Villager claim, counterattack and real card swap understandable? Original public voices, one local render."
+    "id": "showdown-table",
+    "asset": "match/showdown-table",
+    "impact": 60,
+    "hypothesis": "Claude vs Gemini vs GPT. Can a continuous four-seat debate make the duplicate Villager claim, counterattack and real card swap understandable? Original public voices, one local render."
   },
   {
-    "id":"beach-couch",
-    "after":"beach-postcard",
-    "asset":"match/beach-couch",
-    "impact":50,
-    "hypothesis":"Restore the missing couch and headline panel, use the clearer explicit win rule and check the caption tail. Same legacy turns as postcard. No new voice generation."
+    "id": "beach-couch",
+    "after": "beach-postcard",
+    "asset": "match/beach-couch",
+    "impact": 50,
+    "hypothesis": "Restore the missing couch and headline panel, use the clearer explicit win rule and check the caption tail. Same legacy turns as postcard. No new voice generation."
   },
   {
-    "id":"beach-postcard",
-    "after":"beach-file",
-    "asset":"match/beach-postcard",
-    "impact":49,
-    "hypothesis":"Animate the spy's couch as a vacation postcard, omit the repetitive second exchange and keep the wrong addressee visible. Test the caught-spy reversal with a corrected spoken numeral. Local render only."
+    "id": "beach-postcard",
+    "after": "beach-file",
+    "asset": "match/beach-postcard",
+    "impact": 49,
+    "hypothesis": "Animate the spy's couch as a vacation postcard, omit the repetitive second exchange and keep the wrong addressee visible. Test the caught-spy reversal with a corrected spoken numeral. Local render only."
   },
   {
-    "id":"beach-file",
-    "asset":"match/beach-file",
-    "impact":48,
-    "hypothesis":"Does the surprise win survive four full exchanges? Use only the legacy turns and recorded outcome. Flag the third turn target conflict. One local recording session and one render."
+    "id": "beach-file",
+    "asset": "match/beach-file",
+    "impact": 48,
+    "hypothesis": "Does the surprise win survive four full exchanges? Use only the legacy turns and recorded outcome. Flag the third turn target conflict. One local recording session and one render."
   },
   {
-    "id":"five-series-4-finish",
-    "asset":"match/five-series-4-finish",
-    "impact":46,
-    "hypothesis":"Play three unseen local matches, 30 sampled moves. Does the aggressive seat actually take the early lead? Check the ordinary commentary before trying a broadcast built around their rival instructions."
+    "id": "five-series-4-finish",
+    "asset": "match/five-series-4-finish",
+    "impact": 46,
+    "hypothesis": "Play three unseen local matches, 30 sampled moves. Does the aggressive seat actually take the early lead? Check the ordinary commentary before trying a broadcast built around their rival instructions."
   },
   {
-    "id":"midway-1771825131319-encore",
-    "asset":"match/midway-1771825131319-encore",
-    "after":"midway-1771825131319-carnival",
-    "impact":48,
-    "hypothesis":"Let the fire die down, then bring it back beside the spy on too busy. Does the picture undermine the excuse? Keep speech, framing and archival ending identical. One local render."
+    "id": "midway-1771825131319-encore",
+    "asset": "match/midway-1771825131319-encore",
+    "after": "midway-1771825131319-carnival",
+    "impact": 48,
+    "hypothesis": "Let the fire die down, then bring it back beside the spy on too busy. Does the picture undermine the excuse? Keep speech, framing and archival ending identical. One local render."
   },
   {
-    "id":"midway-1771825131319-carnival",
-    "asset":"match/midway-1771825131319-carnival",
-    "after":"midway-1771825131319-open",
-    "impact":47,
-    "hypothesis":"Stage the carnival as an accomplice. Dim the bulbs and fire the jets when the contestants give away clues. Compare with open, same performances and reveal. One local render."
+    "id": "midway-1771825131319-carnival",
+    "asset": "match/midway-1771825131319-carnival",
+    "after": "midway-1771825131319-open",
+    "impact": 47,
+    "hypothesis": "Stage the carnival as an accomplice. Dim the bulbs and fire the jets when the contestants give away clues. Compare with open, same performances and reveal. One local render."
   },
   {
-    "id":"five-series-3-compact",
-    "asset":"match/five-series-3-compact",
-    "after":"five-series-3-split",
-    "impact":44,
-    "hypothesis":"Protect team names and hand rows during the two-round comparison at phone size. Keep commentary, scores and timing identical."
+    "id": "five-series-3-compact",
+    "asset": "match/five-series-3-compact",
+    "after": "five-series-3-split",
+    "impact": 44,
+    "hypothesis": "Protect team names and hand rows during the two-round comparison at phone size. Keep commentary, scores and timing identical."
   },
   {
-    "id":"five-series-3-split",
-    "asset":"match/five-series-3-split",
-    "after":"five-series-3-replay",
-    "impact":44,
-    "hypothesis":"Show the last two winning bids beside their payouts through the callback. Can viewers see why a six was worth less than a five without losing the score? One local render with identical audio."
+    "id": "five-series-3-split",
+    "asset": "match/five-series-3-split",
+    "after": "five-series-3-replay",
+    "impact": 44,
+    "hypothesis": "Show the last two winning bids beside their payouts through the callback. Can viewers see why a six was worth less than a five without losing the score? One local render with identical audio."
   },
   {
-    "id":"desk-pause",
-    "asset":"support/pause",
-    "after":"counted-no",
-    "impact":45,
-    "hypothesis":"The speech onset probe found a small hesitation at 36.78 seconds. Compare the original against dead silence before the desk offers another ballot. Preserve the refusal, stamp and timing."
+    "id": "desk-pause",
+    "asset": "support/pause",
+    "after": "counted-no",
+    "impact": 45,
+    "hypothesis": "The speech onset probe found a small hesitation at 36.78 seconds. Compare the original against dead silence before the desk offers another ballot. Preserve the refusal, stamp and timing."
   },
   {
-    "id":"clean-odds",
-    "asset":"coaster/clean-odds",
-    "after":"retake-f015dc9a4db124f0",
-    "impact":40,
-    "hypothesis":"Remove the isolated false start before the Seer's probability without changing voice gain, music or timing."
+    "id": "clean-odds",
+    "asset": "coaster/clean-odds",
+    "after": "retake-f015dc9a4db124f0",
+    "impact": 40,
+    "hypothesis": "Remove the isolated false start before the Seer's probability without changing voice gain, music or timing."
   },
   {
-    "id":"office-gutter",
-    "asset":"match/office-gutter",
-    "after":"office-margin",
-    "impact":48,
-    "hypothesis":"The first margin stamp covers the final exchange number. Fit the callback to the first stamp's width, preserving both counters and expression."
+    "id": "office-gutter",
+    "asset": "match/office-gutter",
+    "after": "office-margin",
+    "impact": 48,
+    "hypothesis": "The first margin stamp covers the final exchange number. Fit the callback to the first stamp's width, preserving both counters and expression."
   },
   {
-    "id":"second-clues",
-    "asset":"match/second-clues",
-    "after":"second-early",
-    "impact":48,
-    "hypothesis":"Cut the opening explanation. Start on the giveaway, then accumulate the civilians' public clues above the spy. Check for reading overload."
+    "id": "second-clues",
+    "asset": "match/second-clues",
+    "after": "second-early",
+    "impact": 48,
+    "hypothesis": "Cut the opening explanation. Start on the giveaway, then accumulate the civilians' public clues above the spy. Check for reading overload."
   },
   {
-    "id":"second-late",
-    "asset":"match/second-late",
-    "impact":46,
-    "hypothesis":"Withhold the spy's escape rule until the capture. Does the reversal feel earned through the public clues?"
+    "id": "second-late",
+    "asset": "match/second-late",
+    "impact": 46,
+    "hypothesis": "Withhold the spy's escape rule until the capture. Does the reversal feel earned through the public clues?"
   },
   {
-    "id":"second-early",
-    "asset":"match/second-early",
-    "after":"second-late",
-    "impact":47,
-    "hypothesis":"Disclose the escape rule from the opening so viewers can worry about the clues civilians leak. Keep identical performances."
+    "id": "second-early",
+    "asset": "match/second-early",
+    "after": "second-late",
+    "impact": 47,
+    "hypothesis": "Disclose the escape rule from the opening so viewers can worry about the clues civilians leak. Keep identical performances."
   },
   {
-    "id":"robot-blue",
-    "asset":"match/five-series-1-rivals",
-    "after":"five-series-1-close",
-    "impact":44,
-    "hypothesis":"Test score-driven reactions against the table. Retain the final maximum hints and verify the 4–7 comeback."
+    "id": "robot-blue",
+    "asset": "match/five-series-1-rivals",
+    "after": "five-series-1-close",
+    "impact": 44,
+    "hypothesis": "Test score-driven reactions against the table. Retain the final maximum hints and verify the 4–7 comeback."
   },
   {
-    "id":"robot-gold",
-    "asset":"match/five-series-2-rivals",
-    "after":"five-series-2-close",
-    "impact":43,
-    "hypothesis":"Check opposite leadership on a second sampled game with reversed bids. Reject if reaction or outcome favors Blue."
+    "id": "robot-gold",
+    "asset": "match/five-series-2-rivals",
+    "after": "five-series-2-close",
+    "impact": 43,
+    "hypothesis": "Check opposite leadership on a second sampled game with reversed bids. Reject if reaction or outcome favors Blue."
   },
   {
-    "id":"toy-payoff",
-    "asset":"match/five-encore",
-    "after":"toy-stage",
-    "impact":42,
-    "hypothesis":"Cut to the unplayed card after the result. Keep score and the defeated robot readable. Reject if it looks like another bid."
+    "id": "toy-payoff",
+    "asset": "match/five-encore",
+    "after": "toy-stage",
+    "impact": 42,
+    "hypothesis": "Cut to the unplayed card after the result. Keep score and the defeated robot readable. Reject if it looks like another bid."
   },
   {
-    "id":"toy-stage",
-    "asset":"match/five-toys",
-    "after":"six-up",
-    "impact":41,
-    "hypothesis":"Use illustrated toy rivals with reaction cuts on the comeback and the failed final bid. Hold game, voice, timing and commentary fixed. Check card legibility."
+    "id": "toy-stage",
+    "asset": "match/five-toys",
+    "after": "six-up",
+    "impact": 41,
+    "hypothesis": "Use illustrated toy rivals with reaction cuts on the comeback and the failed final bid. Hold game, voice, timing and commentary fixed. Check card legibility."
   },
   {
-    "id":"six-up",
-    "asset":"match/five-comeback",
-    "impact":40,
-    "hypothesis":"Can a six point lead collapse in two turns? Follow the complete local match with a commentary reversal."
+    "id": "six-up",
+    "asset": "match/five-comeback",
+    "impact": 40,
+    "hypothesis": "Can a six point lead collapse in two turns? Follow the complete local match with a commentary reversal."
   },
   {
-    "id":"office-bonus",
-    "asset":"match/office-bonus",
-    "after":"office-training",
-    "impact":37,
-    "hypothesis":"Shorten the middle with 1.23x delivery, pair the two identical evasions and pay off the bonus request without obscuring faces. Combined editorial test."
+    "id": "office-bonus",
+    "asset": "match/office-bonus",
+    "after": "office-training",
+    "impact": 37,
+    "hypothesis": "Shorten the middle with 1.23x delivery, pair the two identical evasions and pay off the bonus request without obscuring faces. Combined editorial test."
   },
   {
-    "id":"office-plain",
-    "asset":"match/office-plain",
-    "impact":35,
-    "hypothesis":"Play all four exchanges in a corporate Spyfall game. Will Claude reacting to exactly the same recording of Gemini get a laugh?"
+    "id": "office-plain",
+    "asset": "match/office-plain",
+    "impact": 35,
+    "hypothesis": "Play all four exchanges in a corporate Spyfall game. Will Claude reacting to exactly the same recording of Gemini get a laugh?"
   },
   {
-    "id":"office-training",
-    "asset":"match/office-training",
-    "after":"office-plain",
-    "impact":36,
-    "hypothesis":"Make the performance review a visual callback to Claude’s boast, with identical audio and no change in the real result. Reject if stamps obscure acting."
+    "id": "office-training",
+    "asset": "match/office-training",
+    "after": "office-plain",
+    "impact": 36,
+    "hypothesis": "Make the performance review a visual callback to Claude’s boast, with identical audio and no change in the real result. Reject if stamps obscure acting."
   },
   {
-    "id":"side-stack",
-    "asset":"match/five-stack",
-    "after":"pot-preview",
-    "impact":33,
-    "hypothesis":"Bring the pot in from both players instead of falling through the headline at 0.67s. Hold dialogue and actual bids fixed."
+    "id": "side-stack",
+    "asset": "match/five-stack",
+    "after": "pot-preview",
+    "impact": 33,
+    "hypothesis": "Bring the pot in from both players instead of falling through the headline at 0.67s. Hold dialogue and actual bids fixed."
   },
   {
-    "id":"wolf-first",
-    "asset":"duel/verdict",
-    "after":"spoken-price",
-    "impact":23,
-    "hypothesis":"Avoid the clipped opening consonant by placing the name after the role. Check recognition and the final callback."
+    "id": "wolf-first",
+    "asset": "duel/verdict",
+    "after": "spoken-price",
+    "impact": 23,
+    "hypothesis": "Avoid the clipped opening consonant by placing the name after the role. Check recognition and the final callback."
   },
   {
-    "id":"spoken-price",
-    "asset":"duel/reckoning",
-    "after":"pact-linear",
-    "impact":22,
-    "hypothesis":"Identify the wolf and the cost aloud. Test recall from the soundtrack and check whether the new narrator weakens the ending."
+    "id": "spoken-price",
+    "asset": "duel/reckoning",
+    "after": "pact-linear",
+    "impact": 22,
+    "hypothesis": "Identify the wolf and the cost aloud. Test recall from the soundtrack and check whether the new narrator weakens the ending."
   },
   {
-    "id":"five-series-3-replay",
-    "asset":"match/five-series-3-replay",
-    "after":"five-series-3-callback",
-    "impact":31,
-    "hypothesis":"Replay the previous bid during the retrospective line, returning to the winning five on the same soundtrack. Check for confusion with a new round."
+    "id": "five-series-3-replay",
+    "asset": "match/five-series-3-replay",
+    "after": "five-series-3-callback",
+    "impact": 31,
+    "hypothesis": "Replay the previous bid during the retrospective line, returning to the winning five on the same soundtrack. Check for confusion with a new round."
   },
   {
-    "id":"five-series-3-callback",
-    "asset":"match/five-series-3-callback",
-    "after":"five-series-3-finish",
-    "impact":30,
-    "hypothesis":"Connect the six spent on one point to the five lost next. Keep the other nine calls fixed. Reject if it implies foreknowledge or muddies the score."
+    "id": "five-series-3-callback",
+    "asset": "match/five-series-3-callback",
+    "after": "five-series-3-finish",
+    "impact": 30,
+    "hypothesis": "Connect the six spent on one point to the five lost next. Keep the other nine calls fixed. Reject if it implies foreknowledge or muddies the score."
   },
   {
-    "id":"five-series-3-finish",
-    "asset":"match/five-series-3-finish",
-    "after":"five-series-3-close",
-    "impact":29,
-    "hypothesis":"Remove duplicate predictions in adjacent rounds and clear the unclaimed prize on a tied final play. Verify score and avoid claiming a payout."
+    "id": "five-series-3-finish",
+    "asset": "match/five-series-3-finish",
+    "after": "five-series-3-close",
+    "impact": 29,
+    "hypothesis": "Remove duplicate predictions in adjacent rounds and clear the unclaimed prize on a tied final play. Verify score and avoid claiming a payout."
   },
   {
-    "id":"five-series-3-close",
-    "asset":"match/five-series-3-close",
-    "after":"five-series-2-close",
-    "impact":28,
-    "hypothesis":"Validate the archive-aware selector on three fresh local games. Among matches with competitive endings, prefer previously unseen card sequences even when the familiar sequence changes seats."
+    "id": "five-series-3-close",
+    "asset": "match/five-series-3-close",
+    "after": "five-series-2-close",
+    "impact": 28,
+    "hypothesis": "Validate the archive-aware selector on three fresh local games. Among matches with competitive endings, prefer previously unseen card sequences even when the familiar sequence changes seats."
   },
   {
-    "id":"five-series-2-call",
-    "asset":"match/five-series-2-call",
-    "impact":26,
-    "after":"five-series-1-close",
-    "hypothesis":"Held-out batch with new sampling seeds. Run three matches, keep the same ranking and test play-by-play against conditional strategy commentary."
+    "id": "five-series-2-call",
+    "asset": "match/five-series-2-call",
+    "impact": 26,
+    "after": "five-series-1-close",
+    "hypothesis": "Held-out batch with new sampling seeds. Run three matches, keep the same ranking and test play-by-play against conditional strategy commentary."
   },
   {
-    "id":"five-series-2-close",
-    "asset":"match/five-series-2-close",
-    "impact":27,
-    "after":"five-series-2-call",
-    "hypothesis":"Test the conditional deciding-card call on a second unseen match. Suppress the card highlight when a win is already secured or neither side has a unique maximum."
+    "id": "five-series-2-close",
+    "asset": "match/five-series-2-close",
+    "impact": 27,
+    "after": "five-series-2-call",
+    "hypothesis": "Test the conditional deciding-card call on a second unseen match. Suppress the card highlight when a win is already secured or neither side has a unique maximum."
   },
   {
-    "id":"five-series-1-close",
-    "asset":"match/five-series-1-close",
-    "after":"five-series-1-analysis",
-    "impact":28,
-    "hypothesis":"Describe the deciding card from the remaining hands before the final bid. Highlight both maxima and remove the repeated setup. Preserve the selected game and result calls."
+    "id": "five-series-1-close",
+    "asset": "match/five-series-1-close",
+    "after": "five-series-1-analysis",
+    "impact": 28,
+    "hypothesis": "Describe the deciding card from the remaining hands before the final bid. Highlight both maxima and remove the repeated setup. Preserve the selected game and result calls."
   },
   {
-    "id":"five-series-1-call",
-    "asset":"match/five-series-1-call",
-    "impact":26,
-    "hypothesis":"Can the worker find a competitive last hand in three unseen local games and produce a factually accurate broadcast? Rank legal last-round outcomes before lead changes and ties. No paid calls."
+    "id": "five-series-1-call",
+    "asset": "match/five-series-1-call",
+    "impact": 26,
+    "hypothesis": "Can the worker find a competitive last hand in three unseen local games and produce a factually accurate broadcast? Rank legal last-round outcomes before lead changes and ties. No paid calls."
   },
   {
-    "id":"five-series-1-analysis",
-    "asset":"match/five-series-1-analysis",
-    "after":"five-series-1-call",
-    "impact":27,
-    "hypothesis":"Replace setup calls with commentary about remaining legal moves. Keep reveal takes, scores and the selected match fixed. Check for repetition and spoilers."
+    "id": "five-series-1-analysis",
+    "asset": "match/five-series-1-analysis",
+    "after": "five-series-1-call",
+    "impact": 27,
+    "hypothesis": "Replace setup calls with commentary about remaining legal moves. Keep reveal takes, scores and the selected match fixed. Check for repetition and spoilers."
   },
   {
-    "id":"five-unused",
-    "asset":"match/five-unused",
-    "impact":25,
-    "after":"five-mirror",
-    "hypothesis":"Same match, identical soundtrack. Point out the remaining choices and let Gold's unused card tell the last joke."
+    "id": "five-unused",
+    "asset": "match/five-unused",
+    "impact": 25,
+    "after": "five-mirror",
+    "hypothesis": "Same match, identical soundtrack. Point out the remaining choices and let Gold's unused card tell the last joke."
   },
   {
-    "id":"five-mirror",
-    "asset":"match/five-mirror",
-    "impact":24,
-    "after":"five-spare",
-    "hypothesis":"Equal prizes with one spare card. Show the second of three local matches, selected after play for its four successive ties. Accelerate the mirrored bids, then hold the last choice."
+    "id": "five-mirror",
+    "asset": "match/five-mirror",
+    "impact": 24,
+    "after": "five-spare",
+    "hypothesis": "Equal prizes with one spare card. Show the second of three local matches, selected after play for its four successive ties. Accelerate the mirrored bids, then hold the last choice."
   },
   {
-    "id":"five-spare",
-    "asset":"match/five-spare",
-    "after":"five-classic",
-    "impact":23,
-    "hypothesis":"Does a spare sixth card keep the last bid competitive? Same Qwen roles, per-seat seeds and prize order. Show the cost of Gold spending the four and explain rollover arithmetic."
+    "id": "five-spare",
+    "asset": "match/five-spare",
+    "after": "five-classic",
+    "impact": 23,
+    "hypothesis": "Does a spare sixth card keep the last bid competitive? Same Qwen roles, per-seat seeds and prize order. Show the cost of Gold spending the four and explain rollover arithmetic."
   },
   {
-    "id":"five-classic",
-    "asset":"match/five-classic",
-    "impact":22,
-    "hypothesis":"A fresh match between two local Qwen seats. Follow how a four changes the score. Five bids exhaust both hands. One local render."
+    "id": "five-classic",
+    "asset": "match/five-classic",
+    "impact": 22,
+    "hypothesis": "A fresh match between two local Qwen seats. Follow how a four changes the score. Five bids exhaust both hands. One local render."
   },
   {
-    "id":"theatre-cards",
-    "asset":"match/orbit-theatre-cards",
-    "impact":21,
-    "after":"theatre-short",
-    "hypothesis":"Deal audience-only location cards. Keep one exchange per round, play the lighting gag without commentary, follow the recorded voice envelope and preserve the vote."
+    "id": "theatre-cards",
+    "asset": "match/orbit-theatre-cards",
+    "impact": 21,
+    "after": "theatre-short",
+    "hypothesis": "Deal audience-only location cards. Keep one exchange per round, play the lighting gag without commentary, follow the recorded voice envelope and preserve the vote."
   },
   {
-    "id":"theatre-short",
-    "asset":"match/orbit-theatre-short",
-    "impact":20,
-    "after":"theatre-full",
-    "hypothesis":"Bring the evasive lighting answer forward. Test a light show during the bluff and reveal vote captions in time with speech. Retain all three rounds and omit exchanges 2, 4, 6."
+    "id": "theatre-short",
+    "asset": "match/orbit-theatre-short",
+    "impact": 20,
+    "after": "theatre-full",
+    "hypothesis": "Bring the evasive lighting answer forward. Test a light show during the bluff and reveal vote captions in time with speech. Retain all three rounds and omit exchanges 2, 4, 6."
   },
   {
-    "id":"theatre-full",
-    "asset":"match/orbit-theatre",
-    "impact":19,
-    "hypothesis":"Test the three-player Spyfall presentation on a second game with seven exchanges and a recorded 2–1 upset. Can the vote make a vague bluff worth watching? Local voice and one render."
+    "id": "theatre-full",
+    "asset": "match/orbit-theatre",
+    "impact": 19,
+    "hypothesis": "Test the three-player Spyfall presentation on a second game with seven exchanges and a recorded 2–1 upset. Can the vote make a vague bluff worth watching? Local voice and one render."
   },
   {
-    "id":"orbit-reveal",
-    "asset":"match/orbit-reveal",
-    "after":"orbit-open",
-    "impact":18,
-    "hypothesis":"Separate the spy's failed guess from the actual location in speech and text. Keep the previous 49.41 seconds unchanged."
+    "id": "orbit-reveal",
+    "asset": "match/orbit-reveal",
+    "after": "orbit-open",
+    "impact": 18,
+    "hypothesis": "Separate the spy's failed guess from the actual location in speech and text. Keep the previous 49.41 seconds unchanged."
   },
   {
-    "id":"orbit-open",
-    "asset":"match/orbit-open",
-    "after":"orbit-hidden",
-    "impact":17,
-    "hypothesis":"Reveal the spy and follow the wrong addressee explicitly. Give the wandering snack a comic return. Compare the full package with the mystery, preserving all six dialogue takes."
+    "id": "orbit-open",
+    "asset": "match/orbit-open",
+    "after": "orbit-hidden",
+    "impact": 17,
+    "hypothesis": "Reveal the spy and follow the wrong addressee explicitly. Give the wandering snack a comic return. Compare the full package with the mystery, preserving all six dialogue takes."
   },
   {
-    "id":"orbit-theatre-dimmer-panel",
-    "asset":"match/orbit-theatre-dimmer-panel",
-    "impact":55,
-    "hypothesis":"Keep three connected exchanges, including Claude's world running and GPT's world out of sync. Compare the exact same audio at the 3D desk."
+    "id": "orbit-theatre-dimmer-panel",
+    "asset": "match/orbit-theatre-dimmer-panel",
+    "impact": 55,
+    "hypothesis": "Keep three connected exchanges, including Claude's world running and GPT's world out of sync. Compare the exact same audio at the 3D desk."
   },
   {
-    "id":"orbit-name",
-    "asset":"match/orbit-name",
-    "after":"orbit-trap",
-    "impact":52,
-    "hypothesis":"Separate Claude's spoken name from the logged target. Let the silent listener react without suggesting GPT broke turn order."
+    "id": "orbit-name",
+    "asset": "match/orbit-name",
+    "after": "orbit-trap",
+    "impact": 52,
+    "hypothesis": "Separate Claude's spoken name from the logged target. Let the silent listener react without suggesting GPT broke turn order."
   },
   {
-    "id":"orbit-interrupt",
-    "asset":"match/orbit-interrupt",
-    "after":"orbit-trap",
-    "impact":51,
-    "hypothesis":"Can a silent false start, shared look and explicit credit make the wrong respondent register before the vote? Same audio and edit."
+    "id": "orbit-interrupt",
+    "asset": "match/orbit-interrupt",
+    "after": "orbit-trap",
+    "impact": 51,
+    "hypothesis": "Can a silent false start, shared look and explicit credit make the wrong respondent register before the vote? Same audio and edit."
   },
   {
-    "id":"orbit-trap",
-    "asset":"match/orbit-trap",
-    "after":"orbit-hidden",
-    "impact":50,
-    "hypothesis":"Hold Claude's trap and the final location through the spoken pauses. Check readability and verify identical audio and dialogue."
+    "id": "orbit-trap",
+    "asset": "match/orbit-trap",
+    "after": "orbit-hidden",
+    "impact": 50,
+    "hypothesis": "Hold Claude's trap and the final location through the spoken pauses. Check readability and verify identical audio and dialogue."
   },
   {
-    "id":"orbit-hidden",
-    "asset":"match/orbit-hidden",
-    "impact":16,
-    "hypothesis":"Can newcomers infer a location and spot a spy from three complete exchanges? Preserve the wrong addressee. Local re-performance of legacy dialogue, one render."
+    "id": "orbit-hidden",
+    "asset": "match/orbit-hidden",
+    "impact": 16,
+    "hypothesis": "Can newcomers infer a location and spot a spy from three complete exchanges? Preserve the wrong addressee. Local re-performance of legacy dialogue, one render."
   },
   {
-    "id":"word-race-cast",
-    "asset":"match/cast",
-    "impact":15,
-    "after":"word-race-callback",
-    "hypothesis":"Does each AI read as a separate competitor? Check the speaker and silent partner at Pillow, Solstice and the last Pond guess. Same sound and board, one local render."
+    "id": "word-race-cast",
+    "asset": "match/cast",
+    "impact": 15,
+    "after": "word-race-callback",
+    "hypothesis": "Does each AI read as a separate competitor? Check the speaker and silent partner at Pillow, Solstice and the last Pond guess. Same sound and board, one local render."
   },
   {
-    "id":"word-race-callback",
-    "asset":"match/callback",
-    "impact":14,
-    "after":"word-race-rally",
-    "hypothesis":"Can a listener explain Blue's miss without reading the tiny board? Name both words after the win. Keep all other turns fixed. One local render."
+    "id": "word-race-callback",
+    "asset": "match/callback",
+    "impact": 14,
+    "after": "word-race-rally",
+    "hypothesis": "Can a listener explain Blue's miss without reading the tiny board? Name both words after the win. Keep all other turns fixed. One local render."
   },
   {
-    "id":"word-race-rally",
-    "asset":"match/rally",
-    "impact":13,
-    "after":"word-race-broadcast",
-    "hypothesis":"Lead with a tied score, then show how to connect two words on turn one. Emphasize turn handoffs and carry each outcome toward the scoreboard. Preserve all guesses in order."
+    "id": "word-race-rally",
+    "asset": "match/rally",
+    "impact": 13,
+    "after": "word-race-broadcast",
+    "hypothesis": "Lead with a tied score, then show how to connect two words on turn one. Emphasize turn handoffs and carry each outcome toward the scoreboard. Preserve all guesses in order."
   },
   {
-    "id":"word-race-broadcast",
-    "asset":"match/broadcast",
-    "impact":12,
-    "hypothesis":"Play the full match as a sports broadcast. Teach through the first clue and keep every guess. Check the comeback, score, all 10 turns and all 19 results. No audience input. Local only, one worker."
+    "id": "word-race-broadcast",
+    "asset": "match/broadcast",
+    "impact": 12,
+    "hypothesis": "Play the full match as a sports broadcast. Teach through the first clue and keep every guess. Check the comeback, score, all 10 turns and all 19 results. No audience input. Local only, one worker."
   },
   {
     "id": "last-tab",

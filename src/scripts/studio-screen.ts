@@ -1,9 +1,11 @@
+import { screeningAudioPath, screeningWave } from './studio-screening-wave.ts';
 import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { screeningOrder, type ScreeningCandidate } from './studio-screening-order.ts';
+import { featured } from './studio-featured.ts';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { coversMovie, independentListening, nextScreeningWindow, screeningEvidence } from './studio-reviews.ts';
+import { coversMovie, independentListening, nextScreeningWindow, screeningEvidence, screeningTicket } from './studio-reviews.ts';
 import assert from 'node:assert/strict';
 
 // Only completed, checksummed public films can be sampled. Never read a private replay lane.
@@ -42,14 +44,12 @@ function candidates() {
             if (review || (process.argv.includes('--visual') && visualReview)) continue;
         }
         // Separate cycle IDs can refer to identical media.
-        const key = createHash('sha256')
-            .update(id + ':' + report.sha256)
-            .digest('hex');
-        const ticket = 'blind-' + key.slice(0, 20);
+        const ticket = screeningTicket(id,report.sha256);
         films.push({
             id,
             ticket,
             seconds: report.seconds,
+            featured: featured.has(report.asset) && existsSync(root + report.asset + '.mp4'),
             source: report.source || id,
             finished: Date.parse(report.finished) || 0,
             interrupted:
@@ -154,6 +154,7 @@ if (process.argv.includes('--watch') || process.argv.includes('--listen')) {
                 hash,
                 draft,
                 next,
+                nextWithAudio: nextScreeningWindow(notes.windows,report.seconds,30),
                 readyToSubmit: !next && independentListening(notes),
             }),
         );
@@ -203,7 +204,7 @@ if (process.argv.includes('--packet')) {
     process.exit(0);
 }
 const stem = resolve(base, hash.slice(0, 12) + '-' + start + '-' + duration);
-const wav = stem + '.wav';
+const wav = screeningAudioPath(stem);
 const frames = stem + '.jpg';
 const ffmpeg = 'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe';
 function extract(options: string[], path: string) {
@@ -214,9 +215,9 @@ function extract(options: string[], path: string) {
         { timeout: 25000, windowsHide: true, maxBuffer: 8000000 },
     );
     if (!data.length) throw Error('Empty sample');
-    writeFileSync(path, data, { flag: 'wx' });
+    writeFileSync(path, path === wav ? screeningWave(data) : data, { flag: 'wx' });
 }
-if (!sheetOnly) extract(['-vn', '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', '-f', 'wav'], wav);
+if (!sheetOnly) extract(['-vn', '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', '-f', 's16le'], wav);
 extract(
     [
         '-an',

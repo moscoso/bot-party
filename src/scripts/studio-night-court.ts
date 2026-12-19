@@ -63,7 +63,8 @@ export function courtEdit(parent: string, wide = false) {
     const game = read('data/games/' + film.source + '.json');
     const event = (seq: number) =>
         game.events.find(
-            (e: { visibility: { scope: string }; seq: number }) => e.visibility.scope === 'public' && e.seq === seq,
+            (e: { visibility: { scope: string }; seq: number }) =>
+                e.visibility.scope === 'public' && e.seq === seq,
         );
     for (const cue of film.timeline) {
         const speech = event(cue.seq);
@@ -159,7 +160,12 @@ export function directCourt(edit: Court, index: number, pcm: Buffer) {
             angle: -0.32 * attack + 0.28 * loss - 0.15 * hear,
             speech: speak + 0.34 * shock,
             smile: 0.014 - 0.058 * loss + 0.096 * victory - 0.04 * hear,
-            inner: Math.max(0.89 * claim, 0.69 * attack, 0.77 * beat(ballot + 0.38, ballot + 1.34), 0.86 * victory),
+            inner: Math.max(
+                0.89 * claim,
+                0.69 * attack,
+                0.77 * beat(ballot + 0.38, ballot + 1.34),
+                0.86 * victory,
+            ),
             outer: Math.max(0.64 * shock, 0.48 * attack, 0.71 * loss * (1 - victory), 0.68 * victory),
             board: ease(actor.at, 0.29),
             flip: ease(reveal - 0.31, 0.62),
@@ -187,7 +193,18 @@ export function directCourt(edit: Court, index: number, pcm: Buffer) {
 
 export function prepareCourt(parent: string, wide = false) {
     const edit = courtEdit(parent, wide);
-    const pcm = ff('-i', root + 'archive/' + parent + '.mp4', '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', '-');
+    const pcm = ff(
+        '-i',
+        root + 'archive/' + parent + '.mp4',
+        '-vn',
+        '-ac',
+        '1',
+        '-ar',
+        '8000',
+        '-f',
+        's16le',
+        '-',
+    );
     const frames = Array.from({ length: Math.ceil(edit.clock * fps) }, (_, i) => directCourt(edit, i, pcm));
     const direction = JSON.stringify({ cast: edit.cast, frames });
     const key = createHash('sha256')
@@ -342,7 +359,13 @@ function subtitles(edit: Court) {
             ballot,
             reveal,
             'Line',
-            external(left) + ' voted for ' + left.name + '     /     ' + external(right) + ' voted for ' + right.name,
+            external(left) +
+                ' voted for ' +
+                left.name +
+                '     /     ' +
+                external(right) +
+                ' voted for ' +
+                right.name,
         );
     } else
         line(
@@ -401,6 +424,224 @@ export function renderCourt(parent: string, output: string) {
         '16',
         '-movflags',
         '+faststart',
+        output + '.mp4',
+    );
+    writeFileSync(output + '.json', JSON.stringify(edit, null, 2));
+}
+
+// Keep the ballot and every other performance fixed. The only new speech is a public reaction.
+const replyVoice = '9494e96283ae102f76900554';
+const original = 'cross-41f6cde4-called';
+const spliceAt = 38.4;
+const extra = 4.8;
+export function replyEdit() {
+    const base = courtEdit(original, true);
+    const voice = read('data/voice/' + replyVoice + '.json');
+    const game = read('data/games/' + base.source + '.json');
+    const event = game.events.find((e: { seq: number }) => e.seq === 123);
+    assert.equal(event.visibility.scope, 'public');
+    assert.equal(event.type, 'player.reacted');
+    assert.equal(event.data.playerId, 'Claude-1');
+    assert.equal(event.data.to, 'GPT-1');
+    assert.equal(event.data.text, voice.text);
+    assert.equal(voice.id, replyVoice);
+    assert.equal(base.timeline.at(-1)?.seq, 118);
+    assert(voice.durationMs / 1000 < extra);
+    const reply = {
+        speaker: event.data.playerId as string,
+        t: spliceAt,
+        duration: voice.durationMs / 1000,
+        offset: 0,
+        words: voice.words as Word[],
+        seq: 123,
+        id: voice.id as string,
+        text: voice.text as string,
+    };
+    const host = (base as Court & { host: { t: number }[] }).host;
+    return {
+        ...base,
+        clock: base.clock + extra,
+        ballotAt: base.ballotAt + extra,
+        host: host.map((h) => ({ ...h, t: h.t + extra })),
+        timeline: [...base.timeline, reply],
+        pickup: { seq: 123, voiceHash: digest('data/voice/' + replyVoice + '.mp3'), at: spliceAt, extra },
+    };
+}
+
+export function renderReply(output: string) {
+    const edit = replyEdit();
+    const prior = read(root + 'cycles/court-41f6cde4-wide/report.json');
+    const movie = root + 'archive/court-41f6cde4-wide.mp4';
+    assert.equal(digest(movie), prior.sha256);
+    const voice = 'data/voice/' + replyVoice + '.mp3';
+    const pcm = ff('-i', voice, '-ar', '8000', '-ac', '1', '-f', 's16le', '-');
+    const cue = edit.timeline.at(-1)!;
+    // Local clock for the new close-up. Both claim boards are already raised.
+    const pickup = {
+        ...edit,
+        cast: edit.cast.map((actor) => ({ ...actor, at: -5 })),
+        timeline: [{ ...cue, t: 0 }],
+    };
+    const frames = Array.from({ length: Math.round(extra * fps) }, (_, i) => {
+        const frame = directCourt(pickup, i, pcm);
+        const [listener, speaker] = frame.actors;
+        const t = i / fps;
+        const stress = Math.exp(-(((t - 3.18) / 0.42) ** 2));
+        const pause = Math.exp(-(((t - 2.38) / 0.34) ** 2));
+        speaker.inner = Math.max(speaker.inner, stress * 0.85);
+        speaker.roll += pause * 0.21;
+        speaker.raise += 0.06 * pause;
+        speaker.lean += 0.15 * stress;
+        listener.lean -= 0.13 * stress;
+        listener.eyes *= 1 - 0.35 * stress;
+        frame.camera = [-0.35, -4.95 + 0.14 * t, 1.65];
+        frame.aim = [0.86, 0, 1.13];
+        return frame;
+    });
+    const direction = JSON.stringify({ cast: edit.cast, frames });
+    const key = createHash('sha256')
+        .update(direction)
+        .update(digest('studio/night-court.py'))
+        .update(digest('studio/discard-stage.py'))
+        .digest('hex')
+        .slice(0, 16);
+    const folder = root + 'night-court/' + key;
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(folder + '/direction.json', direction);
+    const image = (dir: string, i: number) => dir + '/' + String(i).padStart(4, '0') + '.jpg';
+    if (frames.some((_, i) => !existsSync(image(folder, i)))) {
+        execFileSync(
+            'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
+            [
+                '-b',
+                '--factory-startup',
+                '-t',
+                '4',
+                '--python-exit-code',
+                '1',
+                '-P',
+                'studio/night-court.py',
+                '--',
+                folder,
+            ],
+            { timeout: 420000, windowsHide: true, maxBuffer: 16000000 },
+        );
+    }
+    const titles = folder + '/reply.ass';
+    writeFileSync(titles, subtitles(edit));
+    const crop = edit.cast.some((c) => c.dealt) ? '' : 'crop=768:328:0:0,';
+    const split = Math.round(spliceAt * fps);
+    const filters = [
+        '[0:v]split=2[a][b]',
+        '[a]trim=end_frame=' + split + ',setpts=PTS-STARTPTS[first]',
+        '[b]trim=start_frame=' + split + ',setpts=PTS-STARTPTS[last]',
+        '[1:v]setpts=PTS+' +
+            spliceAt +
+            '/TB,' +
+            crop +
+            'scale=960:-2,format=yuv420p,pad=960:576:0:58:0x0f141d,ass=' +
+            titles +
+            ',setsar=1,setpts=PTS-STARTPTS[insert]',
+        '[first][insert][last]concat=n=3:v=1:a=0[video]',
+        '[2:a]asplit=2[c][d]',
+        '[c]atrim=end=' + spliceAt + ',asetpts=PTS-STARTPTS[intro]',
+        '[d]atrim=start=' + spliceAt + ',asetpts=PTS-STARTPTS[ending]',
+        '[3:a]apad,atrim=duration=' + extra + ',asetpts=PTS-STARTPTS[response]',
+        '[intro][response][ending]concat=n=3:v=0:a=1[sound]',
+    ];
+    ff(
+        '-i',
+        movie,
+        '-framerate',
+        '10',
+        '-i',
+        folder + '/%04d.jpg',
+        '-i',
+        root + 'archive/' + original + '.mp4',
+        '-i',
+        voice,
+        '-filter_complex',
+        filters.join(';'),
+        '-map',
+        '[video]',
+        '-map',
+        '[sound]',
+        '-r',
+        '10',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '16',
+        '-c:a',
+        'aac',
+        '-movflags',
+        '+faststart',
+        output + '.mp4',
+    );
+    writeFileSync(output + '.json', JSON.stringify(edit, null, 2));
+}
+
+// The burned-in captions change at 14.53 and 32.62. Cut on the preceding frame boundary.
+export function briskEdit() {
+    const base = replyEdit();
+    const report = read(root + 'cycles/court-reply/report.json');
+    assert.equal(report.sha256, digest(root + 'archive/court-reply.mp4'));
+    const spans = [
+        [0, 14.5],
+        [25.1, 32.6],
+        [38.4, 51],
+    ];
+    const timeline = base.timeline.map((cue, index) => {
+        const [start, end] = spans[Math.max(0, index - 1)];
+        const removed = [0, 0, 10.6, 16.4][index];
+        const words = cue.words.filter((w) => seconds(cue, w) >= start && seconds(cue, w) < end);
+        const last = words.at(-1)!;
+        assert(seconds(cue, last) + (last.endMs - last.startMs) / 1000 <= end);
+        const text = words.map((w) => w.text).join(' ');
+        assert(cue.text.startsWith(text));
+        return { ...cue, words, text, t: cue.t - removed, duration: Math.min(end - cue.t, cue.duration) };
+    });
+    return {
+        ...base,
+        timeline,
+        clock: base.clock - 16.4,
+        ballotAt: base.ballotAt - 16.4,
+        host: base.host.map((h) => ({ ...h, t: h.t - 16.4 })),
+        pickup: { ...base.pickup, at: 22 },
+        mode: 'Condensed public excerpts with staged action and synthetic voices. Host commentary after the vote.',
+        spans,
+        parentHash: report.sha256,
+    };
+}
+
+export function renderBrisk(output: string) {
+    const edit = briskEdit();
+    const filters = edit.spans.flatMap(([start, end], i) => [
+        '[0:v]trim=start=' + start + ':end=' + end + ',setpts=PTS-STARTPTS[v' + i + ']',
+        '[0:a]atrim=start=' + start + ':end=' + end + ',asetpts=PTS-STARTPTS[a' + i + ']',
+    ]);
+    filters.push('[v0][a0][v1][a1][v2][a2]concat=n=3:v=1:a=1[video][sound]');
+    ff(
+        '-i',
+        root + 'archive/court-reply.mp4',
+        '-filter_complex',
+        filters.join(';'),
+        '-map',
+        '[video]',
+        '-map',
+        '[sound]',
+        '-r',
+        '10',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '16',
+        '-c:a',
+        'aac',
         output + '.mp4',
     );
     writeFileSync(output + '.json', JSON.stringify(edit, null, 2));

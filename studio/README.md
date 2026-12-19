@@ -64,6 +64,7 @@ The existing oversight chat can run the following steps without a new automation
 
 1. Run `node src/scripts/studio-screen.ts --pending`. Choose the first anonymous ticket. Incomplete listening drafts come first.
 2. Run `node src/scripts/studio-screen.ts TICKET --listen`. Read the returned draft and use video understanding on the anonymous path. Watch and listen in order. Save the UTF-8 JSON draft after each window. Preserve the ticket and hash. Use ranges such as `["0-10","10-19.8"]` for actual contiguous listening. A draft alone has no effect on the review count.
+   For long episodes, `nextWithAudio` offers up to 30 seconds starting at the first gap. The shorter `next` remains available. Check that the tool returned both audio and frames through the requested endpoint. Record only the intervals actually heard and seen. If the response stops early, resume at that point. Preserve timestamped observations in the draft between sessions. The daily digest distinguishes untouched episodes, partial coverage, incomplete critiques and submitted reviews.
 3. Fill in the reviewer identity, model, prior exposure, strengths and weaknesses with timestamps, recommendations, verdict and limitations. Score on a 1–5 scale where 1 obstructs comprehension, 3 is ordinary and 5 is compelling. Use null for unknowns. Record the sampling rate. Only set heardAudio and sawFrames when directly observed. Transcription and loudness measurements cannot substitute for listening. If interrupted, resume via the same command. Only the independent reviewer should edit the draft.
 4. Run `node src/scripts/studio-screen.ts TICKET --submit`. It checks the current video hash, full coverage and required fields, then creates audiovisual.json without overwriting earlier evidence. It relies on honest reviewer attestation. Run `node src/scripts/studio-digest.ts` and check the report. Use `node src/scripts/studio-facts.ts TICKET` after submitting for a separate factual review.
 
@@ -1087,3 +1088,141 @@ A separate producer recommendation on divide-focus unlocks divide-continuity. Th
 Use node studio/loop.mjs --probe and node studio/loop.mjs while idle. Both branches require the parent reports, matching media and their respective observations. They choose from authored experiments. Review text cannot supply code or paths. Revert playback to discard-gentle or divide-focus to see the earlier versions. The two edits reuse the same game, so transfer to another game remains untested.
 
 The first divide-continuity render is retained as a negative control. It displayed a frozen replay because the 654-frame offset was interpreted in the MP4 stream time base. Its producer finding selects divide-evidence-cut which sets the replay time base to 1/24, masks the remaining booth edge and checks the card area against source frames 48, 71 and 91. Use this corrected version for comparisons. The original fails the first check with mean luma error 19.40 on a 0–255 scale.
+
+### Same Math
+
+The e651915e ballot study compares Claude-1's public reasons at 413 and 638 with outcomes 419 and 644 and the later role reveal. Event 169 is a labeled flashback. Hindsight supplies the joke. Neither knowledge of roles nor a decisive individual vote is implied. The scanner was developed on this game. Treat exports/studio/same-math/scan.json as exploratory.
+
+Inspect pending work with `node studio/loop.mjs --probe`. The running worker consumes the slate. When idle without a worker, use `node studio/loop.mjs` for a cycle. Local voice preparation uses `tts-server/.venv/Scripts/python.exe studio/perform.py same-math` then the same command with same-math-recast. Preserve cached takes for matched audio.
+
+Reject the original open and secret drafts for the garbled event 640 take. The cut pair removes it and remains the rollback. The recast pair changes the voter voice and tests revealing only the chancellor's role early against waiting until the election. Producer preference favors early for comedy and late for surprise. Check the final consonant of underlined, limited voter motion and loss of the office label on the early flip. Independent comparison pending.
+
+### Legacy Spyfall discovery audit
+
+Run `node src/scripts/studio-legacy-echo.ts exports/studio/legacy-echo-v1.json` and `node src/scripts/studio-legacy-audit.ts exports/studio/legacy-audit-v1.json` with fresh output names on repeat. Both preserve prior results. The first freezes the selector hash and source digests alongside all nine rankings, including abstentions. Before reading dialogue, the three games without tracked studio IDs were designated exploratory holdouts. Prior exposure elsewhere is unknown.
+
+The echo rule abstained on 1770492817023 and led with people on 1770575914996 and weirdest on 1771822262399. None surfaced a strong callback. The revised audit was developed after reading them. Six apparent direct address mismatches need manual review. Never substitute the named addressee for the recorded speaker.
+
+Production lead for a local preview: game-1770492817023 turn 3. Establish Claude needs to guess the location. Let Gemini ask about spike tape, have Claude stop scrubbing on stage floor, then play the complaint over the untouched mess. Reveal the correct Theatre guess after the dodge. Staging is invented. Preserve the two recorded lines, omit the mismatched turn 2, and do not claim this question caused the win. The legacy file gives model families only. Compare with the less specific acoustics question from 1770585093236. Test whether the viewer can identify what Claude avoided answering.
+
+### Stage floor acting study
+
+Generate local takes with `tts-server/.venv/Scripts/python.exe studio/perform.py stage-floor`. Run `node src/scripts/studio-stage-floor.ts scrub`, then repeat with listen and tip. Outputs live under exports/studio/stage-floor. The three 16 fps previews use the same audio. Source assertions check the actual question, answer and outcome. Turns 1 and 2 are omitted. Host lines and physical actions are editorial.
+
+Producer review using sampled frames and sound. Scrub (0–20.41s) spoiled stage floor in captions and kept cleaning through the win. Listen (7.6–20.42s) fixed the spoiler but the hand hid behind the head and the shrug continued after the line. Prefer tip (0–20.42s). At 8.5–10.6s the brush stops, Claude straightens then abandons it. At 18.4s Gemini reaches toward the brush as the host asks for the tip. Changes are bundled. No independent preference evidence. The straight stretching arms and fixed wide angle remain conspicuous. Try bent elbows and a reaction closeup before treating this as production acting.
+
+The production worker serves these editions as archive/stage-floor-{scrub,listen,tip}. Manual render outputs stay under stage-floor/. The initial scrub validation failure is preserved as failed-legacy-finish.json. Early manifests default the absent finish flag to false. Worker checks verify transcript, outcome, voice timeline and identical audio against scrub. Dashboard byte-range requests for all three returned HTTP 206.
+
+Blind comparison 009b5991df6ebdb500fdbf2c compares scrub and tip across 0–20.4 seconds. Producer verified packet extraction only. Strict FFmpeg decoding rejected legacy piped WAV sizes. The -pcm-v2.wav cache declares actual sample lengths. All six decoded windows matched fresh 16 kHz mono extracts from their anonymous MP4s. This is a transport check. Independent audience judgments remain pending.
+
+### Listener framing in Spyfall
+
+Use the same stage-floor command with hinge, coverage, medium or dodge. The worker checks identical compressed audio against scrub. Producer review of sampled frames with sound favored dodge over coverage. Coverage hides the stopped brush at 8.5s and clips the head at 9.2s. Medium preserves the brush but puts the spy label over Gemini. Dodge shows the brush, reaction and both chest labels at 8.96s. The reverse at 13s lets Gemini react to the complaint. Compare hinge against dodge at 6–15s. This also changes nameplate layering. No independent preference yet. The arms use projected elbows and still change apparent length. Next test transfer to another exchange before investing further in this rig.
+
+### One Last Guess
+
+second-balcony and second-stagger transfer reaction shots to game-1770585093236 on the complete second-clues soundtrack. Use node studio/loop.mjs --probe and node studio/loop.mjs on a fresh local queue. The worker verifies the public lines, result and identical compressed audio. The camera, selected clue words and celebrations are staging. No ballots or direct accusations were recorded.
+
+Producer screening of second-balcony with sampled frames and sound covered 0–39.13s. At 3s the close shot clips the hat. At 27–29s synchronized cheering feels mechanical. In second-stagger at 27.5s Gemini cheers, Claude half joins at 28.4 and drops the hand at 29.2 before the last chance. Prefer this uneven reaction. The abrupt result still needs a better source game with a recorded challenge. Compare second-clues and second-stagger blind before promotion.
+
+### Only if you are the real Seer
+
+Run node studio/loop.mjs --probe then node studio/loop.mjs with court-41f6cde4-wide available. court-reply inserts public reaction 123 after speech 118 in 41f6cde4. Its 48 new Blender frames use a local speech clock. Preserve the prior movie for the rest. A first attempt to reuse the old image sequence failed because the rig hash changed. See failed-frame-cache.json. court-brisk keeps [0,14.5), [25.1,32.6), [38.4,51) of court-reply. It omits the first-claim theory and later swap qualification. Original speeches, reply and vote remain in relative order. Public comments between them were omitted. The late host line is editorial. No causal attribution for votes.
+
+Producer screening with sampled pictures and sound covered both complete cuts. Prefer the compact version. At 22s the immediate rebuttal makes a better exchange, though the low framing of the hand at 25s and sudden appearance of two outside voters remain weaknesses. The anonymous 26.7s comparison tests argument engagement only. It cannot establish which ending works.
+
+### Why the vote split
+
+court-jury and court-grouped depend on court-brisk. Use node studio/loop.mjs --probe and node studio/loop.mjs in a local studio with the earlier cuts, Blender and cached voices. The 90 new frames stage the simultaneous vote at 26.8s. Both choices appear together. The audio presents the public reasons in editorial order 212 then 211. There is no claim of coordination, a forced tie or a causal effect of a particular remark.
+
+Producer screened jury 26–43.43 and grouped 26.4–41.84 with sound and sampled frames. Prefer the second for its shorter tally and visible 2–2 result. Comparison 22–41.8 tests comprehension and suspense. Its first edition continues beyond the comparison window. The grouped caption requires complete public final ballots, matching model IDs and targets. Only 41f6cde4 qualified in the exploratory five-game scan saved at exports/studio/opposing-ballots.json.
+
+### Observatory acting study
+
+Run node src/scripts/studio-theory.ts --continuous with the local Blender setup and the existing homework-odds and homework-table-faces assets. Use --continuous --edit for assembly from cached exports/studio/encore frames. The 12 fps render supplies a 10s insert in a 24 fps edit. exports/studio/encore/continuous.mp4 compares the old set above the new one, muted and cropped. All three shots preserve public excerpts and the original audio.
+
+The first --observatory --faces variant changed the helmet at the reply and the fins suggested wolf ears. The --encore revision lowered the fins, extended the pointer and continued the set, but the last two frames reverted. A first three-overlay assembly timed out. Sequential assembly and a bounded hold through frame 632 fix the export. swap-continuous-coverage.json records the per-shot comparison. A decoded difference is a check for missing replacements only. It cannot judge identity. The producer verified the final transition with sound at 26.18–26.48. Independent preference remains unknown.
+
+### Missing replies and the stolen mug
+
+Run `node src/scripts/studio-digest.ts` to save ranked public replies and abstentions under exports/studio/reply-scans. These are editorial leads. Event 104 was familiar from a previous cut, so this is a development case. Run `node studio/loop.mjs` per eligible queue item. After swap-continuous, swap-mug restores the reaction, swap-mug-wide changes framing and masks stale text, and swap-mug-fast removes 2.5 to 3 seconds within the reply (half a second total). All use the same cached Blender acting. Compare the first ten seconds with sound. Keep homework-continuous as the rollback.
+
+### Nobody bins blue
+
+The red-count baseline ends before the match result. Run `node studio/loop.mjs` for each eligible item in order. The red-verdict cut adds rounds 4 and 8 from c84d2380. The red-reprise cut marks round 7, restores the second press sound and repeats a public excerpt of 367 at 38.25 seconds. Use the original red-verdict to roll back. Both are staged 6–8 fps previews with synthetic voices. The public claim at 360 motivates the animated discard. The reveal at 767 and outcome at 785 settle the match.
+
+Run `node src/scripts/studio-digest.ts` to save targeted-witness-v1 rankings and abstentions under exports/studio/testimony. This is an editorial search across current-format records. Check the full statement and public outcome before editing. Mentioning a seat can mean defending it, as in 75e58726 event 101. A vote against a speaker need not mean elimination. The development example c84d2380 is not a blind discovery.
+
+### Kitchen insert
+
+The e651915e vote at 419 split by model. The same nominee won unanimously at 469. The kitchen at 23.5–32 seconds dramatizes the public report at 490. Use `node studio/loop.mjs` for eligible kitchen-order and kitchen-plop trials after chefs-partner. The first preserves baseline audio and the second adds three synthetic impacts. The original kitchen-hat attempt failed the timeline check because the older edit used cues. The new edit exposes those cues as a timeline and checks each cited public excerpt. Roll back to chefs-partner for the flat presentation.
+
+Export the excerpt with `ffmpeg -ss 23.5 -i exports/studio/archive/kitchen-plop.mp4 -t 8.5 -c:v libx264 -crf 16 -c:a aac exports/studio/kitchen-preview.mp4`.
+
+### The only no vote
+
+The continuous kitchen preview uses kitchen-plop as the audio and shot baseline. The queue advances through kitchen-diner, kitchen-receipt and kitchen-check with `node studio/loop.mjs`. The middle experiment adds GPT-2’s written public objection at 641 and compares the reports at 509 and 579. The last edit stages the question before the ballot and overlaps the host tally with the written reason. The earlier kitchen-service attempt failed the duration check because the edit log subtracted three seconds instead of four. The corrected log and matching video are kitchen-check. Roll back to kitchen-diner to omit the evidence sequence. The card comparison concerns public reports only.
+
+### Comparing cuts of different lengths
+
+Use `node src/scripts/studio-comparisons.ts --next SESSION` with a fresh UTC session ID. When playback.windowsBySide is present, watch all A windows then all B windows, each to its own end. The anonymous videos use absolute movie time. The individual WAVs and sheets under playback.segments use the matching segment bounds. Use the supplied listening template unchanged except for observations. Its end is for A and endB is for B. Either order may appear. The reverse session swaps the durations along with the films. A producer playback check is never an independent vote.
+
+The kitchen comparison previously stopped at 56 seconds. Both endings now begin at 39.75 seconds and reach the final line. The production check heard both tracks and verified the five decoded PCM segment durations within 0.001 seconds. The older timing has a different manifest key. No independent verdict was transferred.
+
+### One Word Short
+Run `node studio/loop.mjs` for each eligible slate entry after word-perfect with the archived voice assets and word-pond-call available. Compare word-rally and word-ripples. Both retain all 19 guesses from 93535607-2226-497a-b468-5d8397b54e7f and select public dialogue for synthesized delivery. Public turn summaries 190, 263 and 325 list FROG. The reprise adds host commentary, replays clue audio and changes PRISM timing. This comparison cannot isolate those effects. The detector ranks repeated targets within teams. This match informed its design and cannot validate discovery on unseen games.
+### The broken pact
+Run `node src/scripts/studio-pact.ts` followed by `node src/scripts/studio-pact.ts --solo` with archive/seer-count present. The JSON sidecars map the cuts to the original public events from 41f6cde4. Local FFmpeg only.
+
+Producer review with audio and sampled frames. Baseline 0–18 and 38–66.88s. The host explains the cost but delays the callback. In broken-pact (0–30 and 31–40.65s) the direct accusation makes the opening quicker. Reject the 36.5s flashback because reversing 144 and 135 implies a reply. In pact-replay (35–38.84s) the labeled reprise of 135 alone lets Claude-2 contradict herself. Prefer this ending provisionally. Check whether newcomers understand the village could have won without sacrificing the Seer. No independent vote or new character animation.
+
+Run `node src/scripts/studio-hands.ts` after the solo cut with seer-room available. Both 38.89s versions decode to the same PCM MD5 9902e0097bf56b06e56deb945ab3cbea. The new version recuts existing Blender performances. No new poses were rendered.
+
+Producer screening with sound and sampled frames of seer-room 0–1, 12.42–20, 23.4–30.4, 39–48 and 49–55s, then pact-hands 0–4 and 7–38.88s. At 37.5 GPT-2 drops the smile and pulls a hand to the chest. The close view makes the unreturned gesture easier to see. Risk of implying GPT-2 broke the agreement. Claude-2 actually split the votes. Compare unaided recall of who voted for whom. Keep both cuts pending independent screening.
+
+Run `node src/scripts/studio-contact.ts` then repeat with `--votes`. Requires the archived wide pose cache. One 44-frame Blender performance shared between the wide and replay. Producer screening with sampled frames and sound at 9–13 and 36.5–38.88s for pact-contact and 10.9–11.5 and 37–38.88s for pact-choices. The hands meet at 11s and 38s. The contact makes a stronger visual rhyme but suggests unwarranted assent. Prefer the explicitly staged version with both public votes (211, 212) shown over the replay for further testing. Only Claude-1 said “Agreed”. Check attribution before promotion.
+
+### Two wolves high-fiving
+Run `node src/scripts/studio-irony.ts` then `node src/scripts/studio-irony.ts --early`. Existing blind-swap and high-listener-cut supply the pictures and speech. Event 267 supports the audience-only card at 8.7s. Event 143 uses the complete blind-swap delivery at 1.134x after the first assembly clipped the end of “blind”. The late and early reveals share a decoded mono audio hash.
+
+Producer sampled frames with audio from the initial late cut at 8–12 and 16–20s and the revised early reveal at 8–11, 15–19, 25–32 and 38–44.8s. I prefer knowing the wolf when Claude-2 accuses the other players. A first viewer may prefer the final surprise. Prior knowledge contaminates repeat viewing, so record exposure and compare first impressions separately. The listener in the odds insert is Claude-1, which may confuse speaker identification.
+
+### Spread your votes
+Run `node src/scripts/studio-digest.ts` for the public wolf ballot scan and `node src/scripts/studio-spread.ts` for the selected 75e58726 edit. Event 101 was a miss for direct accusations. The denial plus four ballots (130–133) instead supplied a visual joke. The selector located a lead and the producer made the editorial choice. All five games had previous exposure.
+
+Producer sampled frames with sound from swap-ballot 23–37 and 39–48.7s. Rejected a 42s assembly with invalid hold timing. Checked revised opening and 17–24.48s, then final 0–1 and 16–24.43s. The matching names under “Spread your votes” at 18.5s work before the host speaks. The short version sacrifices GPT-2’s actual rebuttal. Preserve the longer version for strategic context.
+
+### Three votes gone wrong
+Run `node src/scripts/studio-digest.ts` to archive ranked public advice, abstentions and source hashes in advice/. Run `node src/scripts/studio-advice-reel.ts` for the 23s compilation. The detector scans complete public ballots. The producer chose three existing clips and their ranges. A full event match alone cannot establish that the rendered excerpt retained the line. The short crossfire cut omitted Gemini’s request. Use opening-retort instead. All five matches were previously seen.
+
+Producer sampled frames with sound. Rejected a long freeze caused by changing frame rate after trimming. Move fps before trim and verify decoded audio and video lengths. At 0–10 and 10–19.75 in vote-advice the third scene clipped a word. At 0–3 and 11–23.16 in three-votes the recovered speech still had stale captions. Rechecked the final third scene at 12.3–22.95 in three-reversals. The second punchline is clearest. The tie requires reading the vote labels quickly. Different games and presentation styles, synthetic voices and staged acting. No independent verdict.
+
+### Local word association research
+Run `node_modules/.bin/tsx.cmd src/scripts/studio-local-play.ts 72616` with a fresh seed, the local Qwen2.5 1.5B Instruct weights, CUDA and the TTS Python environment. The one-shot process takes the worker lock. No network or paid inference. Four stateless roles share the same model. Each side selects a single target, supplies a legal clue, then an isolated guesser sees only the clue and available words. This variant has no bonus guesses, context memory or conversation. The first alphabetic answer token is used for the clue. Mechanical checks cannot ensure a meaningful association or even a dictionary word. Do not publish as frontier competition.
+
+Seed 72613 stopped on invalid guesses. Seed 72614 used constrained guessing but failed to supply a legal clue after eleven turns. Seed 72615 separated constrained target selection from free clue generation. Run `node_modules/.bin/tsx.cmd src/scripts/studio-audit-local.ts 72615` to replay it, then `node src/scripts/studio-digest.ts`. The frozen repeated-target detector ranked six leads before transcript inspection. ROPE had five attempts but the final clue SARANACK was opaque. PEARL was guessed on SPIRIT after three failed attempts. This inspired studio-delayed.ts after inspection. That second selector has no held-out validation yet. The coincidence does not show memory. No voices or video were generated for this game.
+
+### Local race cuts
+Use `node src/scripts/studio-payoff.ts 72615 --echo` and repeat with 72616. The renderer selects the first delayed hit or a target with at least three attempts and keeps all subsequent turns. The score includes earlier turns. Only viewers see both targets. Development previews use tones without voices. The archived race baseline had ambiguous wording when a wrong target still scored. The corrected story cut names the side and replays earlier clues. Producer screened sampled frames and sound from the baseline at 15–25s, PEARL previews at 0–9 and 16.5–23.5s, TRACK preview at 25–34.72s and final exports at 18–22s and 32–34.7s respectively. The callbacks read clearly but the beeps become repetitive. No independent verdict.
+
+Seeds 72616 and 72617 were generated after freezing the delayed selector. Both audits verified the two recorded empty delayed rankings. TRACK was missed six times and BUTTON was guessed on the intended turn. No new positive case yet. PEARL remains the development example. No claim of memory or deliberate strategy.
+
+### Local race commentary
+Run `tts-server/.venv/Scripts/python.exe studio/perform.py race-host` with local CustomVoice weights and an idle worker, then `node src/scripts/studio-race-host.ts` and `node src/scripts/studio-race-host.ts --paced`. The latter registers both films and their controls. Check commentary against the archived game before changing seeds. Lines in studio/race-host.json are added host writing, never attributed to the competitors.
+
+Producer listened throughout both initial mixes with sampled pictures. The PEARL reaction at 18.3s ties the old target to the new clue. TRACK initially announced Guard just ahead of the picture and crowded the last word of the score call. Rechecked TRACK 0–3s and 26.4–36.24s, PEARL 24–29.74s in the revised exports. The 1.5s added hold lets each host finish at natural speed. The audio comparisons include both reduced tone volume and host speech, so a preference cannot isolate the contribution of the writing alone.
+
+### Automatic local production
+Run `node src/scripts/studio-local-cycle.ts 72621` with a new seed and the offline prerequisites above. It plays one game, validates the replay and frozen rankings, prefers a delayed hit, otherwise requires three attempts, renders eligible footage and registers it for screening. Repeat a completed seed to recheck without inference. Incomplete games are retained and require a different seed. The final clue retry restricts model decoding to legal words and records those rounds. No new scheduler. Refresh the digest with `node src/scripts/studio-digest.ts`.
+
+72618 failed on illegal clues before the fallback change. 72619 abstained. 72620 yielded a delayed hit on BEAM after TORCH, SHEET and LAMP. Neither completed match needed constrained clue fallback. The 72620 run completed without a producer choosing the episode. Reviewed 15–24 and 46–53.48 seconds with sampled frames and audio. The BEAM replay and one-word finish read well, but the 25 seconds between them need a second story. SKINACE illustrates that a mechanically valid clue can still be dubious. One positive case cannot estimate general precision. The stateless guesser cannot establish memory. Independent screening pending.
+
+### Wrong guess, winning clue
+For a selected self-play cut, `node src/scripts/studio-local-cycle.ts 72620` checks whether a neutral guess later served as the winning clue for the same team and target. Reuse the offline voice prerequisites above. The command generates scripted commentary and two matched cuts only on qualifying stories. It registers both for blind audio comparison. Run `node src/scripts/studio-digest.ts` to refresh reporting. No additional schedule.
+
+This is a development example identified by the producer. Events 17 and 23 supply the evidence. The stateless model did not see its earlier guesses. Do not infer learning or deliberate reuse. Producer sampled the original at 30–39s and the previously inspected ending. Listened throughout the 27.45s shorter assembly with sampled frames and reviewed the recap at 6.5–8 and 21.5–27.43s. Prefer the earlier SKULL to HAT reminder over the unrelated gift count. The bottom “no point” label still requires distinguishing earlier from current play. The opening assumes viewers understand the board. Independent screening and unseen positive validation pending.
+
+### Frozen winning clue trial 72621
+From the repo root use node_modules/.bin/tsx.cmd src/scripts/studio-audit-local.ts 72621 to reproduce the replay check. Original run used node_modules/.bin/tsx.cmd src/scripts/studio-local-play.ts 72621 then node src/scripts/studio-local-cycle.ts 72621 and node src/scripts/studio-digest.ts. Use a fresh seed for new games. Keep exports/studio/local-play/72621/plan.json and ranking.json together. The frozen winning clue selector abstained on this 18-turn local Qwen game (72 calls, 8093 tokens). Six retry leads, one delayed hit. No positive transfer yet for winning clues.
+
+Producer sampled frames with sound at 0–21.2 and 28–40 seconds in archive/local-72621-story.mp4. CAMEL at event 8 scores after two earlier misses, but the teammates scored on both misses too. FINALLY at 18.7s misses the irony. The stronger second payoff is cross-team. Red tried three times for RAIN (3/5/7), then Blue gave Red RAIN at 14 while trying for GRAPE, tying at three remaining. Try a separate opponent-gift detector and test whether following the scoreboard reversal beats the isolated CAMEL joke. Development evidence only. The guesser saw no history.

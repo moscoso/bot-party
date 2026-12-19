@@ -1,0 +1,33 @@
+{
+    "source": "e651915e-2fe0-48e9-915a-2b82c0792d62",
+    "seed": 82931,
+    "voices": {
+        "Claude-1": [
+            "ryan",
+            "Native American English, precise enunciation. An overconfident statistician. No added sounds."
+        ]
+    },
+    "lines": [
+        [
+            "Claude-1",
+            "Same pairing that gave us red. Same math: at least one Fascist here.",
+            0.25,
+            "Pointedly certain. Stress same math.",
+            413
+        ],
+        [
+            "Claude-1",
+            "Cleanest record besides mine. Claude Three, those cards had better add up.",
+            0.22,
+            "Start with satisfaction and finish with a stern warning.",
+            638
+        ],
+        [
+            "Claude-1",
+            "Noted, filed, underlined.",
+            0.25,
+            "Deliberate and self-satisfied.",
+            169
+        ]
+    ]
+}

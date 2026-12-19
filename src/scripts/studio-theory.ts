@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import { ff } from './studio-claims.ts';
 
 const root = 'exports/studio/';
-const folder = root + 'theory';
+const continuous = process.argv.includes('--continuous');
+const encore = continuous || process.argv.includes('--encore');
+const observatory = encore || process.argv.includes('--observatory');
+const folder = root + (encore ? 'encore' : observatory ? 'observatory' : 'theory');
 mkdirSync(folder, { recursive: true });
 const base = root + 'archive/homework-odds';
 const read = (file: string) => JSON.parse(readFileSync(file + '.json', 'utf8'));
@@ -31,8 +34,16 @@ interface Frame {
     claude: Actor;
 }
 const original: Frame[] = read(root + 'homework/acting');
-const frames = original.slice(0, 86).map((frame) => {
+const frames = original.slice(0, encore ? 120 : 86).map((frame) => {
     const t = frame.time;
+    if (encore && t >= 86 / 12) {
+        return {
+            ...frame,
+            observatory: true,
+            encore: true,
+            theory: { eye: [-2.1, -3.72, 1.54], aim: [-2.28, 0, 1.29], lit: [true, true] },
+        };
+    }
     const ease = (start: number, length = 0.26) => {
         const x = Math.max(0, Math.min(1, (t - start) / length));
         return x * x * (3 - 2 * x);
@@ -48,6 +59,8 @@ const frames = original.slice(0, 86).map((frame) => {
     const aim = close ? [-0.76, -1.14, 0.5] : reaction ? [-1.51, -0.37, 0.94] : [-0.76, -0.45, 0.93];
     return {
         ...frame,
+        ...(encore ? { encore } : {}),
+        ...(observatory ? { observatory } : {}),
         theory: { eye, aim, lit: [t >= 1.72, t >= 2.07] },
         red: {
             ...frame.red,
@@ -57,8 +70,11 @@ const frames = original.slice(0, 86).map((frame) => {
             pride: 0.53 * accuse,
             lean: 0.86 * raise,
             indicate: raise,
-            destination: [-0.22 + 0.38 * accuse, -1.06, 0.91 + 0.18 * accuse],
-            angle: 0.64 * (1 - accuse),
+            ...(encore ? { extend: accuse * raise } : {}),
+            destination: encore
+                ? [-0.22 + 0.22 * accuse, -1.06, 0.91 - 0.08 * accuse]
+                : [-0.22 + 0.38 * accuse, -1.06, 0.91 + 0.18 * accuse],
+            angle: 0.64 * (1 - accuse) - (encore ? 0.035 * accuse : 0),
         },
         blue: {
             ...frame.blue,
@@ -81,7 +97,7 @@ const frames = original.slice(0, 86).map((frame) => {
         },
     };
 });
-assert.equal(frames.length, 86);
+assert.equal(frames.length, encore ? 120 : 86);
 if (!process.argv.includes('--edit')) {
     const lock = root + 'worker.lock';
     writeFileSync(lock, String(process.pid), { flag: 'wx' });
@@ -89,18 +105,29 @@ if (!process.argv.includes('--edit')) {
         writeFileSync(folder + '/acting.json', JSON.stringify(frames));
         execFileSync(
             'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
-            ['-b', '--factory-startup', '--python-exit-code', '1', '--python', 'studio/echo-stage.py', '--', folder],
-            { timeout: 300000, windowsHide: true, maxBuffer: 6000000 },
+            [
+                '-b',
+                '--factory-startup',
+                '--python-exit-code',
+                '1',
+                '--python',
+                'studio/echo-stage.py',
+                '--',
+                folder,
+            ],
+            { timeout: 480000, windowsHide: true, maxBuffer: 6000000 },
         );
     } finally {
         if (readFileSync(lock, 'utf8') === String(process.pid)) unlinkSync(lock);
     }
 }
 
-const output = root + 'archive/homework-table';
+const output =
+    root +
+    (encore ? 'archive/homework-encore' : observatory ? 'archive/homework-observatory' : 'archive/homework-table');
 const shot = 'fps=24,crop=600:242:0:30,scale=960:380,setsar=1';
-const revised = process.argv.includes('--faces');
-const path = output + (revised ? '-faces' : '');
+const revised = encore || process.argv.includes('--faces');
+const path = continuous ? root + 'archive/homework-continuous' : output + (revised ? '-faces' : '');
 const filters = revised
     ? [
           '[1:v]split=2[reaction][copy]',
@@ -114,6 +141,23 @@ const filters = revised
           '[1:v]' + shot + ',setpts=PTS-STARTPTS+393/24/TB[wide]',
           '[0:v][wide]overlay=eof_action=pass:enable=between(n\\,393\\,564)[out]',
       ];
+if (encore) {
+    // One time-ordered overlay avoids buffering three synchronized streams.
+    const credit = filters[3].split(',setpts=')[0];
+    filters.splice(
+        0,
+        filters.length,
+        '[1:v]split=3[first][second][third]',
+        '[first]trim=end_frame=58,crop=600:242:0:30,scale=960:380,setsar=1,format=yuva420p,pad=960:416:0:0:black@0[wide]',
+        '[second]trim=start_frame=58:end_frame=86,setpts=PTS-STARTPTS,crop=448:184:0:36,scale=960:380,setsar=1,pad=960:416:0:0:color=0x080e20[combined]',
+        credit + ',format=yuva420p[reaction]',
+        '[third]trim=start_frame=86,setpts=PTS-STARTPTS,crop=600:280:0:10,scale=960:380,setsar=1,format=yuva420p,pad=960:416:0:0:black@0[reply]',
+        '[wide][reaction][reply]concat=n=3:v=1:a=0,fps=24,setpts=PTS-STARTPTS+393/24/TB[scene]',
+        continuous
+            ? '[0:v][scene]overlay=eof_action=repeat:enable=between(n\\,393\\,632)[out]'
+            : '[0:v][scene]overlay=eof_action=pass[out]',
+    );
+}
 ff(
     '-i',
     base + '.mp4',
@@ -121,6 +165,7 @@ ff(
     '12',
     '-i',
     folder + '/%04d.jpg',
+    ...(encore ? ['-filter_complex_threads', '2'] : []),
     '-filter_complex',
     filters.join(';'),
     '-map',
@@ -131,6 +176,7 @@ ff(
     'copy',
     '-c:v',
     'libx264',
+    ...(encore ? ['-threads', '4', '-preset', 'veryfast'] : []),
     '-crf',
     '16',
     path + '.mp4',
@@ -146,7 +192,9 @@ writeFileSync(
                 revised,
                 start: film.insert,
                 fps: 12,
-                count: 86,
+                count: frames.length,
+                ...(continuous ? { holdThroughFrame: 632 } : {}),
+                ...(encore ? { design: 'observatory continuous', pointer: 'telescoping' } : {}),
                 mode: 'Staged theory tokens. The two wolves are a public hypothesis, not a reveal.',
             },
         },
@@ -160,7 +208,7 @@ if (revised) {
         '-ss',
         String(film.insert),
         '-i',
-        base + '.mp4',
+        observatory ? root + 'archive/homework-table-faces.mp4' : base + '.mp4',
         '-ss',
         String(film.insert),
         '-i',
@@ -171,8 +219,16 @@ if (revised) {
         '[out]',
         '-an',
         '-t',
-        '7.16',
-        folder + '/comparison.mp4',
+        encore ? '10' : '7.16',
+        folder + (continuous ? '/continuous.mp4' : '/comparison.mp4'),
     );
-    registerPreview('homework-table-faces');
+    registerPreview(
+        continuous
+            ? 'homework-continuous'
+            : encore
+              ? 'homework-encore-faces'
+              : observatory
+                ? 'homework-observatory-faces'
+                : 'homework-table-faces',
+    );
 }

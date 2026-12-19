@@ -6,6 +6,7 @@ export interface ScreeningCandidate {
     source: string;
     finished: number;
     interrupted: boolean;
+    featured?: boolean;
 }
 
 // Shuffle first so equal-time variants and the older pool have no filename bias.
@@ -18,7 +19,9 @@ export function screeningOrder<T extends ScreeningCandidate>(films: T[], draw: (
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     const queue = shuffled.filter((f) => f.interrupted);
-    const waiting = shuffled.filter((f) => !f.interrupted);
+    const fresh = shuffled.filter((f) => !f.interrupted);
+    queue.push(...fresh.filter(f => f.featured).sort((a,b) => b.finished-a.finished));
+    const waiting = fresh.filter(f => !f.featured);
     const newest = waiting.slice().sort((a, b) => b.finished - a.finished);
     const seen = new Set<string>();
     const recent = new Set<T>();

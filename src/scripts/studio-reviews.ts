@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 interface Production {
     asset: string;
@@ -7,9 +8,32 @@ interface Production {
     seconds: number;
 }
 
+export function screeningTicket(id:string, hash:string) {
+    return 'blind-'+createHash('sha256').update(id+':'+hash).digest('hex').slice(0,20);
+}
+
+// Only describe recorded progress. A partial draft never becomes a verdict.
+export function listeningProgress(root:string, id:string, production:Production) {
+    const ticket = screeningTicket(id,production.sha256);
+    const file = join(root,'screenings',ticket,'listening-draft.json');
+    if (!existsSync(file)) return 'Independent listening not started';
+    try {
+        const notes = JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
+        if (notes?.ticket!==ticket || notes.hash!==production.sha256 ||
+            notes.role!=='independent' || !Array.isArray(notes.windows)) return 'Listening draft mismatch';
+        const next = nextScreeningWindow(notes.windows,production.seconds);
+        if (!next) return independentListening(notes) ? 'Verdict awaiting submission' : 'Coverage logged, critique incomplete';
+        if (!next.start) return 'Listening draft open, no opening coverage logged';
+        return 'Listening draft covers first '+next.start.toFixed(1)+'s of '+production.seconds.toFixed(1)+'s';
+    } catch {
+        return 'Listening draft unreadable';
+    }
+}
+
 // Coverage is a claim by the reviewer. Check its arithmetic without treating it as proof of listening.
-export function nextScreeningWindow(windows: unknown, seconds: number) {
+export function nextScreeningWindow(windows: unknown, seconds: number, maxSeconds=10) {
     if (!Number.isFinite(seconds) || seconds <= 0) throw Error('Invalid running time');
+    if (!(maxSeconds>0 && maxSeconds<=30)) throw Error('Listening windows must be at most 30 seconds');
     const ranges: [number, number][] = [];
     for (const window of Array.isArray(windows) ? windows : []) {
         if (typeof window !== 'string') continue;
@@ -21,11 +45,11 @@ export function nextScreeningWindow(windows: unknown, seconds: number) {
     }
     let covered = 0;
     for (const [start, end] of ranges.sort((a, b) => a[0] - b[0])) {
-        if (start > covered + 0.01) return { start: covered, end: Math.min(start, covered + 10) };
+        if (start > covered + 0.01) return { start: covered, end: Math.min(start, covered + maxSeconds) };
         covered = Math.max(covered, end);
     }
     if (covered > 0 && covered >= seconds - 0.1) return null;
-    return { start: covered, end: Math.min(seconds, covered + 10) };
+    return { start: covered, end: Math.min(seconds, covered + maxSeconds) };
 }
 
 export function coversMovie(windows: unknown, seconds: number) {

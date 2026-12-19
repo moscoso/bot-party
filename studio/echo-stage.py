@@ -45,6 +45,20 @@ if frames[0].get("voters"):
 if jury:
     left_paint = surface("Jade enamel",(.015,.59,.42),.46)
     coral = surface("Vermilion",(.87,.05,.075),.44)
+discard_round = frames[0].get("discard_round")
+if discard_round:
+    coral = surface("Cobalt", (.03,.21,.81),.38)
+    if discard_round == "partners":
+        left_paint = surface("Vermilion",(.87,.05,.075),.44)
+    if discard_round == 8:
+        left_paint = surface("Pearl",(.88,.79,.63),.45)
+model_ballot = frames[0].get("model_ballot")
+if model_ballot:
+    left_paint = surface("Pearl",(.88,.79,.63),.45)
+kitchen = frames[0].get("kitchen")
+if kitchen:
+    left_paint = surface("Clementine", (.97,.29,.035), .32)
+    coral = surface("Lagoon", (.014,.48,.64), .37)
 ballot = "ballot" in frames[0]
 if ballot:
     before_blue = set(scene.objects)
@@ -56,7 +70,9 @@ red = rig["Seat"](0.76, coral, rig["amber"])
 single_button = frames[0].get("single_button", False)
 if jury:
     buttons = {}
-    for seat in ((red,) if single_button else (blue,red)):
+    president = blue if discard_round == 8 else red
+    seats = (president,) if single_button else (blue,red)
+    for seat in (() if discard_round == 4 else seats):
         x = seat.x+seat.side*.31
         block((x,-.86,.086),(.61,.45,.17),navy,.05)
         block((x,-.86,.18),(.55,.4,.046),rig["steel"],.022)
@@ -66,6 +82,26 @@ if jury:
         block((side*.56,0,0),(.17,.56,.45),left_paint,.08,blue.head)
         block((side*.49,0,.29),(.09,.19,.48),rig["steel"],.04,blue.head)
     block((0,0,.5),(1.04,.19,.085),left_paint,.04,blue.head)
+if discard_round:
+    for side in (-1,1):
+        block((side*.49,.02,.28),(.085,.28,.39),rig["brass"],.04,red.head)
+    if discard_round == "partners":
+        block((0,-.28,.34),(1.07,.48,.075),left_paint,.035,blue.head)
+        block((0,-.52,.34),(.79,.018,.019),rig["amber"],.008,blue.head)
+        for side in (-1,1):
+            block((side*.51,0,0),(.12,.33,.34),left_paint,.05,blue.head)
+    elif discard_round == 8:
+        block((0,-.31,.34),(1.1,.47,.085),left_paint,.035,blue.head)
+    else:
+        card = block((0,0,0),(.34,.045,.48),surface("Liberal blue",(.005,.14,.97),.15),.02)
+        for z in (-.19,.19):
+            block((0,-.024,z),(.27,.008,.018),ice,.003,card)
+if model_ballot:
+    for side in (-1,1):
+        block((side*.56,0,0),(.17,.56,.45),left_paint,.08,blue.head)
+        block((side*.49,0,.29),(.09,.19,.48),rig["steel"],.04,blue.head)
+    block((0,0,.5),(1.04,.19,.085),left_paint,.04,blue.head)
+    block((0,-.31,.34),(1.1,.47,.085),left_paint,.035,blue.head)
 if claims:
     # Props express public claims, never a second physical role card.
     paddles = {}
@@ -77,7 +113,7 @@ if claims:
         block((0,-.044,.42),(.51,.026,.215),navy,.012,pivot)
         bpy = rig["bpy"]
         letters = bpy.data.curves.new("Claim", "FONT")
-        letters.body = "SEER"
+        letters.body = model_ballot["left" if seat is blue else "right"] if model_ballot else "SEER"
         letters.size = .163
         letters.align_x = "CENTER"
         letters.align_y = "CENTER"
@@ -113,7 +149,9 @@ if interview:
     block((0,0,.855),(.204,.215,.25),rig["black"],.09,stand)
     for row in range(5):
         block((0,-.109,.79+.031*row),(.135,.012,.009),rig["steel"],.004,stand)
-if not embedded:
+if kitchen:
+    plate = runpy.run_path("studio/kitchen.py")["build"](rig,blue,red)
+elif not embedded:
     block((0, -1.6, 0), (9, 4, 0.04), navy)
     for x in range(-5, 6):
         block((x*0.52, 1.27, 1.0), (0.50, 0.3, 4), navy, 0.1)
@@ -142,6 +180,9 @@ if frames[0].get("voters"):
         block((side*.36,0,.42),(.14,.32,.25),coral,.05,red.head)
     blue.head.scale = (.9,1,1.04)
     red.body.scale.x = .86
+
+if "point" in frames[0]["blue"] and "claude" not in frames[0]:
+    pointer = block((0,0,0), (.32,.072,.075), rig["steel"], .03)
 
 if "claude" in frames[0]:
     copper = surface("Burnished copper", (0.95,0.26,0.04), 0.52)
@@ -263,9 +304,10 @@ def act(seat, t, cue, press=0):
             amount = cue["indicate"]
             hand.location = hand.location.lerp(Vector(cue["destination"]), amount)
             hand.rotation_euler = (0,0,0)
-            pointer.scale.x = max(.01, amount)
+            extension = cue.get("extend", 0) * 1.13
+            pointer.scale.x = max(.01, amount) + extension/.32
             pointer.rotation_euler.y = -cue["angle"]
-            pointer.location = hand.location + pointer.rotation_euler.to_matrix() @ Vector((-.12-.15*amount,-.06,0))
+            pointer.location = hand.location + pointer.rotation_euler.to_matrix() @ Vector((-.12-.15*amount-extension/2,-.06,0))
         if sign == direction and "grip_sign" in cue:
             # Wrist follows the axle through a half turn.
             hand.location = hand.location.lerp(Vector((.22,-.72,1.06)),cue["grip_sign"])
@@ -287,10 +329,15 @@ def pose_pair(frame):
 if ballot:
     sign_hinge = runpy.run_path("studio/ballot-stage.py")["build_sign"](rig)
 if "theory" in frames[0]:
-    light_theory = runpy.run_path("studio/theory-stage.py")["build_theory"](block, surface, navy)
+    if "mug" in frames[0]:
+        mug = runpy.run_path("studio/observatory.py")["build_mug"](rig)
+    else:
+        light_theory = runpy.run_path("studio/theory-stage.py")["build_theory"](block, surface, navy)
     red.head.scale = (1.04,1,.91)
     blue.head.scale = (.89,1,1.07)
     blue.body.scale.x = .84
+    if frames[0].get("observatory"):
+        runpy.run_path("studio/observatory.py")["dress"](rig, claude, blue, red, frames[0].get("encore", False))
 
 for index, frame in enumerate([] if embedded else frames):
     if Path("exports/studio/STOP").exists():
@@ -304,7 +351,7 @@ for index, frame in enumerate([] if embedded else frames):
     pose_pair(frame)
     if single_button:
         # A confirmation light follows the president's physical button press.
-        buttons[red.side].data.materials[0] = ice if frame["press"] > .7 else rig["amber"]
+        buttons[president.side].data.materials[0] = ice if frame["press"] > .7 else rig["amber"]
     if "claude" in frame:
         act(claude, frame["time"], frame["claude"])
     camera.location = (0,-4.6,1.48)
@@ -314,9 +361,29 @@ for index, frame in enumerate([] if embedded else frames):
     aim(camera,(frame.get("center",0),0,1.09+frame.get("headroom",0)))
     if "theory" in frame:
         cue = frame["theory"]
-        light_theory(cue)
+        if "mug" in frame:
+            mug.location = frame["mug"]
+            pointer.hide_render = True
+            # The witness has just taken the mug. Keep the palm on the lip
+            # through the pull, then move back to the recorded gesture.
+            _, shoulder, upper, elbow, lower, hand = blue.arms[0]
+            contact = Vector(mug.location) + Vector((0,.15,.53))
+            hand.location = hand.location.lerp(contact, frame["grip"])
+            elbow.location = (hand.location+shoulder.location)/2 + Vector((-.14,0,-.14))
+            segment(upper,shoulder.location,elbow.location)
+            segment(lower,elbow.location,hand.location)
+        else:
+            light_theory(cue)
         camera.location = cue["eye"]
         aim(camera, cue["aim"])
+    if discard_round == 4:
+        card.location = frame["card"]
+        card.rotation_euler.x = frame["tilt"]
+    if kitchen:
+        plate(frame["produce"])
+    if "bench" in frame:
+        camera.location = frame["bench"]["eye"]
+        aim(camera, frame["bench"]["aim"])
     if ballot:
         sign_hinge.rotation_euler.x = frame["ballot"]["angle"]
     scene.render.filepath = str((folder/f"{index:04d}.jpg").resolve())

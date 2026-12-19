@@ -1,0 +1,21 @@
+{
+    "seed": 72618,
+    "voices": {"Host": ["ryan", "American sports commentator, intimate and conversational, crisp fast delivery, dry wit."]},
+    "lines": [
+        ["Host", "Blue wants pearl. Volcano? Still a blue word. That counts!", 0, "Start focused, surprise on volcano, then amused."],
+        ["Host", "Ocean. Pocket. We're getting further away.", 0, "Deadpan. Separate the words."],
+        ["Host", "Three tries. Two points. Still no pearl.", 0, "Incredulous, then pause."],
+        ["Host", "Now they want ghost.", 0, "Quiet anticipation."],
+        ["Host", "Oh, NOW you find pearl!", 0, "Delighted, almost laughing. Punch now."],
+        ["Host", "Red needs one. Blue can't touch the assassin.", 0, "Build suspense quickly."],
+        ["Host", "Lily! That's the assassin. Red wins.", 0, "Quick and decisive."],
+        ["Host", "Red wants track. Guard scores anyway.", 0, "Quick and light."],
+        ["Host", "Scroll? That's two points without hitting the target.", 0, "Dry disbelief."],
+        ["Host", "Careful. Maze belongs to Blue.", 0, "Urgent."],
+        ["Host", "Coral too. Red's scoring for both teams.", 0, "Enjoy the absurdity."],
+        ["Host", "Five tries. Still no track.", 0, "Terse and dry."],
+        ["Host", "Blue misses eagle.", 0, "Tight and quick."],
+        ["Host", "Red finds it for them!", 0, "Laugh with surprise."],
+        ["Host", "Blue wins. Three points courtesy of Red.", 0, "Fast with a wry smile."]
+    ]
+}

@@ -1,3 +1,5 @@
+import {blocTrials} from '../src/scripts/studio-bloc.ts';
+import {partnersTrials} from '../src/scripts/studio-partners-reveal.ts';
 import { singleCardTrials } from '../src/scripts/studio-bin.ts';
 import { continuityTrials } from '../src/scripts/studio-chamber.ts';
 import { spectrumTrials } from '../src/scripts/studio-spectrum.ts';
@@ -33,6 +35,7 @@ import { retakeTrials } from '../src/scripts/studio-retake.ts';
 
 export function pending(root = 'exports/studio') {
 	const trials = dissentTrials();
+    trials.push(...partnersTrials(root),...blocTrials(root));
     trials.push(...ticketTrials(root));
     trials.push(...crossTrials(line));
     trials.push(...courtTrials(root),...reversalTrials(root));

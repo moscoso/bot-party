@@ -1,3 +1,4 @@
+import { screeningAudioPath } from './studio-screening-wave.ts';
 import { createHash, randomInt } from 'node:crypto';
 import { existsSync, readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 const root = 'exports/studio';
 interface Pair {
+    secondDuration?: number;
     requiresAudio?: boolean;
     ids: [string, string];
     start: number;
@@ -13,6 +15,292 @@ interface Pair {
     question: string;
 }
 const pairs: Pair[] = [
+    {
+        ids: ['word-large', 'word-reprise'],
+        start: 123.5,
+        duration: 12,
+        secondDuration: 15.4,
+        requiresAudio: true,
+        question: 'Which clue is in play? What did you expect the guesser to pick, and when did you feel lost?',
+    },
+    {
+        ids: ['word-contact', 'word-large'],
+        start: 46,
+        duration: 9,
+        question: 'Can you read the available words and still follow the players? Which word did the guesser choose?',
+    },
+    {
+        ids: ['word-broadcast','word-contact'],
+        start: 130,
+        duration: 10,
+        requiresAudio: true,
+        question: 'When do you know whether Blue has won? Which version shows the partners reacting to the decision?',
+    },
+    {
+        ids: ['overalls-challenge', 'overalls-continuous'],
+        start: 138,
+        duration: 11,
+        requiresAudio: true,
+        question: 'Who claims to have looked at a card and who says they took it? Which edit makes this easier to tell?',
+    },
+    {
+        ids: ['overalls-challenge', 'overalls-claims'],
+        start: 138,
+        duration: 11,
+        requiresAudio: true,
+        question: 'What two claims does Claude connect, and does either performance clarify the connection?',
+    },
+    {
+        ids: ['overalls-shared', 'overalls-challenge'],
+        start: 189,
+        duration: 8,
+        requiresAudio: true,
+        question: 'How does Gemini take the accusation? Does either version make the verdict feel predetermined?',
+    },
+    {
+        ids: ['split-acting', 'split-challenge'],
+        start: 86,
+        duration: 8,
+        requiresAudio: true,
+        question: 'What do you think Claude-1 is doing while GPT-1 speaks? Which version leaves room for doubt?',
+    },
+    {
+        ids: ['split-verdict', 'split-acting'],
+        start: 195,
+        duration: 25.8,
+        requiresAudio: true,
+        question: 'Who disagreed about the vote? What did the winning team lose? Which reactions made that clearer?',
+    },
+    {
+        ids: ['overalls-held', 'overalls-shared'],
+        start: 168.5,
+        duration: 13,
+        requiresAudio: true,
+        question: 'Who is speaking, whose vote are they asking for and who do they want voted out? Which cut helps you tell?',
+    },
+    {
+        ids: ['overalls-table', 'overalls-held'],
+        start: 159.95,
+        duration: 21,
+        requiresAudio: true,
+        question: 'Who does Gemini accuse? Which edit makes the argument easier to follow?',
+    },
+    {
+        ids: ['wolf-host-2211-reprise', 'wolf-listeners-final'],
+        start: 43,
+        duration: 11.5,
+        requiresAudio: true,
+        question: 'What does the listener look at? Does that help explain the accusation?',
+    },
+    {
+        ids: ['wolf-host-2211', 'wolf-host-2211-reprise'],
+        start: 168,
+        duration: 8,
+        requiresAudio: true,
+        question: 'What did the host say when the card turned red? Which delivery fit the ending?',
+    },
+    {
+        ids: ['wolf-table-stakes', 'wolf-table-ballots'],
+        start: 153,
+        duration: 9,
+        requiresAudio: true,
+        question: 'Who voted differently? When could you tell, and which reaction did you notice first?',
+    },
+    {
+        ids: ['wolf-table-stakes', 'wolf-table-deal'],
+        start: 0,
+        duration: 176.08,
+        requiresAudio: true,
+        question: 'When did the win condition become clear? Where did the match lose momentum?',
+    },
+    {
+        ids: ['wolf-table-roles', 'wolf-table-deal'],
+        start: 0,
+        duration: 35,
+        secondDuration: 24.15,
+        requiresAudio: true,
+        question: 'After the first player speaks, how does the village win? Which opening made you want to hear the reply?',
+    },
+    {
+        ids: ['local-72615-story', 'local-72615-call'],
+        start: 0,
+        duration: 28.24,
+        secondDuration: 29.74,
+        requiresAudio: true,
+        question: 'Why did Blue score? What surprised you, and when did you notice it?',
+    },
+    {
+        ids: ['local-72616-story', 'local-72616-call'],
+        start: 0,
+        duration: 34.74,
+        secondDuration: 36.24,
+        requiresAudio: true,
+        question: 'Which side helped the other? What happened on the last two guesses?',
+    },
+    {
+        ids: ['wolf-secret', 'wolf-known'],
+        start: 0,
+        duration: 44.8,
+        requiresAudio: true,
+        question: 'What did Claude-2 know during the accusation? When did the joke land? Would you keep watching?',
+    },
+    {
+        ids: ['pact-hands', 'pact-choices'],
+        start: 0,
+        duration: 38.88,
+        requiresAudio: true,
+        question: 'Who actually said they agreed? How did each voter vote? What did you infer from the acting alone?',
+    },
+    {
+        ids: ['word-rally', 'word-ripples'],
+        start: 54,
+        duration: 19.9,
+        requiresAudio: true,
+        question: 'When did you know who won? What did the final replay add, and which ending would you keep?',
+    },
+    {
+        ids: ['red-bloc','red-pivot'],
+        start: 0,
+        duration: 60,
+        secondDuration: 43.625,
+        requiresAudio: true,
+        question: 'What changed the deciding player’s mind? Which cut would you finish?',
+    },
+    {
+        ids: ['kitchen-diner','kitchen-check'],
+        start: 39.75,
+        duration: 11.75,
+        secondDuration: 17.25,
+        requiresAudio: true,
+        question: 'Which ending makes the no vote easier to understand? Which would you rewatch?',
+    },
+    {
+        ids: ['kitchen-plop', 'kitchen-diner'],
+        start: 10,
+        duration: 12,
+        requiresAudio: true,
+        question: 'Which partnership would you keep watching? Who changed their mind?',
+    },
+    {
+        ids: ['kitchen-receipt', 'kitchen-check'],
+        start: 39.75,
+        duration: 21.25,
+        secondDuration: 17.25,
+        requiresAudio: true,
+        question: 'What was the objection? Which version gives you enough time to judge it?',
+    },
+    {
+        ids: ['kitchen-order', 'kitchen-plop'],
+        start: 23,
+        duration: 10,
+        requiresAudio: true,
+        question: 'Where does the joke land for you? Does either soundtrack distract from the result?',
+    },
+    {
+        ids: ['red-whole', 'red-partners'],
+        start: 34,
+        duration: 12,
+        requiresAudio: true,
+        question: 'What was misleading about the investigation? Which last line works better?',
+    },
+    {
+        ids: ['red-verdict', 'red-reprise'],
+        start: 28,
+        duration: 12,
+        requiresAudio: true,
+        question: 'Which ending is more satisfying? What do you think decided the game?',
+    },
+    {
+        ids: ['red-latch', 'red-count'],
+        start: 0,
+        duration: 9,
+        requiresAudio: true,
+        question: 'Whose account do you trust? What evidence did you catch, and which opening would you keep watching?',
+    },
+    {
+        ids: ['red-counter', 'red-latch'],
+        start: 6,
+        duration: 13,
+        requiresAudio: true,
+        question: 'Who has the power to act? Which version makes the decision more satisfying, and why?',
+    },
+    {
+        ids: ['red-counter', 'red-chorus'],
+        start: 5,
+        duration: 11,
+        requiresAudio: true,
+        question: 'Which threat gets the stronger response? Who made the round six claim?',
+    },
+    {
+        ids: ['swap-mug-wide', 'swap-mug-fast'],
+        start: 0,
+        duration: 10,
+        requiresAudio: true,
+        question: 'Which exchange has better comic timing? Who ends up holding the Drunk card?',
+    },
+    {
+        ids: ['swap-theory', 'swap-continuous'],
+        start: 16.375,
+        duration: 10,
+        requiresAudio: true,
+        question: 'Who does the pointer single out? Which version makes the last line funnier, and what prompted that reaction?',
+    },
+    {
+        ids: ['swap-theory', 'swap-observatory'],
+        start: 16.375,
+        duration: 7.15,
+        requiresAudio: true,
+        question: 'Who is challenging whom, and who notices first? Which scene best directs your attention to the evidence and the reaction?',
+    },
+    {
+        ids: ['court-jury', 'court-grouped'],
+        start: 22,
+        duration: 19.8,
+        requiresAudio: true,
+        question: 'Who voted for whom, and why? Which edit made the result easiest to follow without losing suspense?',
+    },
+    {
+        ids: ['court-41f6cde4-wide', 'court-brisk'],
+        start: 0,
+        duration: 26.7,
+        requiresAudio: true,
+        question: 'Which argument held your interest? What would you need to hear before choosing a side?',
+    },
+    {
+        ids: ['second-clues', 'second-stagger'],
+        start: 0,
+        duration: 39.1,
+        requiresAudio: true,
+        question: 'When did you expect each side to win? What made the last guess matter, and where did your attention drift?',
+    },
+    {
+        ids: ['stage-floor-hinge', 'stage-floor-dodge'],
+        start: 6,
+        duration: 9,
+        requiresAudio: true,
+        question: 'What was the first sign the spy had a lead? Which reply felt more convincing and why?',
+    },
+    {
+        ids: ['stage-floor-scrub', 'stage-floor-tip'],
+        start: 0,
+        duration: 20.4,
+        requiresAudio: true,
+        question: 'When did you think the spy knew the answer? Which ending worked better, and what did you notice during the last line?',
+    },
+    {
+        ids: ['same-math-recast-secret', 'same-math-recast-open'],
+        start: 0,
+        duration: 34.8,
+        requiresAudio: true,
+        question: 'When did you realize what was happening? Which cut made the final question more satisfying?',
+    },
+    {
+        ids: ['same-math-cut-secret', 'same-math-cut-open'],
+        start: 0,
+        duration: 35,
+        requiresAudio: true,
+        question: 'Which ballot grabbed you? Which version made the second election most entertaining, and why?',
+    },
     {
         ids: ['word-pond-call', 'word-low-five'],
         start: 41,
@@ -682,7 +970,11 @@ const pairs: Pair[] = [
         question: 'Which sequence makes a simultaneous vote clearer and sustains suspense for a passive viewer?',
     },
 ];
-// Keep both sides on identical time ranges, even for long comparisons.
+// Compare the same story beat even when an edit changes its length.
+export function pairDurations(pair: Pair, flipped: boolean) {
+    const second = pair.secondDuration ?? pair.duration;
+    return flipped ? [second, pair.duration] : [pair.duration, second];
+}
 export function playbackWindows(start: number, duration: number) {
     const count = Math.ceil(duration / 10);
     return Array.from({ length: count }, (_, i) => ({
@@ -697,7 +989,7 @@ function read(file: string) {
 function manifest(pair: Pair, base: string) {
     const films = pair.ids.map((id) => read(join(base, 'cycles', id, 'report.json')));
     if (!films[0].source || films[0].source !== films[1].source || films[0].sha256 === films[1].sha256) return;
-    if (films.some((f) => !/^[a-f0-9]{64}$/.test(f.sha256) || !(f.seconds >= pair.start + pair.duration))) return;
+    if (films.some((f, index) => !/^[a-f0-9]{64}$/.test(f.sha256) || !(f.seconds >= pair.start + pairDurations(pair, false)[index]))) return;
     const hashes = films.map((f) => f.sha256);
     const key = createHash('sha256')
         .update(JSON.stringify([pair, hashes]))
@@ -707,7 +999,7 @@ function manifest(pair: Pair, base: string) {
     return { key, hashes, source: String(films[0].source), finished, folder: join(base, 'comparisons', key) };
 }
 interface Vote {
-    listening?: { audioA: string; audioB: string; start: number; end: number };
+    listening?: { audioA: string; audioB: string; start: number; end: number; endB?: number };
     model: string;
     choice: 'A' | 'B' | 'neither';
     observationA: string;
@@ -718,7 +1010,8 @@ interface Vote {
     limitations: string;
     priorExposure: boolean;
 }
-export function validVote(value: Vote, pair: Pair) {
+export function validVote(value: Vote, pair: Pair, flipped = false) {
+    const durations = pairDurations(pair, flipped);
     return (
         value &&
         ['A', 'B', 'neither'].includes(value.choice) &&
@@ -727,14 +1020,15 @@ export function validVote(value: Vote, pair: Pair) {
         (value.listening === undefined ||
             (value.listening !== null &&
                 value.listening.start === pair.start &&
-                value.listening.end === pair.start + pair.duration &&
+                value.listening.end === pair.start + durations[0] &&
+                (value.listening.endB ?? value.listening.end) === pair.start + durations[1] &&
                 [value.listening.audioA, value.listening.audioB].every(
                     (note) => typeof note === 'string' && note.trim().length > 0 && note.length <= 1500,
                 ))) &&
         [value.model, value.observationA, value.observationB, value.recommendation, value.limitations].every(
             (s) => typeof s === 'string' && s.trim().length > 0 && s.length <= 1500,
         ) &&
-        [value.timeA, value.timeB].every((t) => Number.isFinite(t) && t >= pair.start && t < pair.start + pair.duration)
+        [value.timeA, value.timeB].every((t, i) => Number.isFinite(t) && t >= pair.start && t < pair.start + durations[i])
     );
 }
 export function comparisons(base = root) {
@@ -757,7 +1051,20 @@ export function comparisons(base = root) {
             question: 'Which presentation makes the last exchange more interesting? What do you expect from the spy?',
         }),
     );
-    for (const pair of [...screenings, ...pairs, ...faster]) {
+    const callbacks: Pair[] = [];
+    if (existsSync(directory)) {
+        for (const id of readdirSync(directory).filter(name => /^local-\d+-callback$/.test(name))) {
+            try {
+                const seconds = read(join(directory,id,'report.json')).seconds;
+                if (!Number.isFinite(seconds) || seconds < 1) continue;
+                callbacks.push({
+                    ids:[id,id.replace(/-callback$/, '-recap')], start:0, duration:Math.floor(seconds*10)/10,
+                    requiresAudio:true, question:'What connected the earlier guess to the final turn? When did you notice it?',
+                });
+            } catch { /* An incomplete import is not ready to screen. */ }
+        }
+    }
+    for (const pair of [...callbacks, ...screenings, ...pairs, ...faster]) {
         try {
             const match = manifest(pair, base);
             if (!match) continue;
@@ -768,7 +1075,7 @@ export function comparisons(base = root) {
                 if (!existsSync(file)) break;
                 const result = read(file);
                 if (
-                    !validVote(result, pair) ||
+                    !validVote(result, pair, result.flipped) ||
                     result.key !== key ||
                     typeof result.flipped !== 'boolean' ||
                     result.hashA !== hashes[Number(result.flipped)] ||
@@ -860,9 +1167,14 @@ function run() {
     if (!existsSync(orderFile)) writeFileSync(orderFile, JSON.stringify({ first: !!randomInt(2) }), { flag: 'wx' });
     const flipped = Boolean(read(orderFile).first) !== Boolean(pass);
     const [a, b] = flipped ? [1, 0] : [0, 1];
-    const windows = playbackWindows(row.start, row.duration);
+    const [durationA,durationB] = pairDurations(row, flipped);
+    const windowsA = playbackWindows(row.start, durationA);
+    const windowsB = playbackWindows(row.start, durationB);
+    const unequal = durationA !== durationB;
     const { requiresAudio, hashes } = row;
     const decode = (index: number) => {
+        const duration = index === a ? durationA : durationB;
+        const windows = index === a ? windowsA : windowsB;
         const ticket =
             'blind-' +
             createHash('sha256')
@@ -888,11 +1200,11 @@ function run() {
         function sample(start: number, duration: number, audio: boolean) {
             const stem = join(dirname(watch.path), hashes[index].slice(0, 12) + '-' + start + '-' + duration);
             const frames = stem + '.jpg';
-            const wav = stem + '.wav';
+            const wav = screeningAudioPath(stem);
             if (existsSync(frames) && (!audio || existsSync(wav))) return { frames, wav: audio ? wav : undefined };
             return screening(String(start), String(duration), ...(audio ? [] : ['--sheet']));
         }
-        const segments = action === '--next' && (requiresAudio || row.duration > 40)
+        const segments = action === '--next' && (requiresAudio || duration > 40)
             ? windows.map(({ start, end }) => {
                   const media = sample(start, end - start, Boolean(requiresAudio));
                   return { start, end, frames: media.frames, wav: media.wav };
@@ -900,9 +1212,9 @@ function run() {
             : [];
         const frames = action === '--submit'
             ? undefined
-            : row.duration > 40
+            : duration > 40
               ? segments[0].frames
-              : sample(row.start, row.duration, false).frames;
+              : sample(row.start, duration, false).frames;
         return { frames, video: watch.path, segments };
     };
     const A = decode(a),
@@ -910,7 +1222,7 @@ function run() {
     const draft = join(folder, 'notes-' + pass + '-' + session + '.json');
     if (action === '--submit') {
         const vote = read(draft);
-        if (!validVote(vote, row)) throw Error('Missing comparison fields or observations outside the window');
+        if (!validVote(vote, row, flipped)) throw Error('Missing comparison fields or observations outside the window');
         const saved = {
             ...vote,
             session,
@@ -934,25 +1246,30 @@ function run() {
             question: row.question,
             requiresAudio: row.requiresAudio ?? false,
             start: row.start,
-            seconds: row.duration,
-            frameInterval: (row.duration > 40 ? windows[0].end - row.start : row.duration) / 8,
-            overviewEnd: row.duration > 40 ? windows[0].end : row.start + row.duration,
+            seconds: durationA,
+            frameInterval: (durationA > 40 ? windowsA[0].end - row.start : durationA) / 8,
+            overviewEnd: durationA > 40 ? windowsA[0].end : row.start + durationA,
+            ...(unequal ? {
+                secondsB: durationB,
+                frameIntervalB: (durationB > 40 ? windowsB[0].end - row.start : durationB) / 8,
+                overviewEndB: durationB > 40 ? windowsB[0].end : row.start + durationB,
+            } : {}),
             A: A.frames,
             B: B.frames,
             playback: {
                 A: A.video,
                 B: B.video,
                 start: row.start,
-                end: row.start + row.duration,
-                windows,
+                end: row.start + durationA,
+                ...(unequal ? {endB: row.start + durationB, windowsBySide:{A:windowsA,B:windowsB}} : {windows:windowsA}),
                 segments: { A: A.segments, B: B.segments },
-                note: 'Watch all windows in order A then B. Eight stills can miss brief events. Recheck uncertain beats at 4 fps or higher before claiming a cue was absent. Only add listening when both audio tracks were heard.',
+                note: (unequal ? 'Different end times. Use windowsBySide for each video. ' : '') + 'Watch all windows in order A then B. Eight stills can miss brief events. Recheck uncertain beats at 4 fps or higher before claiming a cue was absent. Only add listening when both audio tracks were heard.',
             },
             template: {
                 model: '', choice: null, priorExposure: null, observationA: '', observationB: '',
                 timeA: null, timeB: null, recommendation: '', limitations: '',
                 ...(row.requiresAudio ? {
-                    listening: { start: row.start, end: row.start + row.duration, audioA: '', audioB: '' },
+                    listening: { start: row.start, end: row.start + durationA, ...(unequal ? {endB:row.start+durationB} : {}), audioA: '', audioB: '' },
                 } : {}),
             },
             draft,

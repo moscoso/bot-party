@@ -1,4 +1,15 @@
-import { registerFilm } from "../src/scripts/asset-dependencies.ts";
+import {rallyEdit,renderRally} from '../src/scripts/studio-rally.ts';
+import {dinerEdit,renderDiner,receiptEdit,renderReceipt,serviceEdit,renderService} from '../src/scripts/studio-diner.ts';
+import {kitchenEdit,renderKitchen} from '../src/scripts/studio-kitchen.ts';
+import {blocEdit,renderBloc,pivotEdit,renderPivot} from '../src/scripts/studio-bloc.ts';
+import {partnersEdit, renderPartners,returnEdit,renderReturn} from '../src/scripts/studio-partners-reveal.ts';
+import { verdictEdit, renderVerdict, callbackVerdictEdit, renderCallbackVerdict } from '../src/scripts/studio-verdict.ts';
+import { benchEdit, renderBench, openingEdit, renderOpening as renderBenchOpening } from '../src/scripts/studio-bench.ts';
+import { recordEdit, renderRecord } from '../src/scripts/studio-red-record.ts';
+import { mugEdit, renderMug } from '../src/scripts/studio-mug.ts';
+import { juryEdit as courtJuryEdit, renderJuryVote } from '../src/scripts/studio-jury-vote.ts';
+import { stageEdit, renderStage } from '../src/scripts/studio-stage-floor.ts';
+import { mathEdit, renderMath } from '../src/scripts/studio-same-math.ts';
 import { chamberEdit, renderChamber, closeEdit, renderClose, continuityEdit, renderContinuity, checkReplayFrames } from '../src/scripts/studio-chamber.ts';
 import { binEdit, renderBin, gentleEdit, renderGentle, recallEdit, renderRecall, singleCardEdit, renderSingleCard } from '../src/scripts/studio-bin.ts';
 import { renderSpectrum, spectrumEdit } from '../src/scripts/studio-spectrum.ts';
@@ -10,7 +21,7 @@ import { renderRelief, verifyRelief } from '../src/scripts/studio-relief.ts';
 import { renderPond, verifyPond } from '../src/scripts/studio-pond.ts';
 import { isTicket, ticketEdit, renderTicket } from '../src/scripts/studio-ticket.ts';
 import { crossEdit } from '../src/scripts/studio-cross.ts';
-import { courtEdit, renderCourt } from '../src/scripts/studio-night-court.ts';
+import { courtEdit, renderCourt, replyEdit, renderReply, briskEdit, renderBrisk } from '../src/scripts/studio-night-court.ts';
 import {reversalVersion,assembleReversal} from '../src/scripts/studio-reversal.ts';
 import {saveMatches} from '../src/scripts/studio-matched-remarks.ts';
 import {shiftAudit} from '../src/scripts/studio-shifts.ts';
@@ -26,6 +37,7 @@ import { contradictionEdit, renderContradiction } from '../src/scripts/studio-co
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { registerFilm } from "../src/scripts/asset-dependencies.ts";
 import { read, ff, line, cache } from "./capture.mjs";
 import { composeAlibi, stageAlibi, drawAlibi, verifyAlibi, recastBluff } from "../src/scripts/studio-alibi.ts";
 import { verifyDuet } from "../src/scripts/studio-duet-review.ts";
@@ -52,7 +64,7 @@ import { checkSpeech } from "../src/scripts/studio-clarity.ts";
 import { callDiscardResult, composeDiscardStage } from "../src/scripts/studio-discard-stage.ts";
 import { stageDiscard, drawDiscard, verifyDiscard } from "../src/scripts/studio-discard.ts";
 import { stageShowdown, drawShowdown, verifyShowdown } from "../src/scripts/studio-showdown.ts";
-import { stageSecondChance, drawSecondChance, verifySecondChance } from "../src/scripts/studio-second-chance.ts";
+import { drawBalcony, stageSecondChance, drawSecondChance, verifySecondChance } from "../src/scripts/studio-second-chance.ts";
 const root = "exports/studio/",
     dir = root + "cycles/";
 fs.mkdirSync(dir, { recursive: true });
@@ -83,12 +95,38 @@ function evaluate(task) {
     const cardGame = task.asset.startsWith("match/five-");
     const game = cardGame ? null : read("data/games/" + edl.source + ".json");
     const ticket = isTicket(task.id);
-    if (['word-spectrum','word-low-five'].includes(task.id)) assert.deepEqual(edl,spectrumEdit(task.baseline,task.id === 'word-low-five'));
+    if (['word-rally','word-ripples'].includes(task.id)) assert.deepEqual(edl,rallyEdit(task.id==='word-ripples'));
+    else if (task.id==='kitchen-check') assert.deepEqual(edl,serviceEdit());
+    else if (task.id==='kitchen-receipt') assert.deepEqual(edl,receiptEdit());
+    else if (task.id==='kitchen-diner') assert.deepEqual(edl,dinerEdit());
+    else if (['kitchen-order','kitchen-plop'].includes(task.id)) assert.deepEqual(edl,kitchenEdit(task.id==='kitchen-plop'));
+    else if (task.id==='red-pivot') assert.deepEqual(edl,pivotEdit());
+    else if (task.id==='red-bloc') assert.deepEqual(edl,blocEdit());
+    else if (task.id==='red-whole') assert.deepEqual(edl,returnEdit(true));
+    else if (task.id==='red-return') assert.deepEqual(edl,returnEdit());
+    else if (task.id==='red-partners') assert.deepEqual(edl,partnersEdit());
+    else if (task.id==='red-reprise') assert.deepEqual(edl,callbackVerdictEdit());
+    else if (task.id==='red-verdict') assert.deepEqual(edl,verdictEdit());
+    else if (task.id==='red-count') assert.deepEqual(edl,{...openingEdit(false),correctionWord:'THIRD'});
+    else if (['red-panel','red-line'].includes(task.id)) assert.deepEqual(edl,openingEdit(task.id==='red-panel'));
+    else if (task.id==='red-latch') assert.deepEqual(edl,{...benchEdit(),closeup:true,addedClick:16.875});
+    else if (['red-bench','red-button'].includes(task.id)) assert.deepEqual(edl,{...benchEdit(),closeup:task.id==='red-button'});
+    else if (['red-counter','red-chorus'].includes(task.id)) assert.deepEqual(edl,recordEdit(task.id==='red-chorus'));
+    else if (['swap-mug','swap-mug-wide','swap-mug-fast'].includes(task.id)) assert.deepEqual(edl,mugEdit(task.id));
+    else if (['word-spectrum','word-low-five'].includes(task.id)) assert.deepEqual(edl,spectrumEdit(task.baseline,task.id === 'word-low-five'));
     else if (task.id === 'seer-together') assert.deepEqual(edl,callbackEdit(line,task.baseline));
     else if (task.id === 'seer-room') assert.deepEqual(edl,pactRoomEdit(line,task.baseline));
     else if (['seer-table','seer-ballots','seer-split'].includes(task.id)) assert.deepEqual(edl,showEdit(line,task.baseline,task.id !== 'seer-table',task.id === 'seer-split'));
     else if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) assert.deepEqual(edl, doubleEdit(line,task.baseline,task.id !== 'seer-cold',task.id === 'seer-grip'));
     else if (['seer-three','seer-count'].includes(task.id)) assert.deepEqual(edl, retortEdit(line,task.baseline,task.id === 'seer-count'));
+    else if (task.id.startsWith('stage-floor-')) {
+        const edition = task.id.slice('stage-floor-'.length);
+        assert.equal(task.asset, 'archive/' + task.id);
+        assert.deepEqual({ finish: false, ...edl }, stageEdit(edition).film);
+        const audio = path => ff('-i', path, '-map', '0:a', '-c', 'copy', '-f', 'adts', '-');
+        if (task.after) assert(audio(file+'.mp4').equals(audio(root+'archive/stage-floor-scrub.mp4')));
+    }
+    else if (task.id.startsWith('same-math-')) assert.deepEqual(edl, mathEdit(task.id.endsWith('-open'),/^same-math-(cut|recast)-/.test(task.id),task.id.startsWith('same-math-recast-')));
     else if (task.id === 'divide-evidence-cut') {
         assert.deepEqual(edl, continuityEdit(task.baseline,true));
         checkReplayFrames(file);
@@ -109,6 +147,12 @@ function evaluate(task) {
             const audio = path => ff('-i',path,'-map','0:a','-c','copy','-f','adts','-');
             assert(audio(file+'.mp4').equals(audio(root+'archive/'+task.after+'.mp4')));
         }
+    } else if(['court-jury','court-grouped'].includes(task.id)){
+        assert.deepEqual(edl,courtJuryEdit(task.id === 'court-grouped'));
+    } else if(task.id === 'court-brisk'){
+        assert.deepEqual(edl,briskEdit());
+    } else if(task.id === 'court-reply'){
+        assert.deepEqual(edl,replyEdit());
     } else if(task.id.startsWith('court-')){
         assert.deepEqual(edl,courtEdit(task.after,task.id.endsWith('-wide')));
         const audio=path=>ff('-i',path,'-map','0:a','-c','copy','-f','adts','-');
@@ -181,7 +225,13 @@ function evaluate(task) {
     else if (task.asset.startsWith("match/second-")) {
         verifySecondChance(edl, game);
         assert.equal(edl.early, !task.asset.endsWith("-late"));
-        assert.equal(Boolean(edl.clues), task.asset.endsWith("-clues"));
+        assert.equal(Boolean(edl.clues), /-(clues|balcony|stagger)$/.test(task.asset));
+        assert.equal(Boolean(edl.balcony),['second-balcony','second-stagger'].includes(task.id));
+        assert.equal(Boolean(edl.stagger), task.id==='second-stagger');
+        if(edl.balcony){
+            const audio = path => ff('-i',path,'-map','0:a','-c','copy','-f','adts','-');
+            assert(audio(file+'.mp4').equals(audio(root+'match/second-clues.mp4')));
+        }
     }
     else if(task.asset.startsWith("match/office-")) {
         assert.equal(edl.source, "game-1770576565819");
@@ -207,13 +257,14 @@ function evaluate(task) {
     else if(task.asset.startsWith("match/")) validateMatch(edl,game.events);
     const spoken = edl.timeline.filter((e) => e.seq);
     for (const shot of spoken) {
-        if (['divide-evidence-cut','divide-continuity','divide-focus','divide-chamber','divide-relief-room'].includes(task.id)) {
+        if (['kitchen-check','kitchen-diner','kitchen-receipt','kitchen-order','kitchen-plop','divide-evidence-cut','divide-continuity','divide-focus','divide-chamber','divide-relief-room'].includes(task.id)) {
             const event = game.events.find(e => e.seq === shot.seq && e.visibility.scope === 'public');
             assert(event && (event.data.voterId ?? event.data.playerId) === shot.role);
             assert((event.data.reason ?? event.data.text).includes(shot.text));
             continue;
         }
         // The campaign short verifies its local takes against public excerpts in verifyOutfit.
+        if (task.id.startsWith('same-math-')) continue; // mathEdit checks each public excerpt and its voice file.
         if (ticket || task.id.startsWith('opening-') || task.id === 'high-listener-panel' || task.asset.startsWith("match/outfit-")) continue;
         const e = game.events.find((e) => e.seq === shot.seq && e.visibility.scope === "public");
         assert(e && /^[a-f0-9]{24}$/.test(shot.id));
@@ -326,12 +377,32 @@ async function work(task) {
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (exists(root + "STOP")) throw Error("Cancelled");
                 try {
-                    if (['word-spectrum','word-low-five'].includes(task.id)) renderSpectrum(root+task.asset,task.baseline);
+                    if (['word-rally','word-ripples'].includes(task.id)) await renderRally(root+task.asset,task.id==='word-ripples');
+                    else if (task.id==='kitchen-check') renderService(root+task.asset);
+                    else if (task.id==='kitchen-receipt') renderReceipt(root+task.asset);
+                    else if (task.id==='kitchen-diner') renderDiner(root+task.asset);
+                    else if (['kitchen-order','kitchen-plop'].includes(task.id)) renderKitchen(root+task.asset,task.id==='kitchen-plop');
+                    else if (task.id==='red-pivot') renderPivot(root+task.asset);
+                    else if (task.id==='red-bloc') renderBloc(root+task.asset);
+                    else if (task.id==='red-whole') renderReturn(root+task.asset,true);
+                    else if (task.id==='red-return') renderReturn(root+task.asset);
+                    else if (task.id==='red-partners') renderPartners(root+task.asset);
+                    else if (task.id==='red-reprise') renderCallbackVerdict(root+task.asset);
+                    else if (task.id==='red-verdict') renderVerdict(root+task.asset);
+                    else if (task.id==='red-count') renderBenchOpening(root+task.asset,false,true);
+                    else if (['red-panel','red-line'].includes(task.id)) renderBenchOpening(root+task.asset,task.id==='red-panel');
+                    else if (task.id==='red-latch') renderBench(root+task.asset,true,true);
+                    else if (['red-bench','red-button'].includes(task.id)) renderBench(root+task.asset,task.id==='red-button');
+                    else if (['red-counter','red-chorus'].includes(task.id)) renderRecord(root+task.asset,task.id==='red-chorus');
+                    else if (['swap-mug','swap-mug-wide','swap-mug-fast'].includes(task.id)) renderMug(root+task.asset);
+                    else if (['word-spectrum','word-low-five'].includes(task.id)) renderSpectrum(root+task.asset,task.baseline);
                     else if (task.id === 'seer-together') renderCallback(root+task.asset,line,task.baseline);
                     else if (task.id === 'seer-room') renderPactRoom(root+task.asset,line,task.baseline);
                     else if (['seer-table','seer-ballots','seer-split'].includes(task.id)) renderTableShow(root+task.asset,line,task.baseline);
                     else if (['seer-cold','seer-paddles','seer-grip'].includes(task.id)) renderDouble(root + task.asset,line,task.baseline);
                     else if (['seer-three','seer-count'].includes(task.id)) renderRetort(root + task.asset,line,task.baseline);
+                    else if (task.id.startsWith('stage-floor-')) await renderStage(task.id.slice('stage-floor-'.length), true);
+                    else if (task.id.startsWith('same-math-')) await renderMath(root+task.asset,task.id.endsWith('-open'));
                     else if (['divide-continuity','divide-evidence-cut'].includes(task.id)) renderContinuity(root+task.asset,task.baseline);
                     else if (task.id === 'divide-focus') renderClose(root + task.asset);
                     else if (task.id === 'divide-chamber') renderChamber(root + task.asset);
@@ -342,6 +413,9 @@ async function work(task) {
                     else if (task.id.startsWith('opening-')) renderOpening(task);
                     else if (task.id === 'high-listener-panel') renderListener(root + task.asset, task.baseline);
                     else if(task.id.startsWith('reversal-')) assembleReversal(line,task.id==='reversal-hook',root+task.asset,0,task.id==='reversal-transfer');
+                    else if (['court-jury','court-grouped'].includes(task.id)) renderJuryVote(root+task.asset);
+                    else if (task.id === 'court-brisk') renderBrisk(root+task.asset);
+                    else if (task.id === 'court-reply') renderReply(root+task.asset);
                     else if (task.id.startsWith('court-')) renderCourt(task.after,root+task.asset);
                     else if (task.id.startsWith('cross-') && task.id.endsWith('-called')) renderCalled(read('data/games/'+task.story.source+'.json'),task.id);
                     else if (isDimmer(task.id)) renderDimmer(task.id);
@@ -394,7 +468,7 @@ async function work(task) {
                         await encode(root + task.asset, stageMidway(task.asset), drawMidway);
                     } else if (task.asset.startsWith("match/second-")) {
                         const path = root + task.asset;
-                        await encode(path, stageSecondChance(path, !task.asset.endsWith("-late")), drawSecondChance);
+                        await encode(path, stageSecondChance(path, !task.asset.endsWith("-late")), ['second-balcony','second-stagger'].includes(task.id)?drawBalcony:drawSecondChance);
                     } else if (task.asset.startsWith("match/five-")) {
                         const series = task.asset.match(/^match\/five-series-([1-9]\d{0,2})-/);
                         if (series) await prepareSeries(Number(series[1]));

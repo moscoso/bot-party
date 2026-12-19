@@ -4,7 +4,57 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { coversMovie } from './studio-reviews';
+import { coversMovie, listeningProgress, nextScreeningWindow, screeningTicket } from './studio-reviews';
+
+it('resumes a 254.93 second film in fresh processes without reporting a partial verdict',()=>{
+    const cwd = mkdtempSync(join(tmpdir(),'studio-long-review-'));
+    const root = join(cwd,'exports/studio');
+    const id = 'fixture-long';
+    const report = {
+        seconds:254.93,asset:'archive/'+id,
+        sha256:createHash('sha256').update('synthetic media fixture').digest('hex'),
+    };
+    const ticket = screeningTicket(id,report.sha256);
+    const status = ()=>listeningProgress(root,id,report);
+    const run = (...args:string[])=>JSON.parse(execFileSync(process.execPath,
+        [resolve('src/scripts/studio-screen.ts'),...args],{cwd,encoding:'utf8',stdio:'pipe'}));
+    try {
+        mkdirSync(join(root,'cycles',id),{recursive:true});
+        mkdirSync(join(root,'archive'));
+        writeFileSync(join(root,'cycles',id,'report.json'),JSON.stringify(report));
+        writeFileSync(join(root,report.asset+'.mp4'),'synthetic media fixture');
+        expect(status()).toContain('not started');
+        const initial = run(ticket,'--listen');
+        expect(status()).toContain('no opening');
+        expect(initial.nextWithAudio).toEqual({start:0,end:30});
+        const notes = JSON.parse(readFileSync(initial.draft,'utf8'));
+        const save = ()=>writeFileSync(initial.draft,JSON.stringify(notes));
+        notes.windows = ['0-30','60-90'];
+        save();
+        expect(status()).toContain('first 30.0s');
+        expect(run(ticket,'--listen').nextWithAudio).toEqual({start:30,end:60});
+        expect(()=>run(ticket,'--submit')).toThrow(/entire film/);
+        notes.windows.push('30-60');
+        save();
+        for (let start=90;start<report.seconds;start+=30) {
+            const end = Math.min(start+30,report.seconds);
+            const resumed = run(ticket,'--listen');
+            expect(resumed.nextWithAudio).toEqual({start,end});
+            notes.windows.push(start+'-'+end);
+            save();
+        }
+        expect(status()).toContain('critique incomplete');
+        expect(run(ticket,'--listen')).toMatchObject({nextWithAudio:null,readyToSubmit:false});
+        expect(()=>run(ticket,'--submit')).toThrow(/Incomplete independent/);
+        notes.hash='stale';
+        save();
+        expect(status()).toContain('mismatch');
+        expect(nextScreeningWindow(['0-5','9-10'],254.93,30)).toEqual({start:5,end:9});
+        expect(()=>nextScreeningWindow([],254.93,31)).toThrow();
+    } finally {
+        rmSync(cwd,{recursive:true,force:true});
+    }
+},30000);
 
 it('requires full coverage even with overlapping transitions and rounded encoder tails', () => {
     expect(coversMovie(['8–16', '0-8', '15.8-20.1', '5-6 transition'], 20.13)).toBe(true);

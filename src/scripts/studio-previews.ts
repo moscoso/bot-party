@@ -1,3 +1,4 @@
+import { checkTheoryShots } from './studio-coverage.ts';
 import { changesOfPartner } from './studio-partners.ts';
 import { conflicts } from './studio-conflicts.ts';
 import { cardPaths } from './studio-card-paths.ts';
@@ -33,6 +34,9 @@ const entries = [
         'Does the physical sign clarify the ballot reason while keeping the voter identifiable?',
     ],
     ['divide-alibi', 'divide-booth-sync', 'Does turning the endorsement over make the challenge easier to understand?'],
+    ['swap-continuous', 'homework-continuous', 'Does the new silhouette persist through the final frame of the reply?'],
+    ['swap-encore', 'homework-encore-faces', 'Does a continuous silhouette through the reply keep the accused identifiable?'],
+    ['swap-observatory', 'homework-observatory-faces', 'Can distinct silhouettes and an observatory set clarify the witness reaction?'],
     ['swap-theory', 'homework-table-faces', 'Do the three possible cards and witness reaction clarify the accusation?'],
     [
         'divide-choice',
@@ -353,7 +357,24 @@ export function registerPreview(name: string) {
             }
             assert(changed > (633 - first) / 2, 'Replacement shot missing');
         }
-        if (id === 'swap-theory') {
+        if (['swap-theory', 'swap-observatory', 'swap-encore', 'swap-continuous'].includes(id)) {
+            if (id === 'swap-observatory' || id === 'swap-encore' || id === 'swap-continuous') {
+                const baseline=read(root+'archive/homework-table-faces.json');
+                assert.deepEqual(edit.lines,baseline.lines);
+                assert.deepEqual(edit.cues,baseline.cues);
+                assert.equal(edit.acting.count, id==='swap-observatory' ? 86 : 120);
+                if(id==='swap-encore'||id==='swap-continuous'){
+                    assert.equal(edit.acting.design,'observatory continuous');
+                    const shots = checkTheoryShots(root+'archive/homework-table-faces.mp4',file);
+                    assert(shots.every(shot=>shot.covered), 'Missing observatory shot: '+JSON.stringify(shots));
+                    if(id==='swap-continuous') assert(shots.every(shot=>shot.longestGap===0),'Incomplete replacement');
+                    writeFileSync(root+'encore/'+id+'-coverage.json',JSON.stringify(shots,null,2));
+                    const reaction = event(source,201,'player.reacted');
+                    assert.equal(reaction.playerId,edit.lines[2].role);
+                    assert.equal(reaction.text,edit.lines[2].text);
+                }
+                assert.equal(edit.acting.start,baseline.acting.start);
+            }
             assert.equal(edit.base, root + 'archive/homework-odds');
             assert.equal(hash(edit.base + '.mp4'), read(root + 'cycles/swap-homework/report.json').sha256);
             assert.deepEqual(edit.lines, read(edit.base + '.json').lines);

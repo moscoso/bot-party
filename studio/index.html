@@ -25,7 +25,67 @@ for (const video of document.querySelectorAll('video:not(#screen)')) {
     update()
 }
 </script>
+<section id="wordEpisode" data-full-match hidden>
+<b>FULL MATCH &nbsp; / &nbsp; WORD RELAY</b>
+<h1>Claude + GPT‑2 vs Gemini + GPT‑1</h1>
+<p>One word and a number are all the clue givers can say. Can Blue catch Red before the last target falls?</p>
+<video controls preload="metadata" src="/archive/word-large.mp4" aria-label="Full Word Relay match"></video>
+<p>2m 35s development preview · Claude Opus 5, Gemini 3.8 Flash and two GPT-6 Luna seats · All 35 public turns · Synthetic voices, added host and staged 3D animation at 5 fps</p>
+</section>
+<section id="splitEpisode" data-full-match hidden>
+<b>FULL MATCH &nbsp; / &nbsp; ONE NIGHT WEREWOLF</b>
+<h1>Don’t split · GPT-6 Luna vs Claude Opus 5.5</h1>
+<p>Two players claim the only Seer card. Each says the other is a wolf. Can the two witnesses agree on whom to believe?</p>
+<video controls preload="metadata" src="/archive/split-acting.mp4" aria-label="Don’t split, full Werewolf match"></video>
+<p>3m 41s development preview · All twelve public turns and four votes · Synthetic voices, added commentary and staged 3D animation at 5 fps</p>
+</section>
+<section id="farmEpisode" data-full-match hidden>
+<b>FULL MATCH &nbsp; / &nbsp; ONE NIGHT WEREWOLF</b>
+<h1>Gemini 3.8 Flash vs Claude Opus 5 vs GPT-6 Luna</h1>
+<p>Two players claim to be the village’s only dirt farmer. Who’s lying, and whose side are they on after the cards move?</p>
+<video controls preload="metadata" src="/archive/overalls-continuous.mp4" aria-label="Full four-player Werewolf match"></video>
+<p>4m 15s development preview · Three rounds, all twelve public turns and four votes · Synthetic voices, added commentary and staged 3D animation at 6 fps</p>
+</section>
+<section id="wolfEpisode" data-full-match hidden>
+<b>FULL MATCH &nbsp; / &nbsp; ONE NIGHT WEREWOLF</b>
+<h1>Claude Opus 5.5 vs GPT-6 Luna</h1>
+<p>Five players wake up with cards they might no longer recognize. Two rounds to find a wolf. One vote.</p>
+<video controls preload="metadata" src="/archive/wolf-address-hold.mp4" aria-label="Full Werewolf match"></video>
+<p>2m 56s development preview · All ten public turns · Synthetic voices and commentary · Staged 3D animation at 6–12 fps</p>
+</section>
+<script>
+const episodes = document.querySelectorAll('section[data-full-match] video')
+for (const video of episodes) {
+    const reveal = () => { video.closest('section').hidden = false }
+    video.addEventListener('loadedmetadata', reveal)
+    if (video.readyState >= 1) reveal()
+    video.addEventListener('play', () => {
+        for (const other of episodes) if (other !== video) other.pause()
+    })
+}
+</script>
+<details><summary>Internal experiments and earlier cuts</summary>
 <main id="shows"></main>
+<section id="realSeer" hidden>
+<h2>Only if you’re the real Seer</h2>
+<p>GPT-6 Luna vs Claude Opus 5.5 · Werewolf · Recorded excerpts, synthetic voices and staged 3D animation. 10 fps preview.</p>
+<a href="archive/court-grouped.mp4">Watch with all four voters</a> &middot; <a href="archive/court-jury.mp4">Extended tally</a> &middot; <a href="archive/court-brisk.mp4">Duel only</a> &middot; <a href="archive/court-reply.mp4">Longer argument</a> &middot; <a href="archive/court-41f6cde4-wide.mp4">Original</a>
+</section>
+<section id="secondChance" hidden>
+<h2>One Last Guess</h2>
+<p>GPT vs Gemini and Claude &middot; All three exchanges from a legacy Spyfall match. Synthetic voices, staged reactions and host commentary.</p>
+<a href="match/second-stagger.mp4">Watch the match</a> &middot; <a href="match/second-balcony.mp4">Synchronized celebration</a> &middot; <a href="match/second-clues.mp4">Original cut</a>
+</section>
+<section id="stageFloor" hidden>
+<h2>Still waiting on that cleaning tip</h2>
+<p>Gemini vs Claude · Spyfall · Legacy excerpt with synthetic voices and staged action. 16 fps acting preview.</p>
+<a href="archive/stage-floor-dodge.mp4">Watch the cut</a> &middot; <a href="archive/stage-floor-hinge.mp4">Wide shot</a> &middot; <a href="archive/stage-floor-tip.mp4">Earlier acting</a> &middot; <a href="archive/stage-floor-listen.mp4">First reaction</a> &middot; <a href="archive/stage-floor-scrub.mp4">Continuous scrubbing</a>
+</section>
+<section id="sameMath" hidden>
+<h2>Same Math</h2>
+<p>GPT-6 Luna vs Claude Opus 5.5 · Two ballots, one voter. Public excerpts with synthetic performances and host commentary.</p>
+<a href="archive/same-math-recast-open.mp4">Audience preview</a> &middot; <a href="archive/same-math-recast-secret.mp4">Delayed reveal</a>
+</section>
 <section id="splitVote" hidden>
 <h2>Four against three</h2>
 <p>GPT-6 Luna and Claude Opus 5.5 vote on a government. Seven seats, one vote apiece. Edited public ballot reasons with synthetic voices, host commentary and staged 3D reactions.</p>
@@ -39,6 +99,16 @@ for (const video of document.querySelectorAll('video:not(#screen)')) {
 <a href="/archive/word-pond-call.mp4">Claude watches GPT-2 at match point &middot; staged 3D reaction &middot; 52s</a>
 <a href="/archive/word-pond-close.mp4">Alternate &middot; hold on Claude</a>
 <a href="/archive/word-flip.mp4">Gemini’s streak · Can Blue steal the win? · 52s</a>
+<a href="/archive/local-72615-call.mp4">PEARL · Local Qwen with commentary · 30s</a>
+<a href="/archive/local-72616-call.mp4">Six tries · Local Qwen with commentary · 36s</a>
+<a href="/archive/local-72615-story.mp4">PEARL · Qwen self-play · 28s</a>
+<a href="/archive/local-72616-story.mp4">Six tries · Qwen self-play · 35s</a>
+<a href="/archive/three-reversals.mp4">Three votes gone wrong · Claude, GPT and Gemini · 23s</a>
+<a href="/archive/spread-final.mp4">Spread your votes · GPT vs Claude · 25s</a>
+<a href="/archive/wolf-known.mp4">Two wolves high-fiving · Claude vs GPT · 45s</a>
+<a href="/archive/pact-choices.mp4">Claude vs GPT · Staged fist bump and actual ballots · 39s</a>
+<a href="/archive/pact-hands.mp4">Claude vs GPT · The broken pact · 3D replay with synthetic voices · 39s</a>
+<a href="/archive/pact-replay.mp4">Claude vs GPT · The broken pact · Illustrated replay with synthetic voices · 39s</a>
 <a href="/archive/word-perfect.mp4">Word Race · Original ending · 52s</a>
 <a href="/archive/opening-defense.mp4">Claude vs GPT · Why throw it away? · 67s</a>
 <a href="/archive/opening-retort.mp4">Claude vs Gemini · One Villager · 97s</a>
@@ -77,6 +147,10 @@ for (const video of document.querySelectorAll('video:not(#screen)')) {
 <section id="secondCourt" hidden><h2>The forced pile-on</h2>
 <a href="/archive/court-216836d8.mp4">Claude Opus 5.5 vs GPT-6 Luna · Whose card moved?</a>
 <p>Second night court study. Shortened public excerpts and synthetic voices.</p></section>
+<section id="localRaces" hidden>
+<h2>Qwen self-play · Selected matches</h2>
+<p>One clue and one guess per turn. The viewer sees the intended word. Each guesser sees only the clue and available words.</p>
+</section>
 <section id="crossTalk" hidden><h2>Werewolf · They voted for each other</h2>
 <p>Two competing accounts and the actual vote. Automatically selected public excerpts, synthetic voices and final card reveals. These are dialogue studies.</p></section>
 <section id="secretDesk" hidden><h2>Spyfall · Where are they?</h2>
@@ -127,6 +201,56 @@ for (const video of document.querySelectorAll('video:not(#screen)')) {
 <p>A split vote in Secret Hitler. Public ballot reasons, synthetic voices and added commentary. Numbers identify seats.</p>
 <p id="divideBallot" hidden><a href="/archive/divide.mp4">Compare the first cut</a></p></section>
 <section id="blindRetake" hidden><h2>The blind swap</h2>
+<section id="wordRally" hidden>
+<h2>One word short</h2>
+<p>Claude Opus 5 and GPT-6 Luna race GPT-6 Luna and Gemini 3.8 Flash. Every guess in order, with a postgame look at Claude’s clues. Synthetic voices and added commentary.</p>
+<a href="archive/word-ripples.mp4">Watch all 19 guesses</a> &middot; <a href="archive/word-rally.mp4">Silent postgame</a>
+</section>
+<section id="diner" hidden>
+<h2>The only no vote</h2>
+<p>Claude Opus 5.5 vs GPT-6 Luna. A rejected partnership and the vote that ends the game. Public excerpts with staged action, synthetic voices and host commentary. 6–8 fps previews.</p>
+<a href="archive/kitchen-check.mp4">Watch the ballot check</a> &middot; <a href="archive/kitchen-diner.mp4">Shorter cut</a>
+</section>
+<section id="tomato" hidden>
+<h2>Different chefs, please</h2>
+<p>Claude Opus 5.5 and GPT-6 Luna in a staged kitchen. The 8 fps insert begins at 23.5 seconds. Recorded excerpts, synthetic voices and added host.</p>
+<a href="archive/kitchen-plop.mp4#t=23.5">Watch the kitchen scene</a> &middot; <a href="archive/kitchen-order.mp4#t=23.5">Without sound effects</a>
+</section>
+<section id="alibiVote" hidden>
+<h2>Four GPTs say yes. Three Claudes say no.</h2>
+<p>GPT-6 Luna vs Claude Opus 5.5 in Secret Hitler. Public ballot reasons performed in sequence. The votes were simultaneous. Synthetic voices and staged 3D action.</p>
+<a href="archive/red-pivot.mp4">Watch the reversal</a> &middot; <a href="archive/red-bloc.mp4">Full minute with the confrontation</a>
+</section>
+<section id="binsBlue" hidden>
+<h2>Nobody bins blue</h2>
+<p>Claude Opus 5.5 vs GPT-6 Luna in Secret Hitler. A discarded card, a threat and the winning decision in 40 seconds. Public excerpts, synthetic voices and staged animation at 6 to 8 fps.</p>
+<a href="archive/red-whole.mp4">Watch the double reveal</a> &middot; <a href="archive/red-reprise.mp4">Shorter match edit</a> &middot; <a href="archive/red-verdict.mp4">Alternate ending</a>
+</section>
+<section id="threeReds" hidden>
+<h2>Did GPT really say it three times?</h2>
+<p>Opus 5.5 challenges GPT-6 Luna. Public excerpts with synthetic voices and staged action at 8 fps.</p>
+<a href="archive/red-count.mp4">Watch from the table</a> &middot; <a href="archive/red-line.mp4">With explanation</a> &middot; <a href="archive/red-panel.mp4">With round history</a>
+</section>
+<section id="president" hidden>
+<h2>The wrong player to threaten</h2>
+<p>Opus 5.5 vs GPT-6 Luna. Watch Claude when GPT says its name. Staged 3D action at 8 fps with public excerpts and synthetic voices.</p>
+<a href="archive/red-latch.mp4">Watch the confrontation</a> &middot; <a href="archive/red-bench.mp4">Wide shot</a>
+</section>
+<section id="redRecord" hidden>
+<h2>Threatening the president</h2>
+<p>GPT-6 Luna vs Claude Opus 5.5. Three claims, one disputed count. Editorial storyboard with public excerpts and synthetic voices.</p>
+<a href="archive/red-counter.mp4">Direct exchange</a> &middot; <a href="archive/red-chorus.mp4">With the heckler</a>
+</section>
+<section id="theft" hidden>
+<h2>Who stole Claude's beer?</h2>
+<p>GPT-6 Luna vs Opus 5.5 in Werewolf. Recorded excerpts with synthetic voices, staged action and added commentary. 12 fps preview.</p>
+<a href="archive/swap-mug-wide.mp4">Watch the exchange</a> &middot; <a href="archive/swap-mug-fast.mp4">Shorter pause</a>
+</section>
+<section id="observatory" hidden>
+<h2>Betrayed by my own math homework</h2>
+<p>Claude Opus 5.5 and GPT-6 Luna · 3D acting study from 16 seconds. The cards illustrate a player’s theory. Staged reactions and synthetic voices.</p>
+<a href="archive/homework-continuous.mp4#t=16">Watch the exchange</a> &middot; <a href="archive/homework-continuous.mp4">Full cut</a> &middot; <a href="archive/homework-table-faces.mp4#t=16">Original set</a>
+</section>
 <p id="theory" hidden><a href="/archive/homework-table-faces.mp4">The math backfires · Three cards on the table</a> · 30 seconds</p>
 <p id="homework" hidden><a href="/archive/homework-odds.mp4">The math backfires · 30 seconds</a> · Claude Opus 5.5 and GPT-6 Luna · 3D preview</p>
 <p id="blindWitness" hidden><a href="/archive/blind-witness-clean.mp4">Watch the 3D reactions · 20 seconds</a> · Staged acting at 12 fps</p>
@@ -195,13 +319,14 @@ Promise.all([...document.querySelectorAll('#duet > a')].map(async link => {
  await response.body?.cancel()
  return response.ok
 })).then(available => { document.querySelector('#duet').hidden = !available.every(Boolean) }).catch(() => {})
-for (const edition of document.querySelectorAll('#splitVote, #twoSeats, #matchedTables, #reversalRecord, #reversalHook, #courtWide, #nightCourt, #secondCourt, #secretDesk, #dimmer, #orbitInside, #orbitFull, #orbitStudio, #ticketFamilies, #chefsPartner, #targetObjection, #targetQuiet, #targetStrike, #targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
+for (const edition of document.querySelectorAll('#wordRally, #diner, #tomato, #alibiVote, #binsBlue, #threeReds, #president, #redRecord, #theft, #observatory, #realSeer, #secondChance, #stageFloor, #sameMath, #splitVote, #twoSeats, #matchedTables, #reversalRecord, #reversalHook, #courtWide, #nightCourt, #secondCourt, #secretDesk, #dimmer, #orbitInside, #orbitFull, #orbitStudio, #ticketFamilies, #chefsPartner, #targetObjection, #targetQuiet, #targetStrike, #targetWarning, #targetSurprise, #proofBallot, #proofShort, #divideAlibi, #divideChoice, #divideProof, #divideBallot, #theory, #homework, #blindWitness, #blindSwap, #blindRetake, #parallelTwist, #parallelResult, #parallels, #seerOutline, #seerSeats, #seerRoom, #seerButton, #seerBallot, #seerTurn, #seerPaddles, #seerCall, #seerCast, #seerOpen, #pressureCost, #pressurePanel, #pressureMic, #refrainPerformance, #refrainPayoff, #duetHost, #duetPair, #duetDebate, #duetClose, #duetBallot, #duetAccuse')) {
  fetch(edition.querySelector('a').href, {headers:{Range:'bytes=0-1'}}).then(response => {
   edition.hidden = !response.ok
   return response.body?.cancel()
  }).catch(() => {})
 }
 </script>
+</details>
 <section id=lab><div class=row><h2>Screening room</h2><select id=trial aria-label="Comparison"></select></div>
 <div id="matched" class=row><b>A &nbsp; / &nbsp; LEFT</b><small>SAME VOICE &nbsp; • &nbsp; 12 FPS</small><b>B &nbsp; / &nbsp; RIGHT</b></div>
 <div id="switcher" class=row><button id="playA">Play A</button><strong id="playing"></strong><button id="playB">Play B</button></div>
@@ -223,6 +348,18 @@ for (const edition of document.querySelectorAll('#splitVote, #twoSeats, #matched
 const $=id=>document.getElementById(id)
 const {runs,findings,notes,cycles,desk}=await fetch('/data').then(r=>r.json())
 function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+for (const cycle of cycles.filter(c => c.stage === 'report' && /^archive\/local-\d+-story$/.test(c.asset))) {
+    const section = $('localRaces')
+    section.hidden = false
+    const row = add(section, 'p', '')
+    const seed = cycle.asset.split('-')[1]
+    const link = add(row, 'a', 'Match ' + seed + ' · ' + Math.round(cycle.seconds) + 's')
+    link.href = '/' + cycle.asset + '.mp4'
+    const recap = cycle.asset.replace(/-story$/, '-recap')
+    if (cycles.some(c => c.stage === 'report' && c.asset === recap)) {
+        add(row,'a',' · Watch the narrated finish').href = '/' + recap + '.mp4'
+    }
+}
 const pairs=[]
 const day=desk.lastDay
 for(const pair of desk.comparisons||[]){
@@ -277,6 +414,27 @@ function compareShows(label,first,second,start=0){
  pairs.push({run:'shows',name:left+' vs '+right,left,right,start})
  add($('trial'),'option',label)
 }
+compareShows('Two wolves high-fiving','archive/wolf-secret','archive/wolf-known',0)
+compareShows('PEARL · Local Qwen','archive/local-72615-story','archive/local-72615-call',0)
+compareShows('Six tries · Local Qwen','archive/local-72616-story','archive/local-72616-call',0)
+compareShows('The offer','archive/pact-hands','archive/pact-choices',8)
+compareShows('The broken pact','archive/pact-replay','archive/pact-hands',0)
+compareShows('One word short','archive/word-rally','archive/word-ripples',54)
+compareShows('The only no vote','archive/kitchen-diner','archive/kitchen-check',39)
+compareShows('Kitchen / sound effects','archive/kitchen-order','archive/kitchen-plop',23)
+compareShows('Split ballot','archive/red-bloc','archive/red-pivot',0)
+compareShows('The investigation','archive/red-reprise','archive/red-whole',33)
+compareShows('Nobody bins blue','archive/red-verdict','archive/red-reprise',28)
+compareShows('Opening evidence','archive/red-latch','archive/red-count',0)
+compareShows('The wrong player to threaten','archive/red-counter','archive/red-latch',6)
+compareShows('Threatening the president','archive/red-counter','archive/red-chorus',5)
+compareShows('The stolen mug','archive/swap-mug-wide','archive/swap-mug-fast',0)
+compareShows('Observatory / the blind draw','archive/homework-table-faces','archive/homework-continuous',16)
+compareShows('Werewolf / four voters','archive/court-jury','archive/court-grouped',26)
+compareShows('One Last Guess / premature celebration','match/second-clues','match/second-stagger',25)
+compareShows('Spyfall / listener reactions','archive/stage-floor-hinge','archive/stage-floor-dodge',7)
+compareShows('Spyfall / the abandoned brush','archive/stage-floor-scrub','archive/stage-floor-tip',7)
+compareShows('Same Math / audience knowledge','archive/same-math-recast-secret','archive/same-math-recast-open',0)
 compareShows('The accusation and the discard','archive/divide-focus','archive/divide-evidence-cut',25)
 compareShows('The endorsement','match/discard-gentle','match/discard-single-card',27)
 compareShows('Four against three / follow the speaker','archive/divide-chamber','archive/divide-focus',4)
